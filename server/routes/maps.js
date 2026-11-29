@@ -3,6 +3,7 @@ import { exportToCsv } from '../../src/transfer/csv.js';
 import { withProject } from '../../src/core/project-links.js';
 import { sanitizeFilename } from '../http-helpers.js';
 import { siteOf } from '../serialization.js';
+import { writeMap, createMap } from '../map-write.js';
 
 export default function register(ctx) {
   const { route } = ctx;
@@ -31,22 +32,7 @@ export default function register(ctx) {
       return;
     }
     try {
-      const id = ctx.generateUniqueMapId();
-      const now = new Date().toISOString();
-
-      const hasData = body.steps?.length || body.slices?.length;
-      if (hasData) {
-        const doc = new ctx.Y.Doc();
-        ctx.writeDocFromJson(doc, body, ctx.Y);
-        ctx.appendLogEntry(doc, 'Created map via CLI');
-        const persistence = ctx.getPersistence();
-        if (persistence) {
-          await persistence.provider.storeUpdate(id, ctx.Y.encodeStateAsUpdate(doc));
-        }
-        doc.destroy();
-      }
-
-      ctx.stmtInsert.run(id, body.name || 'untitled', now, now);
+      const { id, created_at: now } = await createMap(ctx, body);
 
       const site = siteOf(req.headers.host);
       const proto = req.headers['x-forwarded-proto'] || 'http';
@@ -125,28 +111,17 @@ export default function register(ctx) {
 
   // GET /api/maps/:id/log - activity log entries
   route('GET', '/api/maps/:id/log', async (req, res, { id: mapId }) => {
-    let doc = ctx.docs.get(mapId);
-    let created = false;
-    if (!doc) {
-      const persistence = ctx.getPersistence();
-      if (!persistence) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Persistence unavailable' }));
-        return;
-      }
-      // Only reads, so asking for the log of a map that isn't there stores nothing
-      doc = await persistence.provider.getYDoc(mapId);
-      created = true;
+    const entries = await ctx.readLog(mapId);
+    if (entries === undefined) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Persistence unavailable' }));
+      return;
     }
-    const ymap = doc.getMap('storymap');
-    if (ymap.size === 0) {
-      if (created) doc.destroy();
+    if (!entries) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Map not found' }));
       return;
     }
-    const entries = doc.getArray('log').toArray().reverse();
-    if (created) doc.destroy();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     res.end(JSON.stringify(entries));
   });
@@ -214,39 +189,14 @@ export default function register(ctx) {
     }
 
     try {
-      const existingDoc = ctx.docs.get(mapId);
-      // A push adds one activity-log entry, which counts as one edit. A restore from the CLI says
-      // so with X-Restored-Backup, and is logged as a restore rather than a list of changes.
-      let logged = false;
-      const restored = !!req.headers['x-restored-backup'];
-      const logPush = (doc, result) => {
-        const entry = restored ? { text: 'Restored backup', ids: result?.ids || [] } : result;
-        if (entry) { ctx.appendLogEntry(doc, entry.text, entry.ids); logged = true; }
-      };
-
-      if (existingDoc) {
-        const oldSnapshot = ctx.serializeDoc(existingDoc);
-        ctx.writeDocFromJson(existingDoc, body, ctx.Y);
-        logPush(existingDoc, ctx.diffPush(oldSnapshot, body, existingDoc));
-      } else {
-        const persistence = ctx.getPersistence();
-        if (!persistence) {
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Persistence unavailable' }));
-          return;
-        }
-        const doc = new ctx.Y.Doc();
-        await persistence.bindState(mapId, doc);
-        const oldSnapshot = ctx.serializeDoc(doc);
-        ctx.writeDocFromJson(doc, body, ctx.Y);
-        logPush(doc, ctx.diffPush(oldSnapshot, body, doc));
-        await persistence.provider.storeUpdate(mapId, ctx.Y.encodeStateAsUpdate(doc));
-        doc.destroy();
+      // A restore from the CLI says so with X-Restored-Backup, and is logged as a restore
+      const written = await writeMap(ctx, mapId, body, { restored: !!req.headers['x-restored-backup'] });
+      if (!written) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Persistence unavailable' }));
+        return;
       }
-
-      const now = new Date().toISOString();
-      if (!ctx.stmtExists.get(mapId)) ctx.stmtInsert.run(mapId, body.name || 'untitled', now, now);
-      ctx.stmtUpdate.run(body.name || 'untitled', now, logged ? 1 : 0, mapId);
+      const now = written.updated_at;
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, id: mapId, updated_at: now }));

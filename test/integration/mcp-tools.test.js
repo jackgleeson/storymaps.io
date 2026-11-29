@@ -1,0 +1,375 @@
+import { test, before, after } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startServer } from './server-process.js';
+import { NEW_MAP_TEMPLATE } from '../../server/mcp/tools.js';
+
+// Every tool of the MCP server, called the way an AI chat calls it, against the real server
+
+let dataDir;
+let server;
+before(async () => {
+  dataDir = await mkdtemp(join(tmpdir(), 'storymaps-mcp-tools-'));
+  server = await startServer(dataDir, { MCP_ENABLED: 'true' });
+});
+after(async () => {
+  await server?.stop();
+  await rm(dataDir, { recursive: true, force: true });
+});
+
+// Each test comes from its own address, so the limit on new maps from one address isn't reached
+let address = 0;
+const from = () => `10.9.${Math.floor(++address / 250)}.${address % 250 + 1}`;
+
+const call = async (name, args, ip = from()) => {
+  const res = await fetch(`${server.base}/mcp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+  });
+  const { result } = await res.json();
+  return { text: result.content[0].text, isError: !!result.isError };
+};
+const ok = async (name, args) => {
+  const answer = await call(name, args);
+  assert.equal(answer.isError, false, `${name}: ${answer.text}`);
+  return answer.text;
+};
+const refused = async (name, args, pattern) => {
+  const answer = await call(name, args);
+  assert.equal(answer.isError, true, `${name} should be refused: ${answer.text}`);
+  if (pattern) assert.match(answer.text, pattern);
+  return answer.text;
+};
+
+const LIBRARY = `name: Library app
+users:
+  - name: Reader
+    step: Search
+activities:
+  - name: Find a book
+    step: Search
+steps:
+  - Search
+  - Reserve
+  - Return
+legend:
+  - color: "#fef08a"
+    label: Tasks
+  - color: "#bef264"
+    label: Questions
+slices:
+  - name: First release
+    stories:
+      Search:
+        - name: Search by title
+          status: done
+          points: 3
+      Reserve:
+        - name: Reserve a book
+          status: planned
+          points: 5
+        - name: Send a reminder
+  - name: Later
+    stories:
+      Search:
+        - name: Send a reminder
+      Reserve:
+        - name: How long is a book held?
+          color: "#bef264"
+notes: First notes
+`;
+
+const idIn = (text) => /\/([a-z0-9]{8})(?:\s|$)/.exec(text)[1];
+const makeLibrary = async (name) => idIn(await ok('create_map', { yaml: LIBRARY, ...(name && { name }) }));
+const cardId = async (map, filter) => /id: ([a-z0-9]+)/.exec(await ok('find_cards', { map, ...filter }))[1];
+const versionOf = (text) => /version: "([0-9a-f]+)"/.exec(text)[1];
+const hash = (password) => createHash('sha256').update(password).digest('hex');
+const post = (path, body) => fetch(`${server.base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const lockMap = async (id) => assert.equal((await post(`/api/lock/${id}`, { passwordHash: hash('tea and biscuits') })).status, 200);
+
+test('create_map makes a story map from YAML or from a name, and get_map reads it back', async () => {
+  const id = await makeLibrary();
+  const yaml = await ok('get_map', { map: id });
+  assert.match(yaml, /^version: "[0-9a-f]+"\n\nname: Library app\n/);
+  assert.match(yaml, /- name: How long is a book held\?\n\s+color: "#bef264"/);
+  assert.match(yaml, /notes: First notes/);
+
+  const json = await ok('get_map', { map: id, format: 'json' });
+  assert.equal(JSON.parse(json.slice(json.indexOf('{'))).slices[0].stories[1][0].name, 'Reserve a book');
+  assert.match(await ok('get_map', { map: id, format: 'csv' }), /Search by title/);
+
+  const named = await ok('create_map', { name: 'Blank one' });
+  assert.match(named, /^Made the story map "Blank one"\./);
+  assert.match(await ok('get_map', { map: idIn(named) }), /name: Blank one\n[\s\S]*New Step[\s\S]*- name: New Task\n/);
+
+  assert.match(await ok('get_log', { map: id }), /^Times are in UTC\.\n\S+  AI chat: Created map$/);
+  // YAML with no legend still gets the legend the app starts with, and update_map keeps a legend
+  const bare = idIn(await ok('create_map', { yaml: 'name: Bare\nsteps:\n  - Arrive\nslices:\n  - name: MVP\n    stories:\n      Arrive:\n        - name: Buy a ticket\n' }));
+  const bareYaml = await ok('get_map', { map: bare });
+  assert.match(bareYaml, /legend:\n  - color: "#fef08a"\n    label: Tasks[\s\S]*label: Edge cases/);
+  await ok('update_map', { map: bare, version: versionOf(bareYaml), yaml: 'name: Bare two\nsteps:\n  - Arrive\nslices:\n  - name: MVP\n    stories:\n      Arrive:\n        - name: Buy a ticket\n' });
+  assert.match(await ok('get_map', { map: bare }), /name: Bare two\n[\s\S]*label: Edge cases/);
+  assert.equal(idIn(await ok('create_map', { yaml: NEW_MAP_TEMPLATE })).length, 8);
+
+  await refused('create_map', {}, /Give a name/);
+  await refused('create_map', { yaml: 'name: No steps\nslices: []\n' }, /The YAML has problems[\s\S]*steps/);
+  await refused('create_map', { yaml: 'name: [unclosed' }, /could not be read/);
+});
+
+test('get_info gives the facts about a story map', async () => {
+  const id = await makeLibrary();
+  const info = await ok('get_info', { map: id });
+  assert.match(info, /^Name: Library app\nLink: http:\/\/localhost:\d+\/[a-z0-9]{8}\nID: [a-z0-9]{8}\nLocked: no\nMade: 20/);
+  assert.match(info, /Users: 1\nActivities: 1\nSteps: 3\nSlices: 2\n- First release: 3 cards\n- Later: 2 cards\nCards in slices: 5\nPartials: 0/);
+  assert.match(info, /Legend:\n- Tasks \(#fef08a\)\n- Questions \(#bef264\)\nNotes: 11 characters\nBackups: 0/);
+  assert.match(info, /Download: \S+\.yaml, \S+\.json, \S+\.csv\nversion: "/);
+  assert.match(await ok('get_progress', { map: id }), /Overall: 1 of 4 task cards done \(25%\); 1 planned; 3 of 8 points done/);
+});
+
+test('find_cards finds cards and gives their IDs and links', async () => {
+  const id = await makeLibrary();
+  const all = await ok('find_cards', { map: id });
+  assert.match(all, /^5 cards\n- Search by title \| id: [a-z0-9]+ \| slice: First release \| step: Search \| status: done \| points: 3 \| http:\S+#card-[a-z0-9]+\n/);
+  assert.match(await ok('find_cards', { map: id, status: 'planned' }), /^1 card\n- Reserve a book/);
+  assert.match(await ok('find_cards', { map: id, legend: 'Questions' }), /^1 card\n- How long is a book held\?/);
+  assert.match(await ok('find_cards', { map: id, text: 'reminder', slice: 'Later' }), /^1 card\n/);
+  assert.equal(await ok('find_cards', { map: id, tag: 'nothing' }), 'No cards match.');
+  assert.match(await ok('find_cards', { map: id, limit: 2 }), /3 more cards match/);
+  await refused('find_cards', { map: id, step: 'Pay' }, /No step is named "Pay"/);
+});
+
+test('set_status marks cards by ID or by name, and a shared name is refused until it is clear', async () => {
+  const id = await makeLibrary();
+  const reserve = await cardId(id, { text: 'Reserve a book' });
+  const done = await ok('set_status', { map: id, cards: [{ id: reserve }, { name: 'How long is a book held?' }], status: 'done' });
+  assert.match(done, /^Set 2 cards to done\.\n- Reserve a book \| id: \S+ \| slice: First release \| step: Reserve \| status: done/);
+  assert.match(done, /A backup was taken first: [0-9a-f]+\.\nversion: "[0-9a-f]+"\nhttp/);
+  // The card kept its ID through the change, so links to it still work
+  assert.equal(await cardId(id, { text: 'Reserve a book' }), reserve);
+
+  await refused('set_status', { map: id, cards: [{ name: 'Send a reminder' }], status: 'done' }, /2 cards are named "Send a reminder":\n- \[[a-z0-9]+\] "Send a reminder" in slice "First release", step "Reserve"/);
+  await ok('set_status', { map: id, cards: [{ name: 'Send a reminder', slice: 'Later' }], status: 'blocked' });
+  assert.match(await ok('get_progress', { map: id }), /Later: 0 of 1 task cards done \(0%\); 1 blocked/);
+  assert.match(await ok('set_status', { map: id, cards: [{ id: reserve }], status: 'done' }), /Nothing was different/);
+  assert.match(await ok('set_status', { map: id, cards: [{ id: reserve }], status: 'none' }), /Set 1 card to no status/);
+  await refused('set_status', { map: id, cards: [{ id: 'nope' }], status: 'done' }, /No card has the id/);
+  assert.match(await ok('get_log', { map: id }), /AI chat: Edited slices/);
+});
+
+test('add_cards, update_cards, move_cards and delete_cards change only the cards named', async () => {
+  const id = await makeLibrary();
+  const added = await ok('add_cards', { map: id, slice: 'Later', step: 'Return', cards: [{ name: 'Scan the barcode', points: 3, tags: ['hardware'] }, { name: 'What if a book is damaged?', legend: 'Questions', details: 'Ask the **librarians**.' }] });
+  assert.match(added, /^Added 2 cards\.\n- Scan the barcode \| id: \S+ \| slice: Later \| step: Return \| points: 3 \| tags: hardware \|/);
+  const scan = /Scan the barcode \| id: ([a-z0-9]+)/.exec(added)[1];
+  assert.match(await ok('get_map', { map: id }), /- name: What if a book is damaged\?\n\s+body: Ask the \*\*librarians\*\*\.\n\s+color: "#bef264"/);
+
+  const changed = await ok('update_cards', { map: id, cards: [{ id: scan, set: { name: 'Scan the barcode to check in', status: 'in-progress', url: 'example.com/scanners' } }] });
+  assert.match(changed, /^Changed 1 card\.\n- Scan the barcode to check in \| id: \S+ \| slice: Later \| step: Return \| status: in-progress \| points: 3 \| tags: hardware/);
+  assert.match(await ok('get_map', { map: id }), /url: https:\/\/example\.com\/scanners/);
+  await refused('update_cards', { map: id, cards: [{ id: scan, set: { status: 'finished' } }] }, /The status is one of/);
+
+  const moved = await ok('move_cards', { map: id, cards: [{ name: 'Scan the barcode to check in' }], to_slice: 'First release' });
+  assert.match(moved, /^Moved 1 card\.\n- Scan the barcode to check in \| id: \S+ \| slice: First release \| step: Return/);
+  await refused('move_cards', { map: id, cards: [{ name: 'Search by title' }] }, /Say which slice or step/);
+
+  const gone = await ok('delete_cards', { map: id, cards: [{ name: 'What if a book is damaged?' }, { name: 'Search by title' }] });
+  assert.match(gone, /^Deleted 2 cards\.\n- What if a book is damaged\? \| slice: Later \| step: Return\n- Search by title \| slice: First release \| step: Search/);
+  assert.match(await ok('find_cards', { map: id }), /^5 cards/);
+  await refused('add_cards', { map: id, step: 'Return', cards: [{ name: 'No slice named' }] }, /Say which slice/);
+});
+
+test('add_step, add_slice, rename_map and set_notes change the rest of a story map', async () => {
+  const id = await makeLibrary();
+  assert.match(await ok('add_step', { map: id, name: 'Collect', after: 'Reserve' }), /^Added the step "Collect"\./);
+  assert.match(await ok('add_slice', { map: id, name: 'Second release', after: 'First release' }), /^Added the slice "Second release"\./);
+  await ok('add_cards', { map: id, slice: 'Second release', step: 'Collect', cards: [{ name: 'Show the shelf number' }] });
+  const yaml = await ok('get_map', { map: id });
+  assert.match(yaml, /steps:\n  - Search\n  - Reserve\n  - Collect\n  - Return/);
+  assert.match(yaml, /- name: Second release\n\s+stories:\n\s+Collect:\n\s+- name: Show the shelf number/);
+  // The cards that were already there stayed under their steps
+  assert.match(await ok('find_cards', { map: id, step: 'Reserve', slice: 'First release' }), /^2 cards/);
+  await refused('add_step', { map: id, name: 'search' }, /already a step/);
+
+  assert.match(await ok('rename_map', { map: id, name: 'City library' }), /^Renamed the story map to "City library"\./);
+  assert.match(await ok('get_info', { map: id }), /^Name: City library/);
+
+  assert.match(await ok('set_notes', { map: id, notes: 'Ask the librarians.', mode: 'append' }), /^Added to the notes\.\n\S+#notes/);
+  assert.match(await ok('get_map', { map: id }), /notes: \|-\n  First notes\n\n  Ask the librarians\./);
+  assert.match(await ok('set_notes', { map: id, notes: '# Plan' }), /^Replaced the notes\./);
+  assert.match(await ok('set_notes', { map: id, notes: '' }), /^Cleared the notes\./);
+  assert.doesNotMatch(await ok('get_map', { map: id }), /notes:/);
+});
+
+test('update_map replaces a story map, and is refused when it changed since it was read', async () => {
+  const id = await makeLibrary();
+  const read = await ok('get_map', { map: id });
+  const edited = read.replace('- name: Search by title', '- name: Search by title or author');
+  // The version can stay as the first line of the YAML, as get_map gives it
+  assert.match(await ok('update_map', { map: id, yaml: edited }), /^Replaced the story map\./);
+  assert.match(await ok('find_cards', { map: id, text: 'or author' }), /^1 card/);
+  // The notes were in the YAML, so they are kept
+  assert.match(await ok('get_info', { map: id }), /Notes: 11 characters/);
+
+  // The same YAML again carries a version the story map has moved on from
+  await refused('update_map', { map: id, yaml: edited }, /has changed since that version was read/);
+  await refused('update_map', { map: id, yaml: LIBRARY }, /Give the version from get_map/);
+  await refused('update_map', { map: id, yaml: 'name: Broken\n', version: versionOf(await ok('get_info', { map: id })) }, /The YAML has problems/);
+
+  // A small tool takes a version too
+  const stale = versionOf(read);
+  await refused('rename_map', { map: id, name: 'Too late', version: stale }, /has changed since/);
+});
+
+test('copy_map makes an unlocked copy with everything in it', async () => {
+  const id = await makeLibrary();
+  const copy = await ok('copy_map', { map: id });
+  assert.match(copy, /^Made a copy named "Library app \(Copy\)"\./);
+  const copyId = idIn(copy);
+  assert.notEqual(copyId, id);
+  assert.match(await ok('find_cards', { map: copyId }), /^5 cards/);
+  assert.match(await ok('get_info', { map: copyId }), /Notes: 11 characters/);
+  assert.match(await ok('get_log', { map: copyId }), /AI chat: Created map as a copy/);
+  assert.match(await ok('copy_map', { map: id, name: 'Branch library' }), /"Branch library"/);
+});
+
+test('backups are listed, read, taken and restored', async () => {
+  const id = await makeLibrary();
+  assert.equal(await ok('list_backups', { map: id }), 'This story map has no backups yet.');
+  const taken = await ok('create_backup', { map: id, note: 'Before the planning session' });
+  const backupId = /^Took the backup ([0-9a-f]+), with \d+ cards\.$/.exec(taken)[1];
+  assert.match(await ok('create_backup', { map: id }), /Nothing has changed since the backup/);
+
+  await ok('delete_cards', { map: id, cards: [{ name: 'Search by title' }, { name: 'Reserve a book' }] });
+  const list = await ok('list_backups', { map: id });
+  // Deleting took no second backup: the story map was the same as in the one just taken
+  assert.match(list, new RegExp(`^1 backup\\. Times are in UTC\\.\\n- ${backupId} \\| 20\\S+ \\| \\d+ cards \\| Before the planning session$`));
+  assert.match(await ok('get_backup', { map: id, backup: backupId }), /^backup: [0-9a-f]+\ntaken: 20\S+\n\nname: Library app\n[\s\S]*Search by title/);
+
+  const restored = await ok('restore_backup', { map: id, backup: backupId });
+  assert.match(restored, /^Restored the backup [0-9a-f]+, taken \S+\.\nThe story map as it was before the restore is the backup [0-9a-f]+\./);
+  assert.match(await ok('find_cards', { map: id }), /^5 cards/);
+  assert.match(await ok('list_backups', { map: id }), /^2 backups[\s\S]*Auto: before restore/);
+  assert.match(await ok('get_log', { map: id }), /AI chat: Restored backup/);
+  await refused('restore_backup', { map: id, backup: 'nope' }, /No backup has that id/);
+  await refused('get_backup', { map: id, backup: 'nope' }, /No backup has that id/);
+});
+
+test('a change takes a backup first, and one backup covers a run of changes', async () => {
+  const id = await makeLibrary();
+  const first = await ok('rename_map', { map: id, name: 'One' });
+  const backupId = /A backup was taken first: ([0-9a-f]+)\./.exec(first)[1];
+  const second = await ok('rename_map', { map: id, name: 'Two' });
+  assert.match(second, new RegExp(`The backup from before these changes is ${backupId}\\.`));
+  assert.match(await ok('list_backups', { map: id }), /^1 backup[\s\S]*Auto: before AI chat changes$/);
+  assert.match(await ok('get_backup', { map: id, backup: backupId }), /name: Library app\n/);
+});
+
+test('changes sent at the same time all land', async () => {
+  const id = await makeLibrary();
+  const answers = await Promise.all(Array.from({ length: 8 }, (_, i) => call('add_cards', { map: id, slice: 'Later', step: 'Return', cards: [{ name: `Card ${i}` }] })));
+  assert.equal(answers.every(answer => !answer.isError), true);
+  assert.match(await ok('find_cards', { map: id, slice: 'Later', step: 'Return' }), /^8 cards/);
+});
+
+test('a locked story map is read but not changed, and no password is asked for', async () => {
+  const id = await makeLibrary();
+  await ok('create_backup', { map: id });
+  const backupId = /- ([0-9a-f]+) \|/.exec(await ok('list_backups', { map: id }))[1];
+  await lockMap(id);
+
+  assert.match(await ok('get_map', { map: id }), /locked: true/);
+  assert.match(await ok('get_info', { map: id }), /Locked: yes/);
+  assert.match(await ok('find_cards', { map: id }), /^5 cards/);
+  assert.match(await ok('list_backups', { map: id }), /^1 backup/);
+
+  const advice = /^This story map is locked, so it can be read but not changed\. Passwords are never taken in a chat, so do not ask for it\. Tell the person to open \S+, choose Menu, then Unlock Map, and enter the password, then choose Menu, then Remove Lock\./;
+  const version = versionOf(await ok('get_info', { map: id }));
+  for (const [name, args] of [
+    ['update_map', { yaml: LIBRARY, version }],
+    ['rename_map', { name: 'New name' }],
+    ['set_notes', { notes: 'New notes' }],
+    ['add_cards', { slice: 'Later', step: 'Return', cards: [{ name: 'New' }] }],
+    ['update_cards', { cards: [{ name: 'Search by title', set: { points: 1 } }] }],
+    ['set_status', { cards: [{ name: 'Search by title' }], status: 'planned' }],
+    ['move_cards', { cards: [{ name: 'Search by title' }], to_slice: 'Later' }],
+    ['delete_cards', { cards: [{ name: 'Search by title' }] }],
+    ['add_step', { name: 'Collect' }],
+    ['add_slice', { name: 'Someday' }],
+    ['create_backup', {}],
+    ['restore_backup', { backup: backupId }],
+  ]) await refused(name, { map: id, ...args }, advice);
+  assert.equal(versionOf(await ok('get_info', { map: id })), version);
+
+  // A copy of a locked story map is not locked
+  const copyId = idIn(await ok('copy_map', { map: id }));
+  assert.match(await ok('rename_map', { map: copyId, name: 'Free to change' }), /^Renamed/);
+});
+
+test('projects are started, read, added to, put in order, renamed and deleted', async () => {
+  const [a, b, c] = [await makeLibrary('Map A'), await makeLibrary('Map B'), await makeLibrary('Map C')];
+  const started = await ok('create_project', { maps: [a, `${server.base}/${b}`], name: 'Library project' });
+  assert.match(started, /^Started the project\.\nLibrary project\nhttp:\S+\/p\/[a-z0-9]{8}\n2 of up to 20 story maps\n1\. Map A: \S+\n2\. Map B: \S+$/);
+  const project = /\/p\/([a-z0-9]{8})\n/.exec(started)[1];
+
+  assert.match(await ok('add_to_project', { project, map: c, after: a }), /^Added the story map to the project\.[\s\S]*1\. Map A: \S+\n2\. Map C: \S+\n3\. Map B: /);
+  await refused('add_to_project', { project, map: c }, /already in this project/);
+  await refused('add_to_project', { project, map: 'zzzzzzz9' }, /No story map was found/);
+
+  assert.match(await ok('reorder_project', { project, maps: [b, c, a] }), /1\. Map B: \S+\n2\. Map C: \S+\n3\. Map A: /);
+  await refused('reorder_project', { project, maps: [b, c] }, /Give every story map in the project once/);
+
+  assert.match(await ok('rename_project', { project, name: 'City libraries' }), /^Renamed the project to "City libraries"\./);
+  await refused('rename_project', { project, name: ' ' }, /Enter a project name/);
+
+  // A new story map and a copy can go straight into the project
+  const made = await ok('create_map', { name: 'Map D', project });
+  assert.match(made, /\/p\/[a-z0-9]{8}\/[a-z0-9]{8}\nIt is in the project City libraries\./);
+  const copied = await ok('copy_map', { map: c, project: `${server.base}/p/${project}` });
+  const copyId = idIn(copied.split('\n')[1]);
+  const read = await ok('get_project', { project });
+  assert.match(read, /^City libraries\n\S+\n5 of up to 20 story maps\n/);
+  // The copy sits straight after the story map it was copied from
+  assert.match(read, new RegExp(`2\\. Map C: \\S+/${c}\\n3\\. Map C \\(Copy\\): \\S+/${copyId}\\n`));
+
+  assert.match(await ok('remove_from_project', { project, map: a }), /^Took the story map out of the project\. It is still at \S+\.\nCity libraries\n\S+\n4 of up to 20/);
+  assert.match(await ok('get_info', { map: a }), /^Name: Map A/);
+  await refused('remove_from_project', { project, map: a }, /not in this project/);
+
+  assert.match(await ok('delete_project', { project }), /^Deleted the project "City libraries"\.\nIts story maps are still at:\n- Map B: /);
+  await refused('get_project', { project }, /No project was found/);
+  assert.match(await ok('get_info', { map: b }), /^Name: Map B/);
+  await refused('create_project', { maps: ['zzzzzzz9'] }, /was not found/);
+  await refused('create_project', { maps: ['not an id'] }, /Give each story map by its ID/);
+});
+
+test('a locked project is read but not changed, and no password is asked for', async () => {
+  const [a, b] = [await makeLibrary('Map A'), await makeLibrary('Map B')];
+  const project = /\/p\/([a-z0-9]{8})\n/.exec(await ok('create_project', { maps: [a], name: 'Locked project' }))[1];
+  await lockMap(a);
+  assert.equal((await post(`/api/projects/${project}/lock`, { passwordHash: hash('tea and biscuits') })).status, 200);
+
+  assert.match(await ok('get_project', { project }), /^Locked project \(locked\)\n\S+\n1 of up to 20 story maps\n1\. Map A \(locked\): /);
+  const advice = /^This project is locked, so it can be read but not changed\. Passwords are never taken in a chat, so do not ask for it\. Tell the person to open \S+\/p\/[a-z0-9]{8}, click the project name, then Unlock project/;
+  await refused('add_to_project', { project, map: b }, advice);
+  await refused('remove_from_project', { project, map: a }, advice);
+  await refused('reorder_project', { project, maps: [a] }, advice);
+  await refused('rename_project', { project, name: 'New name' }, advice);
+  await refused('delete_project', { project }, advice);
+  await refused('create_map', { name: 'Map C', project }, advice);
+  await refused('copy_map', { map: b, project }, advice);
+  assert.match(await ok('get_project', { project }), /1 of up to 20 story maps/);
+});
+
+test('a story map or project that is not there gets a clear answer from every tool', async () => {
+  for (const name of ['get_map', 'get_info', 'get_progress', 'get_log', 'find_cards', 'list_backups', 'copy_map', 'create_backup']) {
+    await refused(name, { map: 'zzzzzzz9' }, /No story map was found/);
+    await refused(name, { map: 'not a map' }, /Give the ID of the story map/);
+  }
+  await refused('set_status', { map: 'zzzzzzz9', cards: [{ name: 'A' }], status: 'done' }, /No story map was found/);
+  await refused('restore_backup', { map: 'zzzzzzz9', backup: 'abc' }, /No story map was found/);
+  for (const name of ['get_project', 'rename_project', 'delete_project']) await refused(name, { project: 'zzzzzzz9', name: 'A' }, /No project was found/);
+});

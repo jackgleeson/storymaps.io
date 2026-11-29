@@ -1,0 +1,300 @@
+// Storymaps.io — AGPL-3.0 — see LICENCE for details
+// Small changes to a story map for the MCP tools: find cards, add, change, move and delete them,
+// add a step or a slice, and set the notes. Each works on the JSON of a map (steps in order, and
+// cards[slice][step] in the same order) and changes it in place. Nothing here reads or stores
+// anything, so it is all tested on plain objects.
+//
+// A problem the chat can act on is thrown as an EditError. Its message goes back to the chat, so
+// it says what to do next.
+
+import { STATUS_OPTIONS, normalizePoints, isValidUrl, withScheme, shownColor } from '../../src/core/constants.js';
+
+export class EditError extends Error {}
+
+const STATUSES = Object.keys(STATUS_OPTIONS);
+const MAX_NAME = 500;
+const MAX_DETAILS = 20_000;
+const MAX_TAGS = 20;
+const MAX_TAG = 50;
+export const MAX_NOTES = 100_000;
+
+const clean = (value) => String(value ?? '').trim();
+const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+const quote = (name) => `"${name}"`;
+const sliceLabel = (slice) => slice?.name || '(no name)';
+
+// The steps a card can sit under: every step with a name. A column that shows a partial has none.
+const namedSteps = (map) => (map.steps || []).map((step, at) => ({ step, at })).filter(({ step }) => !step.partialMapId);
+
+// Where a step is, by name
+export const stepAt = (map, name) => {
+  const steps = namedSteps(map);
+  const hits = steps.filter(({ step }) => same(step.name, name));
+  if (hits.length === 1) return hits[0].at;
+  if (hits.length > 1) throw new EditError(`${hits.length} steps are named ${quote(clean(name))}, so it is not clear which one. Rename one of them in the app, or make the change with update_map.`);
+  throw new EditError(`No step is named ${quote(clean(name))}. The steps are: ${steps.map(({ step }) => quote(step.name || '')).join(', ')}.`);
+};
+
+// Where a slice is, by name. A story map with one slice needs no name.
+export const sliceAt = (map, name) => {
+  const slices = map.slices || [];
+  if (!clean(name)) {
+    if (slices.length === 1) return 0;
+    const unnamed = slices.map((slice, at) => ({ slice, at })).filter(({ slice }) => !clean(slice.name));
+    if (unnamed.length === 1 && name !== undefined && name !== null) return unnamed[0].at;
+    throw new EditError(`Say which slice. The slices are: ${slices.map(slice => quote(sliceLabel(slice))).join(', ')}.`);
+  }
+  const hits = slices.map((slice, at) => ({ slice, at })).filter(({ slice }) => same(slice.name, name));
+  if (hits.length === 1) return hits[0].at;
+  if (hits.length > 1) throw new EditError(`${hits.length} slices are named ${quote(clean(name))}, so it is not clear which one. Rename one of them in the app, or make the change with update_map.`);
+  throw new EditError(`No slice is named ${quote(clean(name))}. The slices are: ${slices.map(slice => quote(sliceLabel(slice))).join(', ')}.`);
+};
+
+// Every card in the slices, in reading order, with where it is and its ID. ids comes from
+// readIds; without it the cards have no IDs.
+export const cardsOf = (map, ids = null) => (map.slices || []).flatMap((slice, si) =>
+  (slice.stories || []).flatMap((cards, ci) => (cards || []).map((card, k) => ({
+    card, si, ci, k,
+    id: ids?.cards?.[si]?.[ci]?.[k] || null,
+    slice: sliceLabel(slice),
+    step: map.steps?.[ci]?.name || '',
+  }))));
+
+// Where each of these cards is now, after a change moved things about
+export const placesOf = (map, cards) => {
+  const wanted = new Set(cards);
+  return cardsOf(map).filter(place => wanted.has(place.card));
+};
+
+const legendColor = (map, label) => {
+  const entry = (map.legend || []).find(e => same(e.label, label));
+  if (!entry) {
+    const labels = (map.legend || []).map(e => quote(e.label || '')).join(', ');
+    throw new EditError(`The legend has no entry named ${quote(clean(label))}. ${labels ? `It has: ${labels}.` : 'This story map has no legend.'}`);
+  }
+  return entry.color;
+};
+
+const describe = (place) => `${place.id ? `[${place.id}] ` : ''}${quote(place.card.name || '')} in slice ${quote(place.slice)}, step ${quote(place.step)}`;
+
+// The one card a reference names: { id }, or { name } with a slice and a step when the name
+// alone is not enough
+export const pickCard = (map, cards, ref) => {
+  if (!ref || typeof ref !== 'object' || (!clean(ref.id) && !clean(ref.name))) {
+    throw new EditError('Name each card by its id, or by its name. Use find_cards to get the ids.');
+  }
+  if (clean(ref.id)) {
+    const hit = cards.find(place => place.id === clean(ref.id));
+    if (!hit) throw new EditError(`No card has the id ${quote(clean(ref.id))}. Use find_cards to get the ids as they are now.`);
+    return hit;
+  }
+  let hits = cards.filter(place => same(place.card.name, ref.name));
+  if (!hits.length) throw new EditError(`No card is named ${quote(clean(ref.name))}. Use find_cards to search for it.`);
+  if (clean(ref.slice)) hits = hits.filter(place => place.si === sliceAt(map, ref.slice));
+  if (clean(ref.step)) hits = hits.filter(place => place.ci === stepAt(map, ref.step));
+  if (!hits.length) throw new EditError(`No card named ${quote(clean(ref.name))} is in that slice and step. Use find_cards to see where it is.`);
+  if (hits.length > 1) {
+    throw new EditError(`${hits.length} cards are named ${quote(clean(ref.name))}:\n${hits.map(place => `- ${describe(place)}`).join('\n')}\nSay which one by its id${hits.every(place => place.id) ? '' : ', or by its slice and step'}.`);
+  }
+  return hits[0];
+};
+
+const pickCards = (map, cards, refs) => {
+  if (!Array.isArray(refs) || !refs.length) throw new EditError('Give at least one card.');
+  if (refs.length > 100) throw new EditError('Give up to 100 cards at a time.');
+  const picked = refs.map(ref => pickCard(map, cards, ref));
+  if (new Set(picked.map(place => place.card)).size !== picked.length) throw new EditError('The same card is named twice.');
+  return picked;
+};
+
+// Cards that match every filter given
+export const findCards = (map, cards, { text, status, tag, slice, step, legend } = {}) => {
+  const si = clean(slice) ? sliceAt(map, slice) : null;
+  const ci = clean(step) ? stepAt(map, step) : null;
+  const color = clean(legend) ? legendColor(map, legend) : null;
+  const needle = clean(text).toLowerCase();
+  if (clean(status) && status !== 'none' && !STATUSES.includes(status)) throw new EditError(`The status is one of: ${STATUSES.join(', ')}, or none for cards with no status.`);
+  return cards.filter(({ card, si: s, ci: c }) => {
+    if (si !== null && s !== si) return false;
+    if (ci !== null && c !== ci) return false;
+    if (clean(status) && (status === 'none' ? !!card.status : card.status !== status)) return false;
+    if (clean(tag) && !(card.tags || []).some(t => same(t, tag))) return false;
+    // A card with no colour of its own shows in the colour for tasks
+    if (color && !same(shownColor(card), color)) return false;
+    if (needle && !`${card.name || ''}\n${card.body || ''}`.toLowerCase().includes(needle)) return false;
+    return true;
+  });
+};
+
+// Puts the fields given onto a card. Only the fields that are there change; an empty value clears
+// one. The card name can't be cleared.
+export const applyFields = (map, card, fields) => {
+  if (!fields || typeof fields !== 'object') throw new EditError('Give the fields to set.');
+  const has = (key) => fields[key] !== undefined;
+  if (has('name')) {
+    if (typeof fields.name !== 'string' || !clean(fields.name)) throw new EditError('A card needs a name.');
+    if (fields.name.length > MAX_NAME) throw new EditError(`A card name takes up to ${MAX_NAME} characters. Put the rest in the details.`);
+    card.name = clean(fields.name);
+  }
+  if (has('details')) {
+    if (fields.details !== null && typeof fields.details !== 'string') throw new EditError('The details are text.');
+    if ((fields.details || '').length > MAX_DETAILS) throw new EditError(`The details take up to ${MAX_DETAILS} characters.`);
+    if (fields.details) card.body = fields.details; else delete card.body;
+  }
+  if (has('status')) {
+    if (!fields.status || fields.status === 'none') delete card.status;
+    else if (!STATUSES.includes(fields.status)) throw new EditError(`The status is one of: ${STATUSES.join(', ')}, or none to clear it.`);
+    else card.status = fields.status;
+  }
+  if (has('points')) {
+    if (fields.points === null || fields.points === '') delete card.points;
+    else {
+      const points = normalizePoints(fields.points);
+      if (points == null || points < 0) throw new EditError('Points are a number, zero or more.');
+      card.points = points;
+    }
+  }
+  if (has('tags')) {
+    const tags = fields.tags === null ? [] : fields.tags;
+    if (!Array.isArray(tags) || tags.some(t => typeof t !== 'string')) throw new EditError('Tags are a list of text.');
+    const kept = [...new Set(tags.map(clean).filter(Boolean))];
+    if (kept.length > MAX_TAGS || kept.some(t => t.length > MAX_TAG)) throw new EditError(`A card takes up to ${MAX_TAGS} tags of up to ${MAX_TAG} characters.`);
+    if (kept.length) card.tags = kept; else delete card.tags;
+  }
+  if (has('url')) {
+    if (!fields.url) delete card.url;
+    else {
+      const url = withScheme(clean(fields.url));
+      if (!isValidUrl(url)) throw new EditError('The link has to be a web address, such as https://example.com.');
+      card.url = url;
+    }
+  }
+  if (has('legend') && has('color')) throw new EditError('Give the legend entry or the color, not both.');
+  if (has('legend')) {
+    if (!fields.legend) delete card.color; else card.color = legendColor(map, fields.legend);
+  }
+  if (has('color')) {
+    if (!fields.color) delete card.color;
+    else if (typeof fields.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(fields.color)) throw new EditError('A color is six hex digits, such as #a5f3fc. Or name a legend entry with legend.');
+    else card.color = fields.color.toLowerCase();
+  }
+  return card;
+};
+
+// Adds cards under a step in a slice, at the end or at the start
+export const addCards = (map, { slice, step, cards, at = 'end' } = {}) => {
+  if (!Array.isArray(cards) || !cards.length) throw new EditError('Give at least one card to add.');
+  if (cards.length > 100) throw new EditError('Add up to 100 cards at a time.');
+  const si = sliceAt(map, slice);
+  const ci = stepAt(map, step);
+  const made = cards.map((fields) => {
+    if (!fields || typeof fields !== 'object' || fields.name === undefined) throw new EditError('Each card needs a name.');
+    return applyFields(map, { name: '' }, fields);
+  });
+  const stories = map.slices[si].stories;
+  while (stories.length <= ci) stories.push([]);
+  if (at === 'start') stories[ci].unshift(...made); else stories[ci].push(...made);
+  return made;
+};
+
+// Changes fields on the cards named. Each change is a card reference with the fields to set.
+export const updateCards = (map, cards, changes) => {
+  if (!Array.isArray(changes) || !changes.length) throw new EditError('Give at least one card to change.');
+  const picked = pickCards(map, cards, changes);
+  // Work out every change before making any, so a problem with one leaves all of them alone
+  const next = picked.map((place, i) => applyFields(map, { ...place.card }, changes[i].set));
+  picked.forEach((place, i) => {
+    for (const key of Object.keys(place.card)) delete place.card[key];
+    Object.assign(place.card, next[i]);
+  });
+  return picked.map(place => place.card);
+};
+
+export const setStatus = (map, cards, refs, status) => {
+  if (status !== 'none' && !STATUSES.includes(status)) throw new EditError(`The status is one of: ${STATUSES.join(', ')}, or none to clear it.`);
+  const picked = pickCards(map, cards, refs);
+  picked.forEach(({ card }) => applyFields(map, card, { status }));
+  return picked.map(place => place.card);
+};
+
+// Moves the cards named to another slice, another step or both. They go at the end, in the order given.
+export const moveCards = (map, cards, refs, { slice, step } = {}) => {
+  if (!clean(slice) && !clean(step)) throw new EditError('Say which slice or step to move the cards to.');
+  const picked = pickCards(map, cards, refs);
+  const toSlice = clean(slice) ? sliceAt(map, slice) : null;
+  const toStep = clean(step) ? stepAt(map, step) : null;
+  for (const place of picked) {
+    const from = map.slices[place.si].stories[place.ci];
+    from.splice(from.indexOf(place.card), 1);
+    const stories = map.slices[toSlice ?? place.si].stories;
+    const ci = toStep ?? place.ci;
+    while (stories.length <= ci) stories.push([]);
+    stories[ci].push(place.card);
+  }
+  return picked.map(place => place.card);
+};
+
+export const deleteCards = (map, cards, refs) => {
+  const picked = pickCards(map, cards, refs);
+  for (const place of picked) {
+    const from = map.slices[place.si].stories[place.ci];
+    from.splice(from.indexOf(place.card), 1);
+  }
+  return picked;
+};
+
+// Adds a step, at the end or straight after another step. Every row gets an empty place for it.
+export const addStep = (map, { name, after } = {}) => {
+  if (typeof name !== 'string' || !clean(name)) throw new EditError('A step needs a name.');
+  if (clean(name).length > MAX_NAME) throw new EditError(`A step name takes up to ${MAX_NAME} characters.`);
+  if (namedSteps(map).some(({ step }) => same(step.name, name))) throw new EditError(`There is already a step named ${quote(clean(name))}.`);
+  const at = clean(after) ? stepAt(map, after) + 1 : (map.steps || []).length;
+  const insert = (row) => {
+    if (!Array.isArray(row)) return;
+    while (row.length < at) row.push([]);
+    row.splice(at, 0, []);
+  };
+  map.steps = map.steps || [];
+  map.steps.splice(at, 0, { name: clean(name) });
+  map.users = map.users || [];
+  map.activities = map.activities || [];
+  insert(map.users);
+  insert(map.activities);
+  (map.slices || []).forEach(slice => { slice.stories = slice.stories || []; insert(slice.stories); });
+  return at;
+};
+
+// Adds a slice, at the end or straight after another slice. A partial keeps a row of cards for
+// each slice, so each partial gets an empty row in the same place.
+export const addSlice = (map, { name, after } = {}) => {
+  if (typeof name !== 'string' || !clean(name)) throw new EditError('A slice needs a name.');
+  if (clean(name).length > MAX_NAME) throw new EditError(`A slice name takes up to ${MAX_NAME} characters.`);
+  map.slices = map.slices || [];
+  if (map.slices.some(slice => same(slice.name, name))) throw new EditError(`There is already a slice named ${quote(clean(name))}.`);
+  const at = clean(after) ? sliceAt(map, after) + 1 : map.slices.length;
+  map.slices.splice(at, 0, { name: clean(name), stories: (map.steps || []).map(() => []) });
+  (map.partialMaps || []).forEach((partial) => {
+    if (!Array.isArray(partial.stories)) return;
+    while (partial.stories.length < at) partial.stories.push((partial.steps || []).map(() => []));
+    partial.stories.splice(at, 0, (partial.steps || []).map(() => []));
+  });
+  return at;
+};
+
+// Replaces the notes, or adds to the end of them
+export const setNotes = (map, { notes, mode = 'replace' } = {}) => {
+  if (typeof notes !== 'string') throw new EditError('The notes are text.');
+  if (!['replace', 'append'].includes(mode)) throw new EditError('The mode is replace or append.');
+  const before = map.notes || '';
+  const next = mode === 'append' && before ? `${before.replace(/\s+$/, '')}\n\n${notes}` : notes;
+  if (next.length > MAX_NOTES) throw new EditError(`The notes take up to ${MAX_NOTES} characters.`);
+  map.notes = next;
+  return next;
+};
+
+export const renameMap = (map, name) => {
+  if (typeof name !== 'string' || !clean(name)) throw new EditError('A story map needs a name.');
+  if (clean(name).length > 200) throw new EditError('A story map name takes up to 200 characters.');
+  map.name = clean(name);
+  return map.name;
+};

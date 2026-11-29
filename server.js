@@ -12,6 +12,8 @@ import Database from 'better-sqlite3';
 // Use createRequire to get the same CJS Yjs instance as y-websocket/bin/utils.cjs
 // (avoids dual-instance issues when mixing ESM import with CJS require)
 const _require = createRequire(import.meta.url);
+// The version in package.json, which the MCP server reports as its own
+const APP_VERSION = _require('./package.json').version;
 const Y = _require('yjs');
 const syncProtocol = _require('y-protocols/sync');
 const encoding = _require('lib0/encoding');
@@ -23,13 +25,16 @@ const PORT = process.env.PORT || 8080;
 
 // Shared utilities
 import { DATA_DIR, LOCK_FILE, BACKUPS_DIR, getBackupFile, ensureDataDir, readJson, updateJson, generateCardId } from './server/data.js';
-import { isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, reservePasswordAttempt, refundPasswordAttempt } from './server/rate-limit.js';
+import { isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, reservePasswordAttempt, refundPasswordAttempt, mcpLimits } from './server/rate-limit.js';
 import { sanitizeFilename } from './server/http-helpers.js';
 import { serializeDoc, contentEtag, loadAndSerialize, appendLogEntry, diffPush, writeDocFromJson, countCards } from './server/serialization.js';
 import { badValuesLine } from './server/bad-values.js';
 import { createRouter } from './server/router.js';
 import { createProjects } from './server/projects.js';
 import { isOriginAllowed, isCliApi, parseBody } from './server/middleware.js';
+import { answerBody, MAX_BATCH } from './server/mcp/protocol.js';
+import { readLog, readIds, logToMap, writeMap, createMap } from './server/map-write.js';
+import { makeBackup } from './server/routes/backups.js';
 
 // Shared client modules: pure transform functions used by both server (format URLs,
 // YAML body parsing) and client (import/export UI). Safe to share in this monolith
@@ -143,24 +148,15 @@ const ctx = {
   readJson, updateJson: updateJsonKeepingLocks, DATA_DIR, LOCK_FILE, getBackupFile,
   countMaps: () => stmtCount.get().n,
   serializeDoc, contentEtag, appendLogEntry, diffPush, writeDocFromJson, countCards,
-  isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, reservePasswordAttempt, refundPasswordAttempt,
+  isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, reservePasswordAttempt, refundPasswordAttempt, mcpLimits,
   generateUniqueMapId, generateCardId,
   loadAndSerialize: (mapId, host) => loadAndSerialize(mapId, host, { Y, docs, getPersistence, readJson, LOCK_FILE, getBackupFile }),
-  // Add a CLI entry to a map's activity log, as a push does. An open map gets it straight away and
-  // counts it as an edit when it next saves; a closed one is loaded, given the entry and saved.
-  logToMap: async (mapId, text) => {
-    const open = docs.get(mapId);
-    if (open) { appendLogEntry(open, text); return; }
-    const persistence = getPersistence();
-    if (!persistence) return;
-    const doc = new Y.Doc();
-    await persistence.bindState(mapId, doc);
-    appendLogEntry(doc, text);
-    await persistence.provider.storeUpdate(mapId, Y.encodeStateAsUpdate(doc));
-    const { name } = serializeDoc(doc);
-    doc.destroy();
-    stmtUpdate.run(name || 'untitled', new Date().toISOString(), 1, mapId);
-  },
+  readLog: (mapId) => readLog(ctx, mapId),
+  writeMap: (mapId, body, options) => writeMap(ctx, mapId, body, options),
+  createMap: (body, options) => createMap(ctx, body, options),
+  makeBackup: (mapId, host, note, options) => makeBackup(ctx, mapId, host, note, options),
+  readIds: (mapId) => readIds(ctx, mapId),
+  logToMap: (mapId, text, src) => logToMap(ctx, mapId, text, src),
 };
 
 // Register all route modules
@@ -190,6 +186,10 @@ registerProjects(ctx);
 // call addresses that people type in. IMPORT_EXPORT_ENABLED=false turns them off, and the app
 // hides them. Imports and exports of files still work.
 const IMPORT_EXPORT_ENABLED = process.env.IMPORT_EXPORT_ENABLED !== 'false';
+// The MCP server lets AI chats read and change story maps at /mcp. It is off unless
+// MCP_ENABLED=true: the address then answers 404 and no tool can be called. Nothing else on the
+// site changes either way.
+const MCP_ENABLED = process.env.MCP_ENABLED === 'true';
 if (IMPORT_EXPORT_ENABLED) {
   registerExportJira(ctx);
   registerExportPhabricator(ctx);
@@ -269,6 +269,51 @@ const cacheHeader = (ext) => {
 const server = createServer(async (req, res) => {
   try {
   const reqPath = req.url.split('?')[0];
+
+  // The MCP server, for AI chats. One address takes every message as a POST; it opens no streams,
+  // so a GET is refused. A chat's provider calls it from its own servers and sends no Origin. A
+  // browser always sends one, so a request from another site is refused, as on the API routes.
+  if (reqPath === '/mcp') {
+    if (!MCP_ENABLED) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'The MCP server is turned off on this site' } }));
+      return;
+    }
+    if (req.method !== 'POST') {
+      res.writeHead(405, { 'Allow': 'POST', 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Method not allowed' } }));
+      return;
+    }
+    const mcpError = (status, message) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32000, message } }));
+    };
+    if (req.headers.origin && !isOriginAllowed(req.headers.origin)) return mcpError(403, 'Forbidden');
+    if (mcpLimits.request(req)) return mcpError(429, 'Rate limit exceeded');
+    const body = await parseBody(req);
+    if (body === null && req.destroyed) return;
+    if (body?.parseError) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }));
+      return;
+    }
+    // Each message in a list counts against the rate limit, as it would sent on its own
+    if (Array.isArray(body)) {
+      for (let i = 1; i < Math.min(body.length, MAX_BATCH); i++) {
+        if (mcpLimits.request(req)) return mcpError(429, 'Rate limit exceeded');
+      }
+    }
+    const site = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
+    const answer = await answerBody(ctx, body, { host: req.headers.host, site, version: APP_VERSION, req });
+    if (!answer) {
+      res.writeHead(202);
+      res.end();
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(answer));
+    return;
+  }
 
   // API routes
   if (reqPath.startsWith('/api/')) {

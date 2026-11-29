@@ -8,6 +8,7 @@ import {
 import { importFromYaml } from '../../src/transfer/yaml.js';
 import { importFromCsv } from '../../src/transfer/csv.js';
 import { fullMap, smallMap, cardLayout } from '../fixtures.js';
+import { readLog } from '../../server/map-write.js';
 
 const LOCK_FILE = 'locks.json';
 
@@ -63,6 +64,7 @@ const makeServer = () => {
     projects: { isMember: () => true },
     generateUniqueMapId: () => `map${String(++nextId).padStart(5, '0')}`,
     loadAndSerialize: (mapId, host) => loadAndSerialize(mapId, host, { Y, docs, getPersistence, readJson, LOCK_FILE, getBackupFile }),
+    readLog: (mapId) => readLog(ctx, mapId),
   };
   registerMaps(ctx);
 

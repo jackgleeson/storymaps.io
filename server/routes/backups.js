@@ -37,6 +37,35 @@ export const cleanImportedBackup = (b, now = Date.now()) => {
   };
 };
 
+// Makes a backup of a map as it is now. Gives { entry, same }: same is the kept backup that already
+// holds this exact copy, when there is one, and nothing is added then. Null when there is no such map.
+// With single, the new backup takes the place of older ones with the same note, so a note used
+// for automatic backups holds one place in the list however often it is taken.
+export const makeBackup = async (ctx, mapId, host, note, { single = false } = {}) => {
+  const data = await ctx.loadAndSerialize(mapId, host);
+  if (!data) return null;
+  const { id, site, locked, exported, backups: _b, ...snapshot } = data;
+  const entry = {
+    id: randomBytes(6).toString('hex'),
+    timestamp: new Date().toISOString(),
+    note: typeof note === 'string' ? note : '',
+    mapName: snapshot.name || '',
+    cardCount: ctx.countCards(snapshot),
+    data: JSON.stringify(snapshot),
+  };
+  // A copy of a backup that is already kept adds nothing and would push an older one out, so
+  // the answer is that backup, marked unchanged. Checked while the file is held, so two
+  // requests at once can't both add one.
+  let same;
+  await ctx.updateJson(ctx.getBackupFile(mapId), [], (backups) => {
+    same = backups.find(b => b.data === entry.data);
+    if (same) return false;
+    const kept = single ? backups.filter(b => b.note !== entry.note) : backups;
+    return keepNewest([...kept, entry]);
+  });
+  return { entry, same };
+};
+
 export default function register(ctx) {
   const { route } = ctx;
 
@@ -69,29 +98,13 @@ export default function register(ctx) {
       return;
     }
     if (await refuseIfLocked(req, res, mapId)) return;
-    const data = await ctx.loadAndSerialize(mapId, req.headers.host);
-    if (!data) {
+    const made = await makeBackup(ctx, mapId, req.headers.host, body?.note);
+    if (!made) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Map not found' }));
       return;
     }
-    const { id, site, locked, exported, backups: _b, ...snapshot } = data;
-    const entry = {
-      id: randomBytes(6).toString('hex'),
-      timestamp: new Date().toISOString(),
-      note: body?.note || '',
-      mapName: snapshot.name || '',
-      cardCount: ctx.countCards(snapshot),
-      data: JSON.stringify(snapshot),
-    };
-    // A copy of a backup that is already kept adds nothing and would push an older one out, so
-    // the answer is that backup, marked unchanged. Checked while the file is held, so two
-    // requests at once can't both add one.
-    let same;
-    await ctx.updateJson(ctx.getBackupFile(mapId), [], (backups) => {
-      same = backups.find(b => b.data === entry.data);
-      return same ? false : keepNewest([...backups, entry]);
-    });
+    const { entry, same } = made;
     const saved = same || entry;
     // The app logs its own backups with the person's name. A request with no origin comes from the
     // CLI or a script, so the server logs it. Backups made as part of another change, like the one

@@ -1,12 +1,12 @@
 import { describe, test, beforeEach } from 'node:test';
 import { strict as assert } from 'node:assert';
-import registerBackups from '../../server/routes/backups.js';
+import registerBackups, { makeBackup } from '../../server/routes/backups.js';
 import registerStats from '../../server/routes/stats.js';
 import { countCards } from '../../server/serialization.js';
 import { smallMap } from '../fixtures.js';
 
 // The backups and stats routes from server.js, with the JSON files kept in memory
-let handlers, files, maps, docs, mapCount, logged;
+let handlers, files, maps, docs, mapCount, logged, theCtx;
 beforeEach(() => {
   mapCount = 0;
   logged = [];
@@ -34,6 +34,7 @@ beforeEach(() => {
     logToMap: async (mapId, text) => { logged.push([mapId, text]); },
     docs,
   };
+  theCtx = ctx;
   registerBackups(ctx);
   registerStats(ctx);
 });
@@ -127,6 +128,17 @@ describe('backups', () => {
     assert.equal(again.body.note, 'First');
     assert.deepEqual((await call('GET', '/api/backups/abc12345')).body.map(b => b.note), ['First', 'Second']);
     assert.deepEqual(logged, [['abc12345', 'Created backup'], ['abc12345', 'Created backup']], 'the copy is not logged');
+  });
+
+  test('a single backup takes the place of older ones with its note, and leaves the rest', async () => {
+    const rename = (name) => maps.set('abc12345', { ...maps.get('abc12345'), name });
+    await makeBackup(theCtx, 'abc12345', 'localhost', 'Mine');
+    rename('Two');
+    await makeBackup(theCtx, 'abc12345', 'localhost', 'Auto: before AI chat changes', { single: true });
+    rename('Three');
+    await makeBackup(theCtx, 'abc12345', 'localhost', 'Auto: before AI chat changes', { single: true });
+    const kept = files.get('backups/abc12345.json');
+    assert.deepEqual(kept.map(b => [b.note, b.mapName]), [['Mine', 'Small'], ['Auto: before AI chat changes', 'Three']]);
   });
 
   test('backups cannot be deleted', async () => {

@@ -1,0 +1,230 @@
+import { describe, test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import {
+  EditError, stepAt, sliceAt, cardsOf, placesOf, pickCard, findCards, applyFields, addCards, updateCards,
+  setStatus, moveCards, deleteCards, addStep, addSlice, setNotes, renameMap,
+} from '../../server/mcp/edits.js';
+
+// A library app: three steps, two slices, and two cards with the same name
+const library = () => ({
+  name: 'Library app',
+  steps: [{ name: 'Search' }, { name: 'Reserve' }, { name: 'Return' }],
+  users: [[{ name: 'Reader' }], [], []],
+  activities: [[{ name: 'Find a book' }], [], []],
+  legend: [{ color: '#fef08a', label: 'Tasks' }, { color: '#bef264', label: 'Questions' }],
+  slices: [
+    { name: 'First release', stories: [[{ name: 'Search by title', status: 'done', points: 3 }], [{ name: 'Reserve a book', status: 'planned', tags: ['design'] }, { name: 'Send a reminder' }], []] },
+    { name: 'Later', stories: [[{ name: 'Send a reminder', body: 'By text message' }], [{ name: 'How long is a book held?', color: '#bef264' }], []] },
+  ],
+});
+// IDs in the shape readIds gives them
+const ids = { cards: [[['c1'], ['c2', 'c3'], []], [['c4'], ['c5'], []]] };
+const names = (map, si, ci) => map.slices[si].stories[ci].map(card => card.name);
+const says = (fn, pattern) => assert.throws(fn, (err) => err instanceof EditError && pattern.test(err.message));
+
+describe('finding steps, slices and cards', () => {
+  test('a step and a slice are found by name, whatever the capitals', () => {
+    const map = library();
+    assert.equal(stepAt(map, 'reserve'), 1);
+    assert.equal(sliceAt(map, ' LATER '), 1);
+    says(() => stepAt(map, 'Pay'), /No step is named "Pay". The steps are: "Search", "Reserve", "Return"\./);
+    says(() => sliceAt(map, 'MVP'), /No slice is named "MVP"/);
+  });
+
+  test('a story map with one slice needs no slice name, and one with more does', () => {
+    const map = library();
+    says(() => sliceAt(map, undefined), /Say which slice/);
+    map.slices.pop();
+    assert.equal(sliceAt(map, undefined), 0);
+  });
+
+  test('two steps with one name are not guessed between', () => {
+    const map = library();
+    map.steps[2].name = 'Search';
+    says(() => stepAt(map, 'Search'), /2 steps are named "Search"/);
+  });
+
+  test('a column that shows a partial is not a step cards can go under', () => {
+    const map = library();
+    map.steps.splice(1, 0, { partialMapId: 'p1' });
+    assert.equal(stepAt(map, 'Reserve'), 2);
+  });
+
+  test('every card is listed with where it is and its ID', () => {
+    const cards = cardsOf(library(), ids);
+    assert.deepEqual(cards.map(place => place.id), ['c1', 'c2', 'c3', 'c4', 'c5']);
+    assert.deepEqual({ slice: cards[3].slice, step: cards[3].step, si: cards[3].si, ci: cards[3].ci, k: cards[3].k }, { slice: 'Later', step: 'Search', si: 1, ci: 0, k: 0 });
+  });
+
+  test('a card is picked by its ID, or by a name only one card has', () => {
+    const map = library();
+    const cards = cardsOf(map, ids);
+    assert.equal(pickCard(map, cards, { id: 'c2' }).card.name, 'Reserve a book');
+    assert.equal(pickCard(map, cards, { name: 'search by title' }).id, 'c1');
+    says(() => pickCard(map, cards, { id: 'nope' }), /No card has the id "nope"/);
+    says(() => pickCard(map, cards, { name: 'Pay by card' }), /No card is named "Pay by card"/);
+    says(() => pickCard(map, cards, {}), /by its id, or by its name/);
+  });
+
+  test('a name two cards share is refused with both listed, and the slice or step settles it', () => {
+    const map = library();
+    const cards = cardsOf(map, ids);
+    says(() => pickCard(map, cards, { name: 'Send a reminder' }), /2 cards are named "Send a reminder":\n- \[c3\] "Send a reminder" in slice "First release", step "Reserve"\n- \[c4\] "Send a reminder" in slice "Later", step "Search"\nSay which one by its id\./);
+    assert.equal(pickCard(map, cards, { name: 'Send a reminder', slice: 'Later' }).id, 'c4');
+    assert.equal(pickCard(map, cards, { name: 'Send a reminder', step: 'Reserve' }).id, 'c3');
+    says(() => pickCard(map, cards, { name: 'Send a reminder', slice: 'Later', step: 'Reserve' }), /is in that slice and step/);
+  });
+
+  test('cards are found by text, status, tag, slice, step and legend entry', () => {
+    const map = library();
+    const cards = cardsOf(map, ids);
+    const found = (filter) => findCards(map, cards, filter).map(place => place.id);
+    assert.deepEqual(found({}), ['c1', 'c2', 'c3', 'c4', 'c5']);
+    assert.deepEqual(found({ text: 'text message' }), ['c4']);
+    assert.deepEqual(found({ text: 'REMINDER' }), ['c3', 'c4']);
+    assert.deepEqual(found({ status: 'done' }), ['c1']);
+    assert.deepEqual(found({ status: 'none' }), ['c3', 'c4', 'c5']);
+    assert.deepEqual(found({ tag: 'Design' }), ['c2']);
+    assert.deepEqual(found({ slice: 'Later', step: 'Reserve' }), ['c5']);
+    assert.deepEqual(found({ legend: 'Questions' }), ['c5']);
+    assert.deepEqual(found({ legend: 'Tasks' }), ['c1', 'c2', 'c3', 'c4']);
+    says(() => found({ legend: 'Risks' }), /The legend has no entry named "Risks". It has: "Tasks", "Questions"\./);
+    says(() => found({ status: 'finished' }), /The status is one of/);
+  });
+});
+
+describe('the fields of a card', () => {
+  test('only the fields given change, and an empty value clears one', () => {
+    const map = library();
+    const card = { name: 'Reserve a book', body: 'Old', status: 'planned', points: 2, tags: ['a'], url: 'https://example.com', color: '#bef264' };
+    applyFields(map, card, { details: 'New', points: 5 });
+    assert.deepEqual(card, { name: 'Reserve a book', body: 'New', status: 'planned', points: 5, tags: ['a'], url: 'https://example.com', color: '#bef264' });
+    applyFields(map, card, { details: '', status: 'none', points: null, tags: [], url: '', legend: '' });
+    assert.deepEqual(card, { name: 'Reserve a book' });
+  });
+
+  test('a legend entry sets the colour, and a link with no scheme gets https', () => {
+    const card = applyFields(library(), { name: 'A' }, { legend: 'questions', url: 'example.com/page', tags: [' one ', 'one', 'two'] });
+    assert.deepEqual(card, { name: 'A', color: '#bef264', url: 'https://example.com/page', tags: ['one', 'two'] });
+  });
+
+  test('values of the wrong kind are refused with what is allowed', () => {
+    const map = library();
+    says(() => applyFields(map, { name: 'A' }, { name: '  ' }), /A card needs a name/);
+    says(() => applyFields(map, { name: 'A' }, { status: 'finished' }), /done, in-progress, planned, blocked/);
+    says(() => applyFields(map, { name: 'A' }, { points: 'many' }), /Points are a number/);
+    says(() => applyFields(map, { name: 'A' }, { points: -1 }), /Points are a number/);
+    says(() => applyFields(map, { name: 'A' }, { tags: 'design' }), /Tags are a list/);
+    says(() => applyFields(map, { name: 'A' }, { url: 'javascript:alert(1)' }), /web address/);
+    says(() => applyFields(map, { name: 'A' }, { color: 'green' }), /six hex digits/);
+    says(() => applyFields(map, { name: 'A' }, { color: '#bef264', legend: 'Tasks' }), /not both/);
+    says(() => applyFields(map, { name: 'A' }, { name: 'x'.repeat(501) }), /up to 500 characters/);
+  });
+});
+
+describe('changing cards', () => {
+  test('cards are added at the end of a step, or at the start', () => {
+    const map = library();
+    const made = addCards(map, { slice: 'First release', step: 'Reserve', cards: [{ name: 'Join a waiting list', points: 8 }, { name: 'Cancel', status: 'planned' }] });
+    assert.deepEqual(names(map, 0, 1), ['Reserve a book', 'Send a reminder', 'Join a waiting list', 'Cancel']);
+    assert.deepEqual(made[0], { name: 'Join a waiting list', points: 8 });
+    addCards(map, { slice: 'Later', step: 'Return', cards: [{ name: 'First' }], at: 'start' });
+    addCards(map, { slice: 'Later', step: 'Return', cards: [{ name: 'Zero' }], at: 'start' });
+    assert.deepEqual(names(map, 1, 2), ['Zero', 'First']);
+    assert.deepEqual(placesOf(map, made).map(place => [place.si, place.ci, place.k]), [[0, 1, 2], [0, 1, 3]]);
+  });
+
+  test('a card with no name, or a step that is not there, adds nothing', () => {
+    const map = library();
+    says(() => addCards(map, { slice: 'Later', step: 'Reserve', cards: [{ name: 'Fine' }, { details: 'No name' }] }), /Each card needs a name/);
+    says(() => addCards(map, { slice: 'Later', step: 'Pay', cards: [{ name: 'Fine' }] }), /No step is named "Pay"/);
+    says(() => addCards(map, { slice: 'Later', step: 'Reserve', cards: [] }), /at least one card/);
+    assert.deepEqual(map, library());
+  });
+
+  test('fields change on the cards named, and a problem with one leaves all alone', () => {
+    const map = library();
+    updateCards(map, cardsOf(map, ids), [{ id: 'c1', set: { name: 'Search by title or author' } }, { name: 'Reserve a book', set: { status: 'in-progress', points: 5 } }]);
+    assert.deepEqual(map.slices[0].stories[0][0], { name: 'Search by title or author', status: 'done', points: 3 });
+    assert.deepEqual(map.slices[0].stories[1][0], { name: 'Reserve a book', status: 'in-progress', tags: ['design'], points: 5 });
+    const before = structuredClone(map);
+    says(() => updateCards(map, cardsOf(map, ids), [{ id: 'c1', set: { name: 'Changed' } }, { id: 'c2', set: { status: 'finished' } }]), /The status is one of/);
+    assert.deepEqual(map, before);
+    says(() => updateCards(map, cardsOf(map, ids), [{ id: 'c1', set: { points: 1 } }, { id: 'c1', set: { points: 2 } }]), /named twice/);
+  });
+
+  test('a status is set on many cards at once, and none clears it', () => {
+    const map = library();
+    setStatus(map, cardsOf(map, ids), [{ id: 'c2' }, { id: 'c5' }], 'done');
+    assert.equal(map.slices[0].stories[1][0].status, 'done');
+    assert.equal(map.slices[1].stories[1][0].status, 'done');
+    setStatus(map, cardsOf(map, ids), [{ id: 'c1' }], 'none');
+    assert.equal('status' in map.slices[0].stories[0][0], false);
+    says(() => setStatus(map, cardsOf(map, ids), [{ id: 'c1' }], 'finished'), /The status is one of/);
+  });
+
+  test('cards move to another slice, another step or both, and land at the end', () => {
+    const map = library();
+    moveCards(map, cardsOf(map, ids), [{ id: 'c2' }], { slice: 'Later' });
+    assert.deepEqual(names(map, 0, 1), ['Send a reminder']);
+    assert.deepEqual(names(map, 1, 1), ['How long is a book held?', 'Reserve a book']);
+    moveCards(map, cardsOf(map, ids), [{ id: 'c1' }, { id: 'c4' }], { slice: 'First release', step: 'Return' });
+    assert.deepEqual(names(map, 0, 2), ['Search by title', 'Send a reminder']);
+    assert.deepEqual(names(map, 0, 0), []);
+    says(() => moveCards(map, cardsOf(map, ids), [{ id: 'c1' }], {}), /Say which slice or step/);
+  });
+
+  test('cards are deleted, and nothing goes when one of them is not found', () => {
+    const map = library();
+    says(() => deleteCards(map, cardsOf(map, ids), [{ id: 'c1' }, { id: 'nope' }]), /No card has the id/);
+    assert.deepEqual(map, library());
+    const gone = deleteCards(map, cardsOf(map, ids), [{ id: 'c3' }, { id: 'c4' }]);
+    assert.deepEqual(gone.map(place => place.slice), ['First release', 'Later']);
+    assert.deepEqual(names(map, 0, 1), ['Reserve a book']);
+    assert.deepEqual(names(map, 1, 0), []);
+  });
+});
+
+describe('steps, slices, notes and the name', () => {
+  test('a step is added at the end or after another, with an empty place in every row', () => {
+    const map = library();
+    assert.equal(addStep(map, { name: 'Renew' }), 3);
+    assert.equal(addStep(map, { name: 'Collect', after: 'Reserve' }), 2);
+    assert.deepEqual(map.steps.map(step => step.name), ['Search', 'Reserve', 'Collect', 'Return', 'Renew']);
+    assert.equal(map.users.length, 5);
+    assert.equal(map.activities.length, 5);
+    assert.deepEqual(map.slices.map(slice => slice.stories.length), [5, 5]);
+    // The cards that were under Return are still under Return
+    assert.deepEqual(names(map, 0, 1), ['Reserve a book', 'Send a reminder']);
+    assert.deepEqual(names(map, 0, 2), []);
+    says(() => addStep(map, { name: 'search' }), /already a step named "search"/);
+    says(() => addStep(map, { name: '' }), /A step needs a name/);
+  });
+
+  test('a slice is added at the bottom or after another, and each partial gets a row for it', () => {
+    const map = library();
+    map.partialMaps = [{ id: 'p1', name: 'Sign in', steps: [{ name: 'Enter email' }], stories: [[[{ name: 'In first' }]], [[{ name: 'In later' }]]] }];
+    assert.equal(addSlice(map, { name: 'Second release', after: 'First release' }), 1);
+    assert.equal(addSlice(map, { name: 'Someday' }), 3);
+    assert.deepEqual(map.slices.map(slice => slice.name), ['First release', 'Second release', 'Later', 'Someday']);
+    assert.deepEqual(map.slices[1].stories, [[], [], []]);
+    assert.deepEqual(map.partialMaps[0].stories, [[[{ name: 'In first' }]], [[]], [[{ name: 'In later' }]], [[]]]);
+    says(() => addSlice(map, { name: 'later' }), /already a slice named "later"/);
+  });
+
+  test('notes are replaced, added to and cleared', () => {
+    const map = library();
+    assert.equal(setNotes(map, { notes: '# Plan' }), '# Plan');
+    assert.equal(setNotes(map, { notes: 'Ask the librarians.', mode: 'append' }), '# Plan\n\nAsk the librarians.');
+    assert.equal(setNotes(map, { notes: '' }), '');
+    assert.equal(setNotes(map, { notes: 'First', mode: 'append' }), 'First');
+    says(() => setNotes(map, { notes: 'x'.repeat(100_001) }), /up to 100000 characters/);
+    says(() => setNotes(map, { notes: 5 }), /The notes are text/);
+  });
+
+  test('a story map is renamed, and needs a name', () => {
+    const map = library();
+    assert.equal(renameMap(map, '  City library  '), 'City library');
+    says(() => renameMap(map, ' '), /needs a name/);
+  });
+});

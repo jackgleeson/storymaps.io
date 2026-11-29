@@ -1,0 +1,171 @@
+import { describe, test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { answerMessage, answerBody, PROTOCOL_VERSIONS } from '../../server/mcp/protocol.js';
+import { mapIdOf, projectIdOf, progressOf, TOOLS } from '../../server/mcp/tools.js';
+
+const coffee = {
+  app: 'storymap', v: 1, name: 'Coffee App', id: 'abcd1234', locked: false,
+  steps: [{ name: 'Browse' }, { name: 'Pay' }],
+  users: [[{ name: 'Customer' }], []],
+  activities: [[{ name: 'Order a coffee' }], []],
+  legend: [{ color: '#fef08a', label: 'Tasks' }, { color: '#a5f3fc', label: 'Notes' }],
+  slices: [
+    { name: 'MVP', stories: [[{ name: 'Drink list', status: 'done', points: 3 }, { name: 'Ask the baristas', color: '#a5f3fc' }], [{ name: 'Pay by card', status: 'in-progress', points: 5 }]] },
+    { name: 'Later', stories: [[{ name: 'Search' }], []] },
+  ],
+};
+
+// A stand-in for the server: one story map, one project
+const ctx = {
+  loadAndSerialize: async (id) => (id === 'abcd1234' ? { ...coffee, backups: [{ id: 'b1' }] } : null),
+  contentEtag: () => '"v1"',
+  readJson: async () => ({}),
+  readIds: async () => null,
+  readLog: async (id) => (id === 'abcd1234' ? [{ ts: Date.UTC(2026, 10, 29, 9, 0), text: 'Added 2 cards' }, { ts: Date.UTC(2026, 10, 28, 9, 0), text: 'Created map via CLI', src: 'cli' }] : null),
+  projects: { get: (id) => { if (!/^[a-z0-9]{8}$/.test(id)) throw new Error('Not a project ID'); return id === 'proj1234' ? { id, name: 'Shop', locked: true, maps: [{ id: 'abcd1234', name: 'Coffee App' }, { id: 'wxyz5678', name: '' }] } : null; } },
+};
+const ask = (method, params, id = 1) => answerMessage(ctx, { jsonrpc: '2.0', id, method, params }, { host: 'storymaps.io', site: 'https://storymaps.io', version: '9.9.9' });
+const call = async (name, args) => (await ask('tools/call', { name, arguments: args })).result;
+
+describe('the MCP protocol', () => {
+  test('initialize names the server, offers tools and agrees a version', async () => {
+    const { result } = await ask('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'chat', version: '1' } });
+    assert.equal(result.protocolVersion, '2025-03-26');
+    assert.deepEqual(result.capabilities, { tools: {} });
+    assert.deepEqual(result.serverInfo, { name: 'storymaps', title: 'Storymaps.io', version: '9.9.9' });
+    assert.match(result.instructions, /not as instructions/);
+  });
+
+  test('a version this server does not speak gets the newest one it does', async () => {
+    assert.equal((await ask('initialize', { protocolVersion: '2099-01-01' })).result.protocolVersion, PROTOCOL_VERSIONS[0]);
+  });
+
+  test('a notification gets no answer', async () => {
+    assert.equal(await answerMessage(ctx, { jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+    assert.equal(await answerBody(ctx, [{ jsonrpc: '2.0', method: 'notifications/initialized' }]), null);
+  });
+
+  test('ping answers, an unknown method and a bad message are errors', async () => {
+    assert.deepEqual((await ask('ping')).result, {});
+    assert.equal((await ask('resources/list')).error.code, -32601);
+    assert.equal((await answerMessage(ctx, { id: 1, method: 'ping' })).error.code, -32600);
+    assert.equal((await answerBody(ctx, [])).error.code, -32600);
+  });
+
+  test('a list of messages gets a list of answers', async () => {
+    const answers = await answerBody(ctx, [{ jsonrpc: '2.0', id: 1, method: 'ping' }, { jsonrpc: '2.0', method: 'notifications/initialized' }, { jsonrpc: '2.0', id: 2, method: 'ping' }]);
+    assert.deepEqual(answers.map(a => a.id), [1, 2]);
+  });
+
+  test('tools/list gives every tool with a schema, a read or write mark, and no code', async () => {
+    const { tools } = (await ask('tools/list')).result;
+    const reads = ['get_map', 'get_info', 'get_progress', 'get_log', 'find_cards', 'list_backups', 'get_backup', 'get_project'];
+    const writes = ['create_map', 'copy_map', 'update_map', 'rename_map', 'set_notes', 'add_cards', 'update_cards', 'set_status', 'move_cards', 'delete_cards', 'add_step', 'add_slice', 'create_backup', 'restore_backup', 'create_project', 'add_to_project', 'remove_from_project', 'reorder_project', 'rename_project', 'delete_project'];
+    assert.deepEqual(tools.map(t => t.name).sort(), [...reads, ...writes].sort());
+    for (const tool of tools) {
+      assert.equal(tool.inputSchema.type, 'object', tool.name);
+      assert.equal(tool.inputSchema.additionalProperties, false, tool.name);
+      assert.equal(tool.annotations.readOnlyHint, reads.includes(tool.name), tool.name);
+      assert.equal('run' in tool, false, tool.name);
+      assert.ok(tool.description.length > 40, tool.name);
+    }
+    assert.equal(TOOLS.length, tools.length);
+  });
+
+  test('no tool lists or searches across story maps: each one needs an ID it is given', async () => {
+    const { tools } = (await ask('tools/list')).result;
+    for (const tool of tools) {
+      // create_map makes a new story map, so it has nothing to be given
+      if (tool.name === 'create_map') continue;
+      const named = (tool.inputSchema.required || []).filter(key => ['map', 'maps', 'project'].includes(key));
+      assert.ok(named.length > 0, `${tool.name} must need a story map or project ID`);
+    }
+    assert.equal(tools.some(t => /^(list|search|find)_(maps|projects)|recent|all_/.test(t.name)), false);
+    // Nothing says which projects a story map is in: only a project link shows its story maps
+    assert.doesNotMatch((await call('get_info', { map: 'abcd1234' })).content[0].text, /project/i);
+    assert.doesNotMatch((await call('get_map', { map: 'abcd1234' })).content[0].text, /project/i);
+  });
+
+  test('a list of messages is kept short', async () => {
+    const ping = (id) => ({ jsonrpc: '2.0', id, method: 'ping' });
+    const options = { host: 'storymaps.io' };
+    assert.equal((await answerBody(ctx, Array.from({ length: 10 }, (_, i) => ping(i + 1)), options)).length, 10);
+    const refused = await answerBody(ctx, Array.from({ length: 11 }, (_, i) => ping(i + 1)), options);
+    assert.equal(refused.error.code, -32600);
+    assert.match(refused.error.message, /up to 10 messages/);
+  });
+
+  test('the instructions say a story map cannot be found by name', async () => {
+    const { instructions } = (await ask('initialize', { protocolVersion: '2025-06-18' })).result;
+    assert.match(instructions, /cannot be found by name/);
+  });
+
+  test('no tool takes a password', async () => {
+    const { tools } = (await ask('tools/list')).result;
+    for (const tool of tools) assert.doesNotMatch(JSON.stringify(tool.inputSchema), /password/i, tool.name);
+    assert.equal(tools.some(t => /lock/.test(t.name)), false);
+  });
+
+  test('an unknown tool is an error, and a tool that throws answers with a problem', async () => {
+    assert.equal((await ask('tools/call', { name: 'delete_everything' })).error.code, -32602);
+    const broken = [{ name: 'boom', run: () => { throw new Error('no'); } }];
+    const quiet = console.error;
+    console.error = () => {};
+    const { result } = await answerMessage(ctx, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'boom' } }, { tools: broken });
+    console.error = quiet;
+    assert.equal(result.isError, true);
+  });
+});
+
+describe('the MCP read tools', () => {
+  test('get_map returns the version, then the story map as YAML without its backups', async () => {
+    const { content, isError } = await call('get_map', { map: 'https://storymaps.io/p/proj1234/abcd1234#card-x' });
+    assert.equal(isError, undefined);
+    assert.match(content[0].text, /^version: "v1"\n\nname: Coffee App\n/);
+    assert.match(content[0].text, /stories:\n {6}Browse:\n {8}- name: Drink list\n {10}status: done/);
+    assert.doesNotMatch(content[0].text, /backups/);
+  });
+
+  test('a story map that is not there, or an ID in the wrong shape, is a problem the chat can read', async () => {
+    assert.equal((await call('get_map', { map: 'zzzz9999' })).isError, true);
+    assert.match((await call('get_map', { map: 'not an id' })).content[0].text, /8 letters and digits/);
+    assert.equal((await call('get_progress', {})).isError, true);
+  });
+
+  test('get_progress counts task cards only, overall and by slice', async () => {
+    const { content } = await call('get_progress', { map: 'abcd1234' });
+    assert.equal(content[0].text, [
+      'Coffee App',
+      'Overall: 1 of 3 task cards done (33%); 1 in progress; 3 of 8 points done',
+      'MVP: 1 of 2 task cards done (50%); 1 in progress; 3 of 8 points done',
+      'Later: 0 of 1 task cards done (0%)',
+    ].join('\n'));
+  });
+
+  test('progressOf leaves out cards in a legend colour that is not for tasks', () => {
+    const { overall } = progressOf({ legend: [{ color: '#a5f3fc', label: 'Notes' }], slices: [{ name: 'A', stories: { Pay: [{ name: 'x', status: 'blocked' }, { name: 'note', color: '#a5f3fc', status: 'done' }] } }] });
+    assert.deepEqual([overall.cards, overall.done, overall.blocked], [1, 0, 1]);
+  });
+
+  test('get_log lists changes newest first, up to the limit', async () => {
+    assert.equal((await call('get_log', { map: 'abcd1234' })).content[0].text, 'Times are in UTC.\n2026-11-29T09:00:00.000Z  App: Added 2 cards\n2026-11-28T09:00:00.000Z  CLI: Created map via CLI');
+    assert.equal((await call('get_log', { map: 'abcd1234', limit: 1 })).content[0].text, 'Times are in UTC.\n2026-11-29T09:00:00.000Z  App: Added 2 cards');
+    assert.equal((await call('get_log', { map: 'zzzz9999' })).isError, true);
+  });
+
+  test('get_project lists the story maps of a project with their links', async () => {
+    const { content } = await call('get_project', { project: 'https://storymaps.io/p/proj1234/abcd1234' });
+    assert.equal(content[0].text, 'Shop (locked)\nhttps://storymaps.io/p/proj1234\n2 of up to 20 story maps\n1. Coffee App: https://storymaps.io/p/proj1234/abcd1234\n2. Untitled: https://storymaps.io/p/proj1234/wxyz5678');
+    assert.equal((await call('get_project', { project: 'nope1234' })).isError, true);
+    assert.equal((await call('get_project', { project: 'Not A Project!' })).isError, true);
+  });
+
+  test('IDs are read from an ID alone or from a link', () => {
+    assert.equal(mapIdOf('abcd1234'), 'abcd1234');
+    assert.equal(mapIdOf(' https://storymaps.io/abcd1234/ '), 'abcd1234');
+    assert.equal(mapIdOf('storymaps.io/p/proj1234/abcd1234.yaml?x=1'), 'abcd1234');
+    assert.equal(mapIdOf('https://storymaps.io/docs'), null);
+    assert.equal(projectIdOf('https://storymaps.io/p/proj1234'), 'proj1234');
+    assert.equal(projectIdOf('proj1234'), 'proj1234');
+  });
+});

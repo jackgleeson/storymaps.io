@@ -126,9 +126,10 @@ export const loadAndSerialize = async (mapId, host, { Y, docs, getPersistence, r
 };
 
 /** Append a log entry to a Yjs doc's log Y.Array. */
-export const appendLogEntry = (doc, text, ids = []) => {
+// src says where the change came from: 'cli' for the CLI and scripts, 'ai' for an AI chat
+export const appendLogEntry = (doc, text, ids = [], src = 'cli') => {
   const yarray = doc.getArray('log');
-  const entry = { ts: Date.now(), src: 'cli', text, sid: '', ids };
+  const entry = { ts: Date.now(), src, text, sid: '', ids };
   doc.transact(() => {
     yarray.push([entry]);
     while (yarray.length > 20) yarray.delete(0);

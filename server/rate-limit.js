@@ -83,6 +83,47 @@ export const reservePasswordAttempt = (req) => checkLimits(req, passwordAttempts
 export const refundPasswordAttempt = (req) => { passwordAttempts.hits.get(getClientIp(req))?.pop(); };
 export const isCreateRateLimited = (req) => checkLimits(req, createPerMinute, createPerDay);
 
+// AI chat reaches the site through the MCP endpoint. A chat that runs on the servers of its
+// provider shares a few addresses with everyone else using that provider, so the address is only
+// a guard against floods here, and the fair limit is counted for each story map.
+const mcpPerAddress = createLimiter(600, 60_000);
+const mcpReadsPerMap = createLimiter(120, 60_000);
+const mcpChangesPerMap = createLimiter(60, 60_000);
+// Looking up a story map or project that does not exist is how IDs would be guessed. Real use
+// rarely does it, so this is tight, and an address over it is refused before any lookup: checking
+// first would still tell a guesser which IDs exist.
+const mcpMisses = createLimiter(20, 60_000);
+// Nothing counted for a story map can cover making new ones, so those have a higher allowance for
+// each address than the site gives, and a cap for the whole site as a last guard.
+const mcpCreatePerMinute = createLimiter(30, 60_000);
+const mcpCreatePerDay = createLimiter(2000, 24 * 60 * 60_000);
+const mcpCreateSitePerDay = createLimiter(5000, 24 * 60 * 60_000);
+
+// The same check as checkLimits, counted against any key
+const checkKey = (key, ...checked) => {
+  const now = Date.now();
+  if (checked.some(l => l.full(key, now))) return true;
+  checked.forEach(l => l.record(key, now));
+  return false;
+};
+
+export const mcpLimits = {
+  // Every message to the endpoint. Refused while the address has too many failed lookups
+  request: (req) => mcpMisses.full(getClientIp(req), Date.now()) || checkLimits(req, mcpPerAddress),
+  // A lookup that found nothing
+  miss: (req) => mcpMisses.record(getClientIp(req), Date.now()),
+  read: (mapId) => checkKey(mapId, mcpReadsPerMap),
+  change: (mapId) => checkKey(mapId, mcpChangesPerMap),
+  create: (req) => {
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const checked = [[ip, mcpCreatePerMinute], [ip, mcpCreatePerDay], ['site', mcpCreateSitePerDay]];
+    if (checked.some(([key, l]) => l.full(key, now))) return true;
+    checked.forEach(([key, l]) => l.record(key, now));
+    return false;
+  },
+};
+
 // Clean up stale entries every 5 minutes. unref() so this timer does
 // not keep the process alive on its own (matters under node --test and
 // for short-lived invocations).

@@ -15,7 +15,7 @@ const freePort = () => new Promise((resolve) => {
 
 export const testEnv = (dataDir, extra = {}) => {
   const env = { ...process.env };
-  for (const key of ['NODE_TEST_CONTEXT', 'STORYMAPS_ALLOWED_ORIGINS', 'DISABLE_SSRF_CHECK', 'IMPORT_EXPORT_ENABLED']) delete env[key];
+  for (const key of ['NODE_TEST_CONTEXT', 'STORYMAPS_ALLOWED_ORIGINS', 'DISABLE_SSRF_CHECK', 'IMPORT_EXPORT_ENABLED', 'MCP_ENABLED']) delete env[key];
   return { ...env, DATA_DIR: dataDir, ...extra };
 };
 

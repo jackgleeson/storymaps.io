@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert';
 
 // Limit by the socket address, whatever the dev shell sets
 delete process.env.TRUST_PROXY;
-const { isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited } = await import('../../server/rate-limit.js');
+const { isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, mcpLimits } = await import('../../server/rate-limit.js');
 
 // The limiters keep their counts for the whole run, so every test uses its own IP
 let ipCounter = 0;
@@ -107,5 +107,32 @@ describe('rate limits', () => {
     sendRequests(isProxyRateLimited, req, 10);
     assert.equal(isProxyRateLimited(req), true);
     assert.equal(isRateLimited(req), false);
+  });
+});
+
+// Last in the file: it uses up the whole site allowance for new story maps from AI chat
+describe('limits for AI chat', () => {
+  const from = (n) => ({ socket: { remoteAddress: `203.0.${Math.floor(n / 250)}.${n % 250 + 1}` }, headers: {} });
+
+  test('failed lookups block the address until they age out, and nobody else', () => {
+    const guesser = from(60_000);
+    assert.equal(mcpLimits.request(guesser), false);
+    for (let i = 0; i < 20; i++) mcpLimits.miss(guesser);
+    assert.equal(mcpLimits.request(guesser), true);
+    assert.equal(mcpLimits.request(from(60_001)), false);
+  });
+
+  test('a story map takes 120 reads and 60 changes a minute, counted apart', () => {
+    for (let i = 0; i < 120; i++) assert.equal(mcpLimits.read('unitmap1'), false);
+    assert.equal(mcpLimits.read('unitmap1'), true);
+    assert.equal(mcpLimits.read('unitmap2'), false);
+    for (let i = 0; i < 60; i++) assert.equal(mcpLimits.change('unitmap1'), false);
+    assert.equal(mcpLimits.change('unitmap1'), true);
+  });
+
+  test('new story maps from AI chat stop at 5000 a day across every address', () => {
+    // 20 from each of 250 addresses, under the allowance of any one of them
+    for (let n = 0; n < 250; n++) for (let i = 0; i < 20; i++) assert.equal(mcpLimits.create(from(n)), false);
+    assert.equal(mcpLimits.create(from(9_999)), true);
   });
 });

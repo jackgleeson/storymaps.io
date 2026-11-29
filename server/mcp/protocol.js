@@ -1,0 +1,74 @@
+// Storymaps.io — AGPL-3.0 — see LICENCE for details
+// The MCP server: lets an AI chat read and change story maps through tools, at /mcp.
+// It speaks the Model Context Protocol over Streamable HTTP, with no sessions and no streams: each
+// POST holds one JSON-RPC message and gets one JSON answer. Story maps are public by link, so
+// there is no sign-in. The tools are in tools.js, and the changes they make to a map in edits.js.
+
+import { TOOLS, INSTRUCTIONS, mapIdOf, NO_MAP, NO_PROJECT, TOO_BUSY } from './tools.js';
+
+// The newest protocol version this server speaks comes first. A chat that asks for one in the
+// list gets it; any other gets the newest.
+export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+// A list of messages in one POST is kept short, and the route counts each one against the rate
+// limit, so a list is never a way to make more calls than single requests allow. Without that,
+// one request could hold thousands of guesses at story map IDs.
+export const MAX_BATCH = 10;
+
+const problem = (value) => ({ content: [{ type: 'text', text: value }], isError: true });
+
+const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result });
+const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+
+// Answers one JSON-RPC message. A notification, which has no id, gets null: nothing to send back.
+export const answerMessage = async (ctx, message, { host, site = `https://${host || 'storymaps.io'}`, version = '0.0.0', tools = TOOLS, req } = {}) => {
+  if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0') return rpcError(null, -32600, 'Invalid request');
+  // An answer from the chat to something this server asked. It never asks, so there is nothing to do.
+  if (typeof message.method !== 'string') return null;
+  const { id, method, params } = message;
+  if (id === undefined || id === null) return null;
+
+  if (method === 'initialize') {
+    const asked = params?.protocolVersion;
+    return rpcResult(id, {
+      protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+      capabilities: { tools: {} },
+      serverInfo: { name: 'storymaps', title: 'Storymaps.io', version },
+      instructions: INSTRUCTIONS,
+    });
+  }
+  if (method === 'ping') return rpcResult(id, {});
+  if (method === 'tools/list') {
+    return rpcResult(id, { tools: tools.map(({ run, ...tool }) => tool) });
+  }
+  if (method === 'tools/call') {
+    const tool = tools.find(t => t.name === params?.name);
+    if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+    try {
+      const args = params?.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? params.arguments : {};
+      // Reads and changes are counted for each story map, whoever they come from
+      const mapId = req && ctx.mcpLimits && mapIdOf(args.map);
+      if (mapId && (tool.annotations?.readOnlyHint ? ctx.mcpLimits.read(mapId) : ctx.mcpLimits.change(mapId))) return rpcResult(id, problem(TOO_BUSY));
+      const result = await tool.run(ctx, args, { host, site, req });
+      // A story map or project that is not there counts towards the limit on failed lookups
+      if (req && ctx.mcpLimits && result?.isError && [NO_MAP, NO_PROJECT].includes(result.content?.[0]?.text)) ctx.mcpLimits.miss(req);
+      return rpcResult(id, result);
+    } catch (err) {
+      console.error(`MCP tool ${tool.name} error:`, err);
+      return rpcResult(id, problem('Something went wrong on the server. Try again.'));
+    }
+  }
+  return rpcError(id, -32601, `Method not found: ${method}`);
+};
+
+// Answers the body of one POST: a single message, or a list of them from an older chat.
+// Gives null when nothing needs sending back, which the route answers with 202.
+export const answerBody = async (ctx, body, options) => {
+  if (Array.isArray(body)) {
+    if (!body.length) return rpcError(null, -32600, 'Invalid request');
+    if (body.length > MAX_BATCH) return rpcError(null, -32600, `Send up to ${MAX_BATCH} messages at a time`);
+    const answers = (await Promise.all(body.map(message => answerMessage(ctx, message, options)))).filter(Boolean);
+    return answers.length ? answers : null;
+  }
+  return answerMessage(ctx, body, options);
+};

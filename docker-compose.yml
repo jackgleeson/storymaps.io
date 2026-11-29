@@ -10,6 +10,9 @@ services:
     environment:
       # Caddy is the only way in, so trust its X-Forwarded-For for per-visitor rate limits
       - TRUST_PROXY=true
+      # Turns on the MCP server, which lets AI chats read and change story maps at /mcp.
+      # Remove this line, or set it to false, to turn it off
+      - MCP_ENABLED=true
 
   caddy:
     image: caddy:2

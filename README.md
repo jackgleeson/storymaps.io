@@ -219,6 +219,7 @@ Set these in the `environment` section of the `app` service in `docker-compose.y
 | `TRUST_PROXY` | unset (`true` in the bundled `docker-compose.yml`) | Set to `true` to take the client IP from `X-Forwarded-For` for rate limiting. Use it behind the bundled Caddy or another trusted proxy; leave it unset if clients can reach the app directly. |
 | `DATA_DIR` | `./data` | Folder for the map database, lock state, counters and backups. |
 | `IMPORT_EXPORT_ENABLED` | `true` | Set to `false` to turn off imports and exports through the APIs of Jira, Asana, Phabricator, Linear and Azure DevOps. The server then never calls an address someone types in, and the app hides those options. Imports and exports of JSON, YAML and CSV files still work. |
+| `MCP_ENABLED` | unset (`true` in the bundled `docker-compose.yml`) | Set to `true` to turn on the MCP server, which lets AI chats read and change story maps at `/mcp`. While it is off the address answers 404 and no tool can be called. The rest of the site is not affected. To turn it off with the bundled `docker-compose.yml`, remove the line or set it to `false`, then run `docker compose up -d app`. |
 | `DISABLE_SSRF_CHECK` | unset | Set to `1` to let server-proxied imports and exports call non-HTTPS URLs, localhost, and private network addresses. This turns off SSRF protection, so use it for local development only. |
 
 ### Running Locally (Development)
