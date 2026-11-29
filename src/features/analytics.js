@@ -70,7 +70,6 @@ export const CLICKS = [
     ['#phabProxyExportRun', 'export-phabricator'],
     ['#linearProxyExportRun', 'export-linear'],
     ['#azureProxyExportRun', 'export-azure-devops'],
-    ['#phabExportDone', 'export-phabricator-script'],
 
     // Keeping work
     ['#createBackupBtn', 'backup-created'],

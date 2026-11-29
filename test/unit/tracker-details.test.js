@@ -32,7 +32,6 @@ describe('remembered tracker details', () => {
     const passwords = [...page.matchAll(/<input[^>]*type="password"[^>]*>/g)].map(m => m[0].match(/id="([^"]+)"/)[1]);
     assert.ok(passwords.length >= 8);
     assert.deepEqual(passwords.filter(id => ids.includes(id)), []);
-    assert.equal(ids.includes('phabApiToken'), false, 'the console token is a plain text field, and is left out too');
   });
 
   test('saves a detail, trimmed, and reads it back', () => {

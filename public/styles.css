@@ -6384,36 +6384,6 @@ html.dark-mode .welcome-about-dark {
     border-color: var(--color-teal);
 }
 
-.export-code-block {
-    position: relative;
-    margin-left: 40px;
-    margin-top: 8px;
-    margin-bottom: 16px;
-}
-
-.export-code-block pre {
-    background: #1e293b;
-    color: #e2e8f0;
-    padding: 16px;
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    overflow-x: auto;
-    white-space: pre-wrap;
-    word-break: break-all;
-    margin: 0;
-    max-height: 200px;
-    overflow-y: auto;
-}
-
-.export-copy-btn {
-    position: absolute;
-    top: 16px;
-    right: 24px;
-    padding: 4px 12px;
-    font-size: 12px;
-}
-
 /* Remote Cursor Presence */
 .cursor-overlay {
     position: absolute;

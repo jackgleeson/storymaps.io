@@ -811,7 +811,7 @@ const initEventListeners = () => {
     [
         ['exportJiraBtn', 'jiraCsv'], ['exportJiraProxyBtn', 'jiraApi'],
         ['exportAsanaCsvBtn', 'asanaCsv'], ['exportAsanaProxyBtn', 'asanaApi'],
-        ['exportPhabProxyBtn', 'phabApi'], ['exportPhabBtn', 'phabConsole'],
+        ['exportPhabProxyBtn', 'phabApi'],
         ['exportLinearProxyBtn', 'linearApi'],
         ['exportAzureCsvBtn', 'azureCsv'], ['exportAzureProxyBtn', 'azureApi'],
     ].forEach(([buttonId, kind]) => {
@@ -1767,16 +1767,6 @@ const init = async () => {
     notepad.init({ state, saveToStorage, isMapEditable, logTextEdit: (label, id) => log.logTextEdit(label, id) });
     log.init();
     updateCursorsVisibilityUI();
-
-    // Populate browser-specific DevTools instructions
-    const devtoolsHint = isSafari
-        ? 'first enable via Safari &gt; Settings &gt; Advanced &gt; <em>Show features for web developers</em>, then press <strong>Cmd+Option+I</strong>'
-        : /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
-            ? 'press <strong>Cmd+Option+I</strong>'
-            : 'press <strong>F12</strong>';
-    document.querySelectorAll('.devtools-instructions').forEach(el => {
-        el.innerHTML = devtoolsHint;
-    });
 
     // A link to a project alone (/p/<project>) opens the first map, or offers a new map for a
     // project with none

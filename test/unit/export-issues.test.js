@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   labelSlug, collectCards, isTaskCard, cardLabels, issueDescription, toIssue, jiraCsv, asanaCsv,
-  phabConsoleFunction, phabConsoleCall, parsePhabTags, extractAsanaProjectGid,
+  parsePhabTags, parsePhabParent, extractAsanaProjectGid,
 } from '/src/transfer/export-issues.js';
 import { parseCsv } from '/src/transfer/csv.js';
 
@@ -142,27 +142,20 @@ describe('Asana CSV', () => {
   });
 });
 
-describe('Phabricator console export', () => {
-  const issues = collectCards(map()).map(c => toIssue(c, { labelOptions: null, tagsLine: true }));
-
-  test('the call lists one task per card with its Phabricator status', () => {
-    const call = phabConsoleCall('api-123', issues, ['shop']);
-    assert.match(call, /^importTasks\("api-123", \[/);
-    const tasks = JSON.parse(call.slice(call.indexOf('['), call.lastIndexOf(', [')));
-    assert.deepEqual(tasks.map(t => [t.title, t.status]), [['Drink list', 'resolved'], ['Card payment', 'progress'], ['Photos', 'stalled'], ['Loose end', 'open']]);
-    assert.match(tasks[0].description, /Slice: MVP\nStep: Browse Menu\nTags: frontend, Back End$/);
-    assert.ok(call.endsWith(', ["shop"]);'));
-  });
-
-  test('the function posts to the Phabricator site, with no epics or subtasks', () => {
-    const fn = phabConsoleFunction('https://phab.example.org');
-    assert.match(fn, /https:\/\/phab\.example\.org\/api\/maniphest\.edit/);
-    assert.doesNotMatch(fn, /epic|parent|subtask/i);
-    assert.doesNotThrow(() => new Function(`${fn}; return importTasks;`));
-  });
-
+describe('Phabricator export', () => {
   test('tags are split on commas and made into slugs', () => {
     assert.deepEqual(parsePhabTags(' Shop Team, checkout ,, '), ['shop-team', 'checkout']);
+  });
+
+  test('the parent task is read from an ID, a number or a link', () => {
+    assert.equal(parsePhabParent(' T123 '), 'T123');
+    assert.equal(parsePhabParent('t123'), 'T123');
+    assert.equal(parsePhabParent('123'), 'T123');
+    assert.equal(parsePhabParent('https://phabricator.example.org/T123'), 'T123');
+    assert.equal(parsePhabParent('phabricator.example.org/T123#987'), 'T123');
+    assert.equal(parsePhabParent(''), '');
+    assert.equal(parsePhabParent('checkout'), null);
+    assert.equal(parsePhabParent('https://phabricator.example.org/tag/shop/'), null);
   });
 });
 

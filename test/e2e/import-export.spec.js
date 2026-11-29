@@ -262,7 +262,6 @@ test('every tracker export lists blocked cards, and the Status filter can leave 
     ['jira', 'exportJiraProxyBtn', 'jiraProxyExportModal', 'To Do', '3 stories'],
     ['asana', 'exportAsanaCsvBtn', 'asanaCsvExportModal', 'Not completed', '3 tasks'],
     ['asana', 'exportAsanaProxyBtn', 'asanaProxyExportModal', 'Not completed', '3 tasks'],
-    ['phabricator', 'exportPhabBtn', 'phabExportModal', 'Stalled', '3 tasks'],
     ['phabricator', 'exportPhabProxyBtn', 'phabProxyExportModal', 'Stalled', '3 tasks'],
     ['linear', 'exportLinearProxyBtn', 'linearProxyExportModal', 'Backlog', '3 issues'],
     ['azure-devops', 'exportAzureCsvBtn', 'azureExportModal', 'New', '3 work items'],
@@ -284,20 +283,41 @@ test('every tracker export lists blocked cards, and the Status filter can leave 
   }
 });
 
-test('Phabricator exports make no labels and write the slice, step and tags into the description', async ({ page, createMap }) => {
+test('a Phabricator export makes no labels, writes the slice, step and tags into the description, and sends the tags and the parent task', async ({ page, createMap }) => {
   await openMap(page, await createMap(trackerMap), 2);
-  await openExport(page, 'phabricator', 'exportPhabBtn');
-  const modal = page.locator('#phabExportModal');
+  let sent;
+  await page.route('**/api/export/phabricator', async (route) => {
+    sent = route.request().postDataJSON();
+    const events = [
+      ...sent.issues.map((issue, i) => ['progress', { type: 'issue', title: issue.title, status: 'created', id: `T${i + 10}` }]),
+      ['done', { created: sent.issues.length, failed: 0 }],
+    ];
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('') });
+  });
+  await openExport(page, 'phabricator', 'exportPhabProxyBtn');
+  const modal = page.locator('#phabProxyExportModal');
   await expect(modal.locator('input[data-label]')).toHaveCount(0);
   await expect(modal.locator('.export-example-description')).toContainText('Tags: frontend');
   await modal.locator('[data-export="next"]').click();
-  await page.locator('#phabTags').fill('Shop Team');
-  const call = page.locator('#phabImportCall');
-  await expect(call).toContainText('"title": "Drink list"');
-  await expect(call).toContainText('"status": "resolved"');
-  await expect(call).toContainText('Slice: MVP\\nStep: Browse Menu\\nTags: frontend');
-  await expect(call).toContainText('["shop-team"]');
-  await expect(page.locator('#phabImportFunction')).not.toContainText('subtask');
+  await page.locator('#phabProxyInstanceUrl').fill('phabricator.example.org');
+  await page.locator('#phabProxyApiToken').fill('api-secret');
+  await page.locator('#phabProxyTags').fill('Shop Team');
+
+  // A parent that is not a task is caught before anything is sent
+  await page.locator('#phabProxyParent').fill('checkout');
+  await modal.locator('[data-export="run"]').click();
+  await expect(page.locator('.dialog-message')).toContainText('parent task must be a task ID');
+  expect(sent).toBeUndefined();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.dialog-message')).toBeHidden();
+
+  await page.locator('#phabProxyParent').fill('https://phabricator.example.org/T123');
+  await modal.locator('[data-export="run"]').click();
+  await expect(modal.locator('[data-export="done"]')).toBeVisible();
+  expect(sent.parent).toBe('T123');
+  expect(sent.tags).toEqual(['shop-team']);
+  expect(sent.issues[0].title).toBe('Drink list');
+  expect(sent.issues[0].description).toContain('Slice: MVP\nStep: Browse Menu\nTags: frontend');
 });
 
 test('an API export sends one issue per card and ticks each one off', async ({ page, createMap }) => {

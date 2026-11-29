@@ -4,7 +4,7 @@
 // lines in the description. Nothing here touches the page, so it can be tested on its own.
 
 import { escapeCSV } from '/src/transfer/csv.js';
-import { markdownToHtml, markdownToJiraWiki, markdownToRemarkup } from '/src/transfer/markup.js';
+import { markdownToHtml, markdownToJiraWiki } from '/src/transfer/markup.js';
 
 export const STATUSES = ['none', 'planned', 'in-progress', 'blocked', 'done'];
 export const STATUS_NAMES = { none: 'No Status', planned: 'Planned', 'in-progress': 'In Progress', blocked: 'Blocked', done: 'Done' };
@@ -160,34 +160,13 @@ export const PHAB_STATUS = { none: 'open', planned: 'open', 'in-progress': 'prog
 // Phabricator tags are projects that must already exist, so a comma-separated list is all there is
 export const parsePhabTags = (text) => String(text || '').split(',').map(tag => labelSlug(tag)).filter(Boolean);
 
-// The Phabricator console export: a function to paste into the browser console on the
-// Phabricator site, then a call to it with the tasks
-export const phabConsoleFunction = (baseUrl) => `async function importTasks(token, tasks, tags) {
-  const url = '${baseUrl}/api/maniphest.edit';
-  for (const t of tasks) {
-    const params = new URLSearchParams();
-    params.set('api.token', token);
-    let i = 0;
-    params.set('transactions[' + i + '][type]', 'title');
-    params.set('transactions[' + i++ + '][value]', t.title);
-    params.set('transactions[' + i + '][type]', 'description');
-    params.set('transactions[' + i++ + '][value]', t.description || '');
-    params.set('transactions[' + i + '][type]', 'status');
-    params.set('transactions[' + i++ + '][value]', t.status);
-    if (tags.length) {
-      params.set('transactions[' + i + '][type]', 'projects.add');
-      tags.forEach((tag, j) => params.set('transactions[' + i + '][value][' + j + ']', tag));
-    }
-    const r = await (await fetch(url, {method:'POST', body:params, credentials:'omit'})).json();
-    if (r.error_code) console.log('\\u2717 ' + t.title + ': ' + r.error_info);
-    else console.log('\\u2713 T' + r.result.object.id + ': ' + t.title);
-  }
-  console.log('Import complete!');
-}`;
-
-export const phabConsoleCall = (token, issues, tags) => {
-    const tasks = issues.map(issue => ({ title: issue.title, description: markdownToRemarkup(issue.description), status: PHAB_STATUS[issue.status] || 'open' }));
-    return `importTasks(${JSON.stringify(token)}, ${JSON.stringify(tasks, null, 2)}, ${JSON.stringify(tags)});`;
+// The parent task typed into the Phabricator export: T123, 123 or a link to the task. Gives T123,
+// an empty string when nothing is typed, or null when it is not a task.
+export const parsePhabParent = (text) => {
+    const typed = String(text || '').trim();
+    if (!typed) return '';
+    const m = /(?:^|\/)T?(\d{1,12})(?:[/?#].*)?$/i.exec(typed);
+    return m ? `T${m[1]}` : null;
 };
 
 // The numeric project ID in an Asana project link

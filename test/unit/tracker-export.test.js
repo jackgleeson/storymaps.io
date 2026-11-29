@@ -442,6 +442,34 @@ process.stdout.write(JSON.stringify(reply) + '\\n200');
       assert.equal(Object.values(second.fields).includes('parent'), false);
     });
 
+    test('with a parent task, every task is made as a subtask of it', async () => {
+      conduit({ 'maniphest.search': [{ result: { data: [{ id: 123, phid: 'PHID-TASK-parent' }] } }], 'maniphest.edit': [task(10), task(11)] });
+      const { done } = await call('/api/export/phabricator', { ...creds, parent: 'T123', issues: [{ title: 'Checkout' }, { title: 'Card' }] });
+      assert.deepEqual(done, { created: 2, failed: 0 });
+      const [search, first, second] = calls();
+      assert.equal(search.fields['constraints[ids][0]'], '123');
+      for (const edit of [first, second]) {
+        assert.equal(edit.fields['transactions[0][type]'], 'parent');
+        assert.equal(edit.fields['transactions[0][value]'], 'PHID-TASK-parent');
+        assert.equal(edit.fields['transactions[1][type]'], 'title');
+      }
+    });
+
+    test('a parent task that is not found stops the export before any task is made', async () => {
+      conduit({ 'maniphest.search': [{ result: { data: [] } }], 'maniphest.edit': [task(10)] });
+      const { status, json } = await call('/api/export/phabricator', { ...creds, parent: 'T999', issues: [{ title: 'Checkout' }] });
+      assert.equal(status, 404);
+      assert.match(json.error, /T999 was not found/);
+      assert.equal(calls().length, 1);
+    });
+
+    test('a parent that is not a task ID is refused before Phabricator is called', async () => {
+      conduit({});
+      const { status } = await call('/api/export/phabricator', { ...creds, parent: 'checkout', issues: [{ title: 'Checkout' }] });
+      assert.equal(status, 400);
+      assert.equal(existsSync(join(dir, 'calls.jsonl')), false);
+    });
+
     test('with no tags typed, none are added', async () => {
       conduit({ 'maniphest.edit': [task(10)] });
       await call('/api/export/phabricator', { ...creds, issues: [{ title: 'Checkout', labels: ['mvp'] }] });

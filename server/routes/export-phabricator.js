@@ -45,7 +45,7 @@ export default function register(ctx) {
       res.end(JSON.stringify({ error: 'Rate limit exceeded. Try again in a minute.' }));
       return;
     }
-    const { instanceUrl, token: phabToken, tags } = body;
+    const { instanceUrl, token: phabToken, tags, parent } = body;
     if (!instanceUrl || !phabToken) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Missing required fields: instanceUrl, token' }));
@@ -59,6 +59,29 @@ export default function register(ctx) {
       res.end(JSON.stringify({ error: 'Invalid instance URL. Must be HTTPS and a public host.' }));
       return;
     }
+    // An optional parent task, T123: every task is made as a subtask of it. Phabricator wants the
+    // internal ID of the parent, so it is looked up first, which also stops the export before any
+    // task is made when the parent can't be found.
+    let parentPhid = null;
+    if (parent != null && parent !== '') {
+      const number = /^T?(\d{1,12})$/i.exec(String(parent).trim())?.[1];
+      const fail = (status, error) => {
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error }));
+      };
+      if (!number) return fail(400, 'The parent task must be a task ID, such as T123.');
+      try {
+        const search = new URLSearchParams();
+        search.set('api.token', phabToken);
+        search.set('constraints[ids][0]', number);
+        const found = await curlPost(`${origin}/api/maniphest.search`, search, 10_000);
+        if (found.error_code) return fail(502, found.error_info || found.error_code);
+        parentPhid = found.result?.data?.[0]?.phid || null;
+      } catch (e) {
+        return fail(502, `Connection failed: ${e.message}`);
+      }
+      if (!parentPhid) return fail(404, `Parent task T${number} was not found. No tasks were made.`);
+    }
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
     const apiUrl = `${origin}/api/maniphest.edit`;
     const phabStatus = { none: 'open', planned: 'open', 'in-progress': 'progress', blocked: 'stalled', done: 'resolved' };
@@ -69,6 +92,10 @@ export default function register(ctx) {
       const txn = new URLSearchParams();
       txn.set('api.token', phabToken);
       let i = 0;
+      if (parentPhid) {
+        txn.set(`transactions[${i}][type]`, 'parent');
+        txn.set(`transactions[${i++}][value]`, parentPhid);
+      }
       txn.set(`transactions[${i}][type]`, 'title');
       txn.set(`transactions[${i++}][value]`, issue.title);
       txn.set(`transactions[${i}][type]`, 'description');

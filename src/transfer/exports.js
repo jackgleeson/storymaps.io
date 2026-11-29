@@ -1,5 +1,5 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
-// Issue tracker exports: Jira, Linear, Asana, Phabricator and Azure DevOps, by file, by API or from the console.
+// Issue tracker exports: Jira, Linear, Asana, Phabricator and Azure DevOps, by file or by API.
 // Every export makes one issue per card. The slice and the step go across as labels.
 // All nine windows share one layout: filters, one example of what a card becomes, the
 // label choices, and the list of cards, closed until it's wanted.
@@ -12,7 +12,7 @@ import { mapLinkUrl } from '/src/features/slice-links.js';
 import { readSSE, verifyConnection } from '/src/transfer/import-helpers.js';
 import {
     STATUSES, STATUS_NAMES, PHAB_STATUS, collectCards, cardLabels, descriptionLines, toIssue,
-    jiraCsv, asanaCsv, phabConsoleFunction, phabConsoleCall, parsePhabTags, extractAsanaProjectGid,
+    jiraCsv, asanaCsv, parsePhabTags, parsePhabParent, extractAsanaProjectGid,
     azureCsv, azureOrganization, AZURE_PROCESSES,
 } from '/src/transfer/export-issues.js';
 
@@ -123,16 +123,17 @@ const KINDS = {
         ...phabOptions, modal: 'phabProxyExportModal',
         endpoint: '/api/export/phabricator',
         credentials: () => {
-            const c = { instanceUrl: value('phabProxyInstanceUrl'), token: value('phabProxyApiToken'), tags: parsePhabTags(value('phabProxyTags')) };
-            return c.instanceUrl && c.token ? c : null;
+            const c = { instanceUrl: value('phabProxyInstanceUrl'), token: value('phabProxyApiToken'), tags: parsePhabTags(value('phabProxyTags')), parent: parsePhabParent(value('phabProxyParent')) };
+            return c.instanceUrl && c.token && c.parent !== null ? c : null;
         },
-        missing: 'Please fill in Instance URL and API Token.',
+        missing: () => (parsePhabParent(value('phabProxyParent')) === null
+            ? 'The parent task must be a task ID, such as T123, or a link to the task.'
+            : 'Please fill in Instance URL and API Token.'),
         verify: () => (value('phabProxyInstanceUrl') && value('phabProxyApiToken')
             ? { url: '/api/export/phabricator/verify', body: { instanceUrl: value('phabProxyInstanceUrl'), token: value('phabProxyApiToken') } }
             : 'Please fill in Instance URL and API Token first'),
         resultUrl: (c, id) => `${withScheme(c.instanceUrl)}/${id}`,
     },
-    phabConsole: { ...phabOptions, modal: 'phabExportModal', console: true },
     azureCsv: {
         ...azureOptions, modal: 'azureExportModal',
         typeName: () => azureProcess().type,
@@ -567,7 +568,7 @@ const runExport = async (kind) => {
     const k = KINDS[kind];
     const credentials = k.credentials();
     if (!credentials) {
-        await showAlert(k.missing);
+        await showAlert(typeof k.missing === 'function' ? k.missing() : k.missing);
         return;
     }
     const issues = issuesFor(kind);
@@ -612,31 +613,6 @@ const runExport = async (kind) => {
     }
 };
 
-// ==================== Phabricator console export ====================
-
-const phabBaseUrl = () => (value('phabInstanceUrl') ? withScheme(value('phabInstanceUrl')) : 'https://phabricator.example.com');
-
-const renderPhabConsole = () => {
-    byId('phabImportFunction').textContent = phabConsoleFunction(phabBaseUrl());
-    byId('phabImportCall').textContent = phabConsoleCall(value('phabApiToken') || '<enter token above>', issuesFor('phabConsole'), parsePhabTags(value('phabTags')));
-};
-
-const copyCode = async (element, button) => {
-    const text = element.textContent;
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch {
-        const textarea = el('textarea', null, { value: text });
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        textarea.remove();
-    }
-    const original = button.textContent;
-    button.textContent = 'Copied!';
-    setTimeout(() => { button.textContent = original; }, 2000);
-};
-
 // ==================== Wiring ====================
 
 const PHAB_TOKEN_HELP = 'To get your API token:\n\n1. Click your profile picture in Phabricator\n2. Go to Settings\n3. Click "Conduit API Tokens"\n4. Click "Generate Token"';
@@ -652,7 +628,6 @@ export const init = (deps) => {
         part(kind, 'cancel').addEventListener('click', () => confirmClose(kind));
         part(kind, 'next').addEventListener('click', () => {
             if (k.download) downloadFile(kind);
-            else if (k.console) { showStage(kind, 2); renderPhabConsole(); }
             else showConnect(kind);
         });
         part(kind, 'back')?.addEventListener('click', () => showStage(kind, 1));
@@ -669,11 +644,8 @@ export const init = (deps) => {
     // Azure DevOps CSV: the process decides the work item type and the first state
     byId('azureExportProcess')?.addEventListener('change', () => { if (sessions.azureCsv) refresh('azureCsv'); });
 
-    ['phabInstanceUrl', 'phabApiToken', 'phabTags'].forEach(id => byId(id)?.addEventListener('input', renderPhabConsole));
-    byId('phabCopyFunction')?.addEventListener('click', () => copyCode(byId('phabImportFunction'), byId('phabCopyFunction')));
-    byId('phabCopyCall')?.addEventListener('click', () => copyCode(byId('phabImportCall'), byId('phabCopyCall')));
-    ['phabTokenHelpLink', 'phabProxyTokenHelpLink'].forEach(id => byId(id)?.addEventListener('click', async (e) => {
+    byId('phabProxyTokenHelpLink')?.addEventListener('click', async (e) => {
         e.preventDefault();
         await showAlert(PHAB_TOKEN_HELP);
-    }));
+    });
 };

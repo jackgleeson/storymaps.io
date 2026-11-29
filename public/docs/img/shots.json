@@ -613,12 +613,7 @@
   },
   "user-story-mapping-for-phabricator/export-api": {
     "width": 916,
-    "height": 594,
-    "callouts": []
-  },
-  "user-story-mapping-for-phabricator/export-console": {
-    "width": 916,
-    "height": 781,
+    "height": 680,
     "callouts": []
   },
   "user-story-mapping-for-linear/export-api": {
@@ -656,15 +651,11 @@
   },
   "user-story-mapping-for-phabricator/export-menu": {
     "width": 300,
-    "height": 242,
+    "height": 211,
     "callouts": [
       {
         "x": 7.4,
-        "y": 74.2
-      },
-      {
-        "x": 7.4,
-        "y": 87
+        "y": 85.1
       }
     ]
   },
