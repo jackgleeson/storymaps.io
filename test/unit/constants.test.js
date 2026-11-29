@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
-  generateId, isMapId, isValidUrl, normalizePoints, normalizeSliceGoal, normalizeSliceDate, copySliceDetails, escHtml, shiftSliceDates,
+  generateId, isMapId, isValidUrl, normalizePoints, normalizeSliceGoal, normalizeSliceDate, copySliceDetails, escHtml, shiftSliceDates, withScheme,
 } from '../../src/core/constants.js';
 
 describe('generateId', () => {
@@ -115,4 +115,13 @@ describe('escHtml', () => {
     assert.equal(escHtml(42), '42');
     assert.equal(escHtml({}), '[object Object]');
   });
+});
+
+test('an address typed without a scheme gets https://', () => {
+  assert.equal(withScheme('example.com/page'), 'https://example.com/page');
+  assert.equal(withScheme('  localhost:3000/x '), 'https://localhost:3000/x');
+  assert.equal(withScheme('https://example.com'), 'https://example.com');
+  assert.equal(withScheme('http://example.com:8080/x'), 'http://example.com:8080/x');
+  assert.equal(withScheme('mailto:someone@example.com'), 'mailto:someone@example.com');
+  assert.equal(withScheme(''), '');
 });

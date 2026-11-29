@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { lineBlock, isFence, inlineMarks, markdownToHtml } from '../../src/core/markdown-marks.js';
+import { lineBlock, isFence, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '../../src/core/markdown-marks.js';
 import { enterAction } from '../../src/core/story-lines.js';
 
 const types = (line, start) => inlineMarks(line, start).map(m => `${m.type}:${line.slice(m.from, m.to)}`);
@@ -69,4 +69,90 @@ describe('Markdown in a card description', () => {
         assert.equal(at('plain'), null);
         assert.equal(at('**bold**'), null);
     });
+});
+
+describe('formatState', () => {
+  const on = (line, from, to) => Object.entries(formatState(line, from, to)).filter(([, value]) => value).map(([key]) => key);
+
+  test('a style is on when one piece of it holds the whole selection', () => {
+    assert.deepEqual(on('x **word** y', 4, 8), ['bold']);
+    assert.deepEqual(on('x **word** y', 2, 10), ['bold']);
+    assert.deepEqual(on('x **word** y', 0, 8), []);
+    assert.deepEqual(on('see [docs](https://example.com) and `code`', 5, 9), ['link']);
+    assert.deepEqual(on('see [docs](https://example.com) and `code`', 37, 41), ['code']);
+  });
+
+  test('the line styles describe the line', () => {
+    assert.deepEqual(on('## Plan', 3, 7), ['heading']);
+    assert.deepEqual(on('- item', 2, 6), ['bullet']);
+    assert.deepEqual(on('- [x] item', 6, 10), ['task']);
+    assert.deepEqual(on('2. item', 3, 7), ['number']);
+    assert.deepEqual(on('> said', 2, 6), ['quote']);
+  });
+
+  test('linkAround gives the link that holds the selection', () => {
+    assert.equal(linkAround('see [docs](https://example.com) now', 5, 9).url, 'https://example.com');
+    assert.equal(linkAround('see [docs](https://example.com) now', 0, 3), null);
+  });
+});
+
+describe('withLineStyle', () => {
+  test('gives lines a style, numbering a numbered list and leaving empty lines alone', () => {
+    assert.deepEqual(withLineStyle(['one', '', 'two'], 'number'), ['1. one', '', '2. two']);
+    assert.deepEqual(withLineStyle(['one', 'two'], 'bullet'), ['- one', '- two']);
+    assert.deepEqual(withLineStyle(['one'], 'task'), ['- [ ] one']);
+    assert.deepEqual(withLineStyle(['one'], 'quote'), ['> one']);
+    assert.deepEqual(withLineStyle([''], 'heading'), ['## ']);
+  });
+
+  test('takes the style off when every line already has it', () => {
+    assert.deepEqual(withLineStyle(['1. one', '2. two'], 'number'), ['one', 'two']);
+    assert.deepEqual(withLineStyle(['## Plan'], 'heading'), ['Plan']);
+    assert.deepEqual(withLineStyle(['- [x] done'], 'task'), ['done']);
+  });
+
+  test('swaps one style for another and keeps the indent of a list', () => {
+    assert.deepEqual(withLineStyle(['- one', 'two'], 'bullet'), ['- one', '- two']);
+    assert.deepEqual(withLineStyle(['  - one'], 'task'), ['  - [ ] one']);
+    assert.deepEqual(withLineStyle(['- one'], 'heading'), ['## one']);
+    assert.deepEqual(withLineStyle(['- [ ] one'], 'bullet'), ['- one']);
+  });
+});
+
+describe('hidden symbols and the cursor', () => {
+  // ** at 4 to 6, the words at 6 to 18, ** at 18 to 20
+  const line = 'the **product plan**, Asana';
+
+  test('an arrow key steps over the symbols with the letter beside them', () => {
+    assert.equal(stepPastSymbols(line, 5, 1), 7);
+    assert.equal(stepPastSymbols(line, 6, -1), 4);
+    assert.equal(stepPastSymbols(line, 18, 1), 20);
+    assert.equal(stepPastSymbols(line, 19, -1), 17);
+    assert.equal(stepPastSymbols(line, 10, 1), 10);
+  });
+
+  test('a click just inside a piece lands just outside it', () => {
+    assert.equal(stepPastSymbols(line, 18, 0), 20);
+    assert.equal(stepPastSymbols(line, 6, 0), 4);
+    assert.equal(stepPastSymbols('a **b** c', 5, 1), 7);
+  });
+
+  test('Backspace and Delete take the letter on the far side of the symbols', () => {
+    assert.deepEqual(deleteTarget(line, 20, -1), { from: 17, to: 18 });
+    assert.deepEqual(deleteTarget(line, 4, 1), { from: 6, to: 7 });
+    assert.equal(deleteTarget(line, 10, -1), null);
+    assert.equal(deleteTarget(line, 22, -1), null);
+  });
+
+  test('the last letter of a piece takes its symbols with it', () => {
+    assert.deepEqual(deleteTarget('a **b** c', 7, -1), { from: 2, to: 7 });
+    assert.deepEqual(deleteTarget('**b**', 0, 1), { from: 0, to: 5 });
+  });
+
+  test('a cursor is in a piece when it is among its words, not at their edge', () => {
+    assert.equal(styledPieceAt(line, 10).type, 'bold');
+    assert.equal(styledPieceAt(line, 6), null);
+    assert.equal(styledPieceAt(line, 18), null);
+    assert.equal(styledPieceAt(line, 10, 'italic'), null);
+  });
 });

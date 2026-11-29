@@ -83,6 +83,89 @@ export const inlineMarks = (line, start = 0) => {
     return marks.sort((a, b) => a.from - b.from || b.to - a.to);
 };
 
+// Which formatting is on for a selection in one line, from offset "from" to "to": what the
+// formatting bar shows as pressed. An inline style is on when one piece of it holds the whole
+// selection. The line styles describe the line itself.
+export const formatState = (line, from, to) => {
+    const marks = inlineMarks(line);
+    const within = (type) => marks.some(mark => mark.type === type && mark.from <= from && to <= mark.to);
+    const block = lineBlock(line);
+    return {
+        bold: within('bold'), italic: within('italic'), strike: within('strike'), code: within('code'), link: within('link'),
+        heading: block?.type === 'heading', bullet: block?.type === 'bullet' && !block.box, task: !!block?.box,
+        number: block?.type === 'number', quote: block?.type === 'quote',
+    };
+};
+
+// The link that holds a selection in one line, if there is one
+export const linkAround = (line, from, to) => inlineMarks(line).find(mark => mark.type === 'link' && mark.from <= from && to <= mark.to) || null;
+
+// A line with its heading, list or quote symbols taken off: the indent, and the words after it
+const bareLine = (line) => {
+    const block = lineBlock(line);
+    if (!block) return { indent: /^[ \t]*/.exec(line)[0], words: line.replace(/^[ \t]+/, '') };
+    return { indent: line.slice(0, block.markerFrom || 0), words: line.slice(block.box ? block.box.end : block.marker) };
+};
+
+// Lines given a line style, or with it taken off when every one of them already has it.
+// "kind" is heading, bullet, number, task or quote. Empty lines among others are left alone.
+export const withLineStyle = (lines, kind) => {
+    const styled = lines.map(line => (line.trim() || lines.length === 1 ? line : null));
+    const allOn = styled.every(line => line === null || formatState(line, 0, 0)[kind]);
+    let n = 0;
+    return lines.map((line, i) => {
+        if (styled[i] === null) return line;
+        const { indent, words } = bareLine(line);
+        if (allOn) return indent + words;
+        const symbols = { heading: '## ', bullet: '- ', number: `${++n}. `, task: '- [ ] ', quote: '> ' }[kind];
+        return (kind === 'heading' || kind === 'quote' ? '' : indent) + symbols + words;
+    });
+};
+
+// The styles whose symbols sit either side of words: the pieces a cursor can be inside
+const WORD_STYLES = new Set(['bold', 'italic', 'strike', 'code']);
+const styledPieces = (line) => inlineMarks(line).filter(mark => WORD_STYLES.has(mark.type) && mark.open);
+
+// The bold, italic, struck out or code piece with offset "at" among its words, not at their edge.
+// The innermost one, or the one of the given type.
+export const styledPieceAt = (line, at, type) => styledPieces(line)
+    .filter(mark => (!type || mark.type === type) && at > mark.open[1] && at < mark.close[0])
+    .sort((a, b) => (a.to - a.from) - (b.to - b.from))[0] || null;
+
+// Where a cursor at offset "at" goes so that it isn't among hidden symbols or just inside them,
+// where it would look the same as just outside. "step" is 1 or -1 when it got there by one press of
+// an arrow key: it carries on that way, past the symbols and the letter beside them. Otherwise it
+// goes to the outside of the piece.
+export const stepPastSymbols = (line, at, step = 0) => {
+    const pieces = styledPieces(line);
+    for (let i = 0; i < 8; i++) {
+        const opening = pieces.find(mark => at > mark.open[0] && at <= mark.open[1]);
+        const closing = !opening && pieces.find(mark => at >= mark.close[0] && at < mark.close[1]);
+        if (opening) at = step > 0 ? Math.min(opening.open[1] + 1, opening.close[0]) : opening.open[0];
+        else if (closing) at = step < 0 ? Math.max(closing.close[0] - 1, closing.open[1]) : closing.close[1];
+        else break;
+    }
+    return at;
+};
+
+// What Backspace (direction -1) or Delete (1) removes at offset "at" when hidden symbols are in the
+// way: the range of the letter on the far side of them, or of the whole piece when that is its
+// last letter. null when no symbols are in the way, for the usual delete.
+export const deleteTarget = (line, at, direction) => {
+    const pieces = styledPieces(line);
+    let t = direction < 0 ? at - 1 : at;
+    const first = t;
+    for (let i = 0; i < 8; i++) {
+        const symbols = pieces.map(mark => [mark.open, mark.close]).flat().find(([from, to]) => t >= from && t < to);
+        if (!symbols) break;
+        t = direction < 0 ? symbols[0] - 1 : symbols[1];
+    }
+    const only = pieces.find(mark => mark.open[1] === t && mark.close[0] === t + 1);
+    if (only) return { from: only.from, to: only.to };
+    if (t === first || t < 0 || t >= line.length) return null;
+    return { from: t, to: t + 1 };
+};
+
 const escapeHtml = (text) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TAGS = { bold: 'strong', italic: 'em', strike: 's', code: 'code' };
 

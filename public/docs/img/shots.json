@@ -1106,19 +1106,24 @@
     "height": 26,
     "callouts": []
   },
-  "format-card-details-with-markdown/shortcut": {
-    "width": 548,
-    "height": 50,
+  "format-card-details-with-markdown/import": {
+    "width": 592,
+    "height": 343,
     "callouts": []
   },
-  "format-card-details-with-markdown/copy": {
+  "format-card-details-with-markdown/bar": {
+    "width": 548,
+    "height": 96,
+    "callouts": []
+  },
+  "format-card-details-with-markdown/bar-on": {
     "width": 548,
     "height": 137,
     "callouts": []
   },
-  "format-card-details-with-markdown/import": {
-    "width": 592,
-    "height": 343,
+  "format-card-details-with-markdown/link-window": {
+    "width": 468,
+    "height": 197,
     "callouts": []
   }
 }

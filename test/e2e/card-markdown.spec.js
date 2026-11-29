@@ -40,19 +40,26 @@ test('a description shows its Markdown formatted, with the symbols hidden', asyn
   await expect(description(page).locator('.cm-md-task')).toHaveCount(1);
 });
 
-test('a click on a formatted piece shows the Markdown of that piece only, and Esc formats it again', async ({ page, createMap }) => {
+test('a click on a formatted piece keeps it formatted, and the formatting bar says what it is', async ({ page, createMap }) => {
   await openMap(page, await createMap(MAP), 1);
   await open(page);
+  // Each editor has its own bar, and only the one in use shows
+  const bar = page.locator('.md-bar:visible');
   await description(page).locator('.cm-md-bold').click();
   let text = await shown(page);
-  expect(text).toContain('**no quick way**');
-  expect(text).not.toContain('##');
-  expect(text).not.toContain('https://example.com');
-
-  await description(page).locator('.cm-md-heading').click();
-  text = await shown(page);
-  expect(text).toContain('## Problem');
+  expect(text).toContain('no quick way');
   expect(text).not.toContain('**');
+  expect(text).not.toContain('##');
+  await expect(bar).toHaveCount(1);
+  await expect(bar.locator('[aria-pressed="true"]')).toHaveAttribute('data-format', 'bold');
+
+  // A heading keeps its symbols hidden with the cursor on it too, and has no bar until
+  // something is selected
+  await page.keyboard.press('Control+Home');
+  text = await shown(page);
+  expect(text).toContain('Problem');
+  expect(text).not.toContain('##');
+  await expect(bar).toHaveCount(0);
 
   // Esc leaves the details with the card still open, and a second Esc closes the card
   await page.keyboard.press('Escape');
@@ -209,15 +216,18 @@ test('a web address pasted on its own becomes a link waiting for its words', asy
   await expect.poll(body).toContain('`ahttps://example.com/specb`');
 });
 
-test('a typed tick box item keeps its dash until the box is finished', async ({ page, createMap }) => {
+test('a new list item shows its bullet, and a tick box being typed keeps its dash until the box is finished', async ({ page, createMap }) => {
   await openMap(page, await createMap(MAP), 1);
   await open(page);
   await description(page).click();
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
-  // The dash stays a dash while the item is being started, so the box can be typed after it
-  for (const typed of ['- ', '[', ' ', ']']) {
+  // A new item with nothing in it shows its bullet
+  await page.keyboard.type('- ');
+  await expect(description(page).locator('.cm-md-bullet')).toHaveCount(2);
+  // The dash is a dash while a box is being typed after it
+  for (const typed of ['[', ' ', ']']) {
     await page.keyboard.type(typed);
     await expect(description(page).locator('.cm-md-bullet')).toHaveCount(1);
     expect((await shown(page)).trimEnd().split('\n').pop().startsWith('-')).toBe(true);

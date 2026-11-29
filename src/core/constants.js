@@ -15,6 +15,15 @@ export const generateId = () => {
 // with anything else after the slash, such as /abc12345link, can't be a map.
 export const isMapId = (id) => typeof id === 'string' && /^[a-z0-9]{8}$/.test(id);
 
+// An address as typed into the URL window, with https:// put in front when it has no scheme:
+// example.com/page becomes https://example.com/page. Anything that already says how to reach it
+// (http://, https://, mailto: and the like) is left as it is.
+export const withScheme = (url) => {
+    const typed = String(url || '').trim();
+    // A colon followed by a number is a port, as in localhost:3000, not a scheme
+    return typed && !/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(typed) ? `https://${typed}` : typed;
+};
+
 export const isValidUrl = (url) => {
     if (!url) return false;
     try {

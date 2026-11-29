@@ -1,7 +1,7 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
 // UI component builders
 
-import { CARD_COLORS, DEFAULT_CARD_COLORS, STATUS_OPTIONS, TITLE_MAX_LENGTH, el, isValidUrl, ownColor } from '/src/core/constants.js';
+import { CARD_COLORS, DEFAULT_CARD_COLORS, STATUS_OPTIONS, TITLE_MAX_LENGTH, el, isValidUrl, withScheme, ownColor } from '/src/core/constants.js';
 import { standIn, signed, resign, unsettle, keyed, leaf } from '/src/ui/keep.js';
 import { createSlice, partialMapEditState, rowOf, shownColorOf } from '/src/core/state.js';
 import { showAlert, showChoice, showConfirm, showPrompt } from '/src/core/modals.js';
@@ -565,7 +565,9 @@ export const createOptionsMenu = (item, colors, onDelete, deleteMessage, onColor
         const urlOption = el('button', 'options-item', { text: item.url ? 'Edit URL...' : 'Add URL...' });
         urlOption.addEventListener('click', async (e) => {
             e.stopPropagation();
-            const url = await showPrompt('Enter URL (https:// or http://):', item.url || '');
+            const typed = await showPrompt('Enter URL (https:// or http://):', item.url || '');
+            // An address typed without https:// gets it
+            const url = typed === null ? null : withScheme(typed);
             if (url !== null) {
                 if (url === '' || isValidUrl(url)) {
                     _logEvent?.(`${url ? 'Added card URL' : 'Removed card URL'}${quoted(item.name)}`, [item.id]);

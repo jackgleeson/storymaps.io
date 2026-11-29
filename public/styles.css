@@ -7527,6 +7527,73 @@ html.dark-mode .connection-notice.is-online::before {
     text-indent: 0;
 }
 
+/* The formatting bar above selected text in the notepad and in card details. Dark in both
+   themes, so it stands apart from the card or the note under it. */
+.md-bar {
+    position: fixed;
+    z-index: 2050;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #1e293b;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3);
+}
+
+.md-bar[hidden] {
+    display: none;
+}
+
+html.dark-mode .md-bar {
+    border: 1px solid #475569;
+}
+
+.md-bar-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.md-bar-button:hover {
+    background: #334155;
+}
+
+.md-bar-button[aria-pressed="true"] {
+    background: #0d9488;
+}
+
+.md-bar-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+    background: none;
+}
+
+.md-bar-bold { font-weight: 800; }
+.md-bar-italic { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 16px; }
+.md-bar-strike { text-decoration: line-through; }
+.md-bar-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.md-bar-quote { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; padding-top: 8px; }
+
+.md-bar-divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: #475569;
+}
+
 /* The name beside the cursor of someone else, which would take the indent of a list item and
    slide out of its own label */
 .md-editor .cm-ySelectionInfo {

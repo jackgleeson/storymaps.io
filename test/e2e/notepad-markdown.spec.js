@@ -8,7 +8,7 @@ const openNotes = async (page) => {
 };
 const shown = (page) => notes(page).evaluate(el => el.innerText);
 
-test('the notepad shows Markdown formatted, and the symbols of the piece the cursor is on', async ({ page, createMap, pullMap }) => {
+test('the notepad shows Markdown formatted, and a click leaves it formatted', async ({ page, createMap, pullMap }) => {
   const id = await createMap();
   await openMap(page, id);
   await openNotes(page);
@@ -34,8 +34,10 @@ test('the notepad shows Markdown formatted, and the symbols of the piece the cur
   await notes(page).locator('.cm-md-task').click();
   await expect.poll(async () => (await pullMap(id)).notes).toBe('## Plan\nShip the **MVP** first, see https://example.com/plan\n- [x] Book the retro');
 
+  // A click on bold text leaves it bold, with the formatting bar saying so
   await notes(page).locator('.cm-md-bold').click();
-  expect(await shown(page)).toContain('**MVP**');
+  expect(await shown(page)).not.toContain('**');
+  await expect(page.locator('.md-bar [aria-pressed="true"]')).toHaveAttribute('data-format', 'bold');
 });
 
 test('two people type in the notepad at once, each seeing it formatted', async ({ page, createMap, openSecondTab, pullMap }) => {
@@ -201,4 +203,78 @@ test('a link ending in #notes opens the story map with the notepad showing', asy
   await page.goto(`/${id}`);
   await expect(page.locator('.step')).toHaveCount(3);
   await expect(notes(page)).toBeHidden();
+});
+
+test('selected text keeps its formatting, and the formatting bar shows and changes it', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  await notes(page).click();
+  await page.keyboard.type('Ship the **card payment** flow first\nAsk the baristas');
+  const bar = page.locator('.md-bar');
+  const pressed = () => bar.locator('[aria-pressed="true"]').evaluateAll(buttons => buttons.map(button => button.dataset.format));
+  await expect(bar).toBeHidden();
+
+  // A selected bold word stays bold, with no symbols showing, and the bar says it is bold
+  await notes(page).locator('.cm-md-bold').dblclick();
+  await expect(bar).toBeVisible();
+  await expect(notes(page).locator('.cm-md-symbol')).toHaveCount(0);
+  expect((await shown(page)).split('\n')[0]).toBe('Ship the card payment flow first');
+  expect(await pressed()).toEqual(['bold']);
+  // Hovering a button names it and gives its shortcut
+  await expect(bar.locator('[data-format="bold"]')).toHaveAttribute('title', 'Bold (Ctrl+B)');
+  await expect(bar.locator('[data-format="link"]')).toHaveAttribute('title', 'Link (Ctrl+K)');
+  await expect(bar.locator('[data-format="quote"]')).toHaveAttribute('title', 'Quote');
+
+  // Bold comes off, symbols and all, and the words stay selected
+  await bar.locator('[data-format="bold"]').click();
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('Ship the card payment flow first\nAsk the baristas');
+  expect(await pressed()).toEqual([]);
+  await bar.locator('[data-format="italic"]').click();
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('Ship the *card payment* flow first\nAsk the baristas');
+  expect(await pressed()).toEqual(['italic']);
+
+  // A line style for the line the selection is on, and a link with the cursor where its address goes
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Shift+Home');
+  await bar.locator('[data-format="task"]').click();
+  await expect(notes(page).locator('.cm-md-task')).toHaveCount(1);
+  expect(await pressed()).toEqual(['task']);
+  // The Link button asks for the address in the window a card uses for its link
+  await bar.locator('[data-format="link"]').click();
+  await expect(page.locator('.dialog-message')).toHaveText('Enter URL (https:// or http://):');
+  // An address typed without https:// gets it
+  await page.locator('.dialog-input').fill('example.com/baristas');
+  await page.locator('.dialog-btn-ok').click();
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('Ship the *card payment* flow first\n- [ ] [Ask the baristas](https://example.com/baristas)');
+
+  // Nothing selected, no bar
+  await page.keyboard.press('Control+Home');
+  await expect(bar).toBeHidden();
+});
+
+test('with hidden symbols, the arrow keys and Backspace act on the letters, and typing beside bold text is plain', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  await notes(page).click();
+  await page.keyboard.type('the **plan** works');
+  // Back to before "works": one press for the space, then one for each side of the hidden symbols
+  for (let i = 0; i < ' works'.length; i++) await page.keyboard.press('ArrowLeft');
+  await expect(notes(page).locator('.cm-md-symbol')).toHaveCount(0);
+  // Typing at the end of the bold word is plain
+  await page.keyboard.type('!');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('the **plan**! works');
+  await page.keyboard.press('Backspace');
+  // Backspace now takes the last bold letter, never a symbol
+  await page.keyboard.press('Backspace');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('the **pla** works');
+  // One press of the arrow moves one letter, into the bold word
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('i');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('the **plia** works');
+  await expect(notes(page).locator('.cm-md-bold')).toHaveText('plia');
+  // Ctrl+B with the cursor in the bold word takes the bold off
+  await page.keyboard.press('Control+b');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('the plia works');
 });

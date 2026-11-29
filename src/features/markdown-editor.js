@@ -4,14 +4,26 @@
 // (body-editor.js) and the notepad (notepad.js) both use this. Only what is drawn changes: the
 // text stays the plain Markdown that was typed, so saving and syncing carry on as before.
 
-import { isValidUrl } from '/src/core/constants.js';
-import { lineBlock, isFence, inlineMarks, markdownToHtml } from '/src/core/markdown-marks.js';
+import { isValidUrl, withScheme } from '/src/core/constants.js';
+import { showPrompt, showAlert } from '/src/core/modals.js';
+import { lineBlock, isFence, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
 
 const MAX_FORMATTED_DOC = 200_000;
 
 const EDIT_ICON = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
 // Everything CodeMirror needs to show Markdown formatted
+// A mouse, where text is selected by dragging and a small bar can sit above it. Not a touch screen.
+const FINE_POINTER = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+// The editors with the mouse button held down in them
+const pointerDown = new WeakSet();
+// With a mouse, formatted text shows its symbols only while they are being typed by hand: from a
+// symbol being typed until the cursor leaves the piece. These are the editors where that is so
+// now, and the states of the text they were last drawn from, for the code that only has a state.
+const typingSymbols = new WeakSet();
+const typingSymbolStates = new WeakSet();
+const SYMBOL_TYPED = /[*_~`#>\-\[\]]/;
+
 const buildPreview = (cm) => {
     const { Decoration, ViewPlugin, WidgetType } = cm;
 
@@ -90,18 +102,28 @@ const buildPreview = (cm) => {
     const symbol = Decoration.mark({ class: 'cm-md-symbol' });
     const STYLE = { bold: 'cm-md-bold', italic: 'cm-md-italic', strike: 'cm-md-strike', code: 'cm-md-code', link: 'cm-md-link', url: 'cm-md-link' };
 
-    const decorate = (view) => {
+    // Gives the decorations, and "touched": whether any piece is showing its symbols
+    const decorate = (view, pointerDown = false, typingSymbols = false) => {
         const { state } = view;
         const typing = view.hasFocus && !state.readOnly;
+        // With a mouse, clicked or selected text keeps its formatting and hides its symbols: the
+        // formatting bar shows what is on and changes it. Symbols show only while they are being
+        // typed by hand. A link still shows its Markdown with the cursor inside it, which is
+        // where its pencil puts it. On a touch screen there is no bar, and the cursor or a
+        // selection shows the symbols of the piece it is on.
+        const cursors = !typing || (FINE_POINTER && pointerDown) ? [] : state.selection.ranges.filter(r => r.empty || !FINE_POINTER);
+        const ranges = FINE_POINTER && !typingSymbols ? [] : cursors;
+        let touched = false;
+        const touch = (yes) => { touched ||= yes; return yes; };
         // Is the cursor, or any part of the selection, on this range?
-        const on = (from, to) => typing && state.selection.ranges.some(r => r.from <= to && r.to >= from);
+        const on = (from, to) => touch(ranges.some(r => r.from <= to && r.to >= from));
         // The same, but a cursor resting just after the range doesn't count
-        const inside = (from, to) => typing && state.selection.ranges.some(r => (r.empty ? r.from >= from && r.from < to : r.from < to && r.to > from));
-        // The same, but a cursor resting just before or just after the range doesn't count
-        const within = (from, to) => typing && state.selection.ranges.some(r => (r.empty ? r.from > from && r.from < to : r.from < to && r.to > from));
+        const inside = (from, to) => touch(ranges.some(r => (r.empty ? r.from >= from && r.from < to : r.from < to && r.to > from)));
+        // The same, but a cursor resting just before or just after the range doesn't count. For links.
+        const within = (from, to) => cursors.some(r => (r.empty ? r.from > from && r.from < to : r.from < to && r.to > from));
         const out = [];
         // Details far longer than anyone writes show as plain text, so every keystroke in it stays quick
-        if (state.doc.length > MAX_FORMATTED_DOC) return Decoration.none;
+        if (state.doc.length > MAX_FORMATTED_DOC) return { set: Decoration.none, touched: false };
         const add = (from, to, deco) => { if (to > from) out.push(deco.range(from, to)); };
         // Blocks of code, each from its opening ``` line to its closing one, or to the end. Every
         // line is checked for this, which is quick. Formatting, which is not, is only worked out for
@@ -143,7 +165,7 @@ const buildPreview = (cm) => {
                 const lastCode = code.closed ? code.last - 1 : code.last;
                 // The ``` lines show while the cursor is anywhere in the block, and are a thin edge
                 // otherwise. A block with nothing in it keeps them, or there would be nothing to see.
-                if (code.shown === undefined) code.shown = lastCode <= code.first || on(state.doc.line(code.first).from, state.doc.line(code.last).to);
+                if (code.shown === undefined) code.shown = lastCode <= code.first || cursors.some(r => r.from <= state.doc.line(code.last).to && r.to >= state.doc.line(code.first).from);
                 if (!opens && !closes) {
                     lineClass(`cm-md-codeblock${n === code.first + 1 ? ' cm-md-code-first' : ''}${n === lastCode ? ' cm-md-code-last' : ''}${!code.closed && n === code.last ? ' cm-md-code-end' : ''}${code.shown ? '' : ' cm-md-code-closed'}`);
                     continue;
@@ -171,9 +193,10 @@ const buildPreview = (cm) => {
                     const from = at + block.markerFrom;
                     // The "- " itself, up to the space after it
                     const to = at + block.marker;
-                    // An item being started, such as "- " or "- [ ", keeps its dash while the cursor
-                    // is on the line, so a tick box can be typed without the dash turning into a bullet
-                    const starting = !block.box && on(at, line.to) && /^(\[([ xX]\]?)?)?$/.test(line.text.slice(block.marker));
+                    // A tick box being typed, "- [" or "- [ ", keeps its dash while the cursor is on the
+                    // line, so the dash doesn't turn into a bullet part way. A new item with nothing
+                    // in it yet shows its bullet, as a new tick box item shows its box.
+                    const starting = !block.box && /^\[([ xX]\]?)?$/.test(line.text.slice(block.marker)) && on(at, line.to);
                     // A task item shows its tick box and no bullet
                     if (inside(from, to) || starting) add(from, to, symbol);
                     else if (block.box) add(from, to, hide);
@@ -215,18 +238,46 @@ const buildPreview = (cm) => {
             }
         }
         }
-        return Decoration.set(out, true);
+        return { set: Decoration.set(out, true), touched };
     };
 
     return ViewPlugin.fromClass(class {
-        constructor(view) { this.decorations = decorate(view); }
+        constructor(view) { this.down = false; this.decorations = decorate(view).set; }
         update(update) {
-            if (update.docChanged || update.selectionSet || update.focusChanged || update.viewportChanged || update.startState.readOnly !== update.state.readOnly) {
-                this.decorations = decorate(update.view);
+            const view = update.view;
+            const down = pointerDown.has(view);
+            // A symbol typed by hand shows the symbols of its piece until the cursor leaves it.
+            // A click ends that, as does leaving the editor.
+            let typed = false;
+            for (const tr of update.transactions) {
+                if (!tr.docChanged || !tr.isUserEvent('input.type')) continue;
+                tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => { if (SYMBOL_TYPED.test(inserted.toString())) typed = true; });
             }
+            const was = typingSymbols.has(view);
+            if (typed) typingSymbols.add(view);
+            else if (down || !view.hasFocus) typingSymbols.delete(view);
+            if (update.docChanged || update.selectionSet || update.focusChanged || update.viewportChanged || update.startState.readOnly !== update.state.readOnly || down !== this.down || was !== typingSymbols.has(view)) {
+                this.down = down;
+                let drawn = decorate(view, down, typingSymbols.has(view));
+                if (!typed && typingSymbols.has(view) && !drawn.touched) {
+                    typingSymbols.delete(view);
+                    drawn = decorate(view, down, false);
+                }
+                this.decorations = drawn.set;
+            }
+            if (typingSymbols.has(view)) typingSymbolStates.add(update.state);
         }
     }, { decorations: plugin => plugin.decorations });
 };
+
+// Where the words of a line start, after the symbols that make it a heading, a list item or a
+// quote. A style for words goes round the words, never round those symbols.
+const wordsStart = (line) => {
+    const block = lineBlock(line.text);
+    return line.from + (block ? (block.box ? block.box.end : block.marker) : 0);
+};
+
+const STYLE_OF = { '**': 'bold', '*': 'italic', '~~': 'strike', '`': 'code' };
 
 // Ctrl+B and friends: wrap the selection in a Markdown symbol, or take the symbol off again.
 // A selection that ends part way through a link or another formatted piece grows to take in
@@ -237,9 +288,16 @@ const wrapSelection = (v, sym) => {
     const line = v.state.doc.lineAt(from);
     if (to > line.to) return false;
     if (from === to) {
-        v.dispatch({ changes: { from, insert: sym + sym }, selection: { anchor: from + sym.length }, userEvent: 'input' });
-        return true;
+        // A cursor inside a piece that has this style takes the style off the piece
+        const piece = FINE_POINTER && styledPieceAt(line.text, from - line.from, STYLE_OF[sym]);
+        if (!piece) {
+            v.dispatch({ changes: { from, insert: sym + sym }, selection: { anchor: from + sym.length }, userEvent: 'input' });
+            return true;
+        }
+        from = line.from + piece.open[1];
+        to = line.from + piece.close[0];
     }
+    if (to > wordsStart(line)) from = Math.max(from, wordsStart(line));
     for (const mark of inlineMarks(line.text)) {
         const a = line.from + mark.from, b = line.from + mark.to;
         if (a < to && b > from) { from = Math.min(from, a); to = Math.max(to, b); }
@@ -252,6 +310,172 @@ const wrapSelection = (v, sym) => {
     v.dispatch({ changes: { from, to, insert }, selection: { anchor: from, head: from + insert.length }, userEvent: 'input' });
     return true;
 };
+
+// The Link button and Ctrl+K: ask for the address, in the same window a card uses for its link.
+// Selected words become a link to it. With nothing selected, the link arrives with no words yet
+// and the cursor where they go. On a link, the window holds its address to change, and an empty
+// address takes the link off and keeps the words.
+const URL_PROMPT = 'Enter URL (https:// or http://):';
+const toggleLink = (v) => {
+    if (v.state.readOnly) return false;
+    const { from, to } = v.state.selection.main;
+    const line = v.state.doc.lineAt(from);
+    if (to > line.to) return false;
+    const link = linkAround(line.text, from - line.from, to - line.from);
+    const start = link ? line.from + link.from : (to > wordsStart(line) ? Math.max(from, wordsStart(line)) : from);
+    const end = link ? line.from + link.to : to;
+    const before = v.state.sliceDoc(start, end);
+    const words = link ? line.text.slice(link.open[1], link.close[0]) : before;
+    (async () => {
+        const url = await showPrompt(URL_PROMPT, link ? link.url : '');
+        v.focus();
+        // Cancelled, or someone else changed these words while the window was open
+        if (url === null || v.state.readOnly || v.state.sliceDoc(start, end) !== before) return;
+        const address = withScheme(url);
+        if (address && (!isValidUrl(address) || /[\s()]/.test(address))) {
+            await showAlert('Invalid URL. Please enter a valid http:// or https:// URL.');
+            v.focus();
+            return;
+        }
+        if (!address) {
+            if (link) v.dispatch({ changes: { from: start, to: end, insert: words }, selection: { anchor: start, head: start + words.length }, userEvent: 'input' });
+            return;
+        }
+        const insert = `[${words}](${address})`;
+        if (words) {
+            v.dispatch({ changes: { from: start, to: end, insert }, selection: { anchor: start + insert.length }, userEvent: 'input' });
+        } else {
+            v.dispatch({ changes: { from: start, to: end, insert }, selection: { anchor: start + 1 }, userEvent: 'input' });
+            unnamed.set(v, { at: start, url: address });
+        }
+    })();
+    return true;
+};
+
+// Make the lines of the selection a heading, a list, tick boxes or a quote, or plain lines again
+const setLineStyle = (v, kind) => {
+    if (v.state.readOnly) return false;
+    const { from, to } = v.state.selection.main;
+    const first = v.state.doc.lineAt(from).number, last = v.state.doc.lineAt(to).number;
+    const lines = [];
+    for (let n = first; n <= last; n++) lines.push(v.state.doc.line(n));
+    const styled = withLineStyle(lines.map(line => line.text), kind);
+    const changes = lines.map((line, i) => ({ from: line.from, to: line.to, insert: styled[i] })).filter((change, i) => change.insert !== lines[i].text);
+    if (changes.length) v.dispatch({ changes, userEvent: 'input' });
+    return true;
+};
+
+const INLINE_SYMBOLS = { bold: '**', italic: '*', strike: '~~', code: '`' };
+const LINK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+const LIST_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>';
+const TICK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+// Cmd on a Mac, Ctrl elsewhere: the key the shortcuts use, for the hint on each button
+const MOD_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Cmd' : 'Ctrl';
+// The buttons of the formatting bar: what each does, its name, what it shows, and the key of its
+// shortcut where it has one. null is a divider.
+const BAR_BUTTONS = [
+    ['bold', 'Bold', 'B', 'B'], ['italic', 'Italic', 'I', 'I'], ['strike', 'Struck out', 'S', 'Shift+X'], ['code', 'Code', '&lt;/&gt;', 'E'], ['link', 'Link', LINK_ICON, 'K'],
+    null,
+    ['heading', 'Heading', 'H'], ['bullet', 'Bullet list', LIST_ICON], ['number', 'Numbered list', '1.'], ['task', 'Tick box', TICK_ICON], ['quote', 'Quote', '&rdquo;'],
+];
+
+export const applyFormat = (v, kind) => {
+    if (INLINE_SYMBOLS[kind]) return wrapSelection(v, INLINE_SYMBOLS[kind]);
+    return kind === 'link' ? toggleLink(v) : setLineStyle(v, kind);
+};
+
+// The formatting bar: a small bar above selected text, with a mouse. Each button turns a style on
+// or off for the selection and shows as pressed while it is on, so the symbols never need to
+// show. It is not there on a touch screen, in a story map that is locked, or with nothing selected.
+const formatBar = (cm) => cm.ViewPlugin.fromClass(class {
+    constructor(view) {
+        this.view = view;
+        this.bar = document.createElement('div');
+        this.bar.className = 'md-bar';
+        this.bar.setAttribute('role', 'toolbar');
+        this.bar.setAttribute('aria-label', 'Formatting');
+        this.bar.hidden = true;
+        this.bar.innerHTML = BAR_BUTTONS.map(button => (button
+            ? `<button type="button" class="md-bar-button md-bar-${button[0]}" data-format="${button[0]}" title="${button[1]}${button[3] ? ` (${MOD_KEY}+${button[3]})` : ''}" aria-label="${button[1]}" aria-pressed="false" tabindex="-1">${button[2]}</button>`
+            : '<span class="md-bar-divider" aria-hidden="true"></span>')).join('');
+        // A press on the bar must not take the cursor out of the text
+        this.bar.addEventListener('mousedown', (e) => e.preventDefault());
+        this.bar.addEventListener('click', (e) => {
+            const kind = e.target.closest('[data-format]')?.dataset.format;
+            if (!kind || e.target.closest('[disabled]')) return;
+            // With a cursor and nothing selected, a style for words is for the piece the cursor is in
+            const { main } = this.view.state.selection;
+            if (main.empty && (kind in INLINE_SYMBOLS || kind === 'link')) {
+                const line = this.view.state.doc.lineAt(main.head);
+                const piece = styledPieceAt(line.text, main.head - line.from);
+                if (piece) this.view.dispatch({ selection: { anchor: line.from + piece.open[1], head: line.from + piece.close[0] } });
+            }
+            applyFormat(this.view, kind);
+            this.view.focus();
+        });
+        document.body.appendChild(this.bar);
+        this.onUp = () => {
+            if (!pointerDown.delete(this.view)) return;
+            // Nothing changes in the text, but the formatting and the bar are drawn again
+            this.view.dispatch({});
+        };
+        this.onMove = () => this.place();
+        window.addEventListener('mouseup', this.onUp);
+        window.addEventListener('scroll', this.onMove, true);
+        window.addEventListener('resize', this.onMove);
+    }
+
+    update() { this.place(); }
+
+    place() {
+        const view = this.view;
+        const { state } = view;
+        const { from, to, empty } = state.selection.main;
+        const first = state.doc.lineAt(from);
+        // The bar is there for selected text, and for a cursor resting in bold, italic, struck out
+        // text or code, where it says which and takes it off. Not while symbols are typed by hand.
+        const resting = empty && !typingSymbols.has(view) && styledPieceAt(first.text, from - first.from);
+        if ((empty && !resting) || !view.hasFocus || state.readOnly || pointerDown.has(view)) { this.bar.hidden = true; return; }
+        const oneLine = to <= first.to;
+        const on = oneLine ? formatState(first.text, from - first.from, to - first.from) : formatState(first.text, 0, 0);
+        this.bar.querySelectorAll('[data-format]').forEach(button => {
+            const kind = button.dataset.format;
+            const inline = kind in INLINE_SYMBOLS || kind === 'link';
+            // The styles for words work within one line
+            button.disabled = inline && !oneLine;
+            button.setAttribute('aria-pressed', String(!!on[kind] && !button.disabled));
+        });
+        view.requestMeasure({
+            key: this,
+            read: () => ({ start: view.coordsAtPos(from, 1), end: view.coordsAtPos(to, -1), editor: view.scrollDOM.getBoundingClientRect() }),
+            write: ({ start, end, editor }) => {
+                // Selected text that has scrolled out of the editor takes the bar with it
+                if (!start || !end || end.bottom < editor.top || start.top > editor.bottom) { this.bar.hidden = true; return; }
+                this.bar.hidden = false;
+                const { width, height } = this.bar.getBoundingClientRect();
+                const above = start.top - height - 8;
+                this.bar.style.top = `${above >= 8 ? above : end.bottom + 8}px`;
+                // Starts at the selection, and stays within the editor and the window
+                this.bar.style.left = `${Math.max(8, Math.min(start.left, editor.right - width, window.innerWidth - width - 8))}px`;
+            },
+        });
+    }
+
+    destroy() {
+        this.bar.remove();
+        window.removeEventListener('mouseup', this.onUp);
+        window.removeEventListener('scroll', this.onMove, true);
+        window.removeEventListener('resize', this.onMove);
+    }
+}, {
+    eventHandlers: {
+        mousedown(e, view) {
+            if (e.button !== 0) return;
+            pointerDown.add(view);
+            this.bar.hidden = true;
+        },
+    },
+});
 
 // Copy puts the text on the clipboard twice: as Markdown, for a plain text box or another card,
 // and formatted, for an email, a chat or a document
@@ -335,6 +559,31 @@ const keepOutOfLinks = (cm) => cm.EditorState.transactionFilter.of((tr) => {
     return tr;
 });
 
+// With a mouse the symbols of bold, italic, struck out text and code stay hidden, so the cursor
+// never rests among them: it steps over them with the letter beside them, and a click lands just
+// outside the piece. Text typed at either edge of a piece is plain.
+const keepOutOfSymbols = (cm) => cm.EditorState.transactionFilter.of((tr) => {
+    if (!FINE_POINTER || tr.docChanged || !tr.selection || !tr.isUserEvent('select') || typingSymbolStates.has(tr.startState)) return tr;
+    const { main } = tr.newSelection;
+    if (!main.empty || tr.newSelection.ranges.length > 1) return tr;
+    const line = tr.newDoc.lineAt(main.head);
+    const step = main.head - tr.startState.selection.main.head;
+    const at = stepPastSymbols(line.text, main.head - line.from, Math.abs(step) === 1 ? step : 0);
+    return at === main.head - line.from ? tr : [tr, { selection: { anchor: line.from + at }, sequential: true }];
+});
+
+// Backspace and Delete beside hidden symbols take the letter on the far side of them, never a
+// symbol. The last letter of a piece takes its symbols with it.
+const deleteBesideSymbols = (view, direction) => {
+    const { main } = view.state.selection;
+    if (!FINE_POINTER || view.state.readOnly || !main.empty || view.state.selection.ranges.length > 1 || typingSymbols.has(view)) return false;
+    const line = view.state.doc.lineAt(main.head);
+    const target = deleteTarget(line.text, main.head - line.from, direction);
+    if (!target) return false;
+    view.dispatch({ changes: { from: line.from + target.from, to: line.from + target.to }, userEvent: direction < 0 ? 'delete.backward' : 'delete.forward', scrollIntoView: true });
+    return true;
+};
+
 // cm: the CodeMirror bundle. enterAction(text, from, to): what Enter does at the cursor, such as
 // starting the next item of a list, or null for a plain new line.
 export const markdownExtensions = (cm, { enterAction } = {}) => [
@@ -353,15 +602,18 @@ export const markdownExtensions = (cm, { enterAction } = {}) => [
     cm.keymap.of([
         // Backspace just after a link, or Delete just before it, would take a symbol that isn't
         // showing and break the link. The first press shows its Markdown, with the cursor inside.
-        { key: 'Backspace', run: (v) => stepIntoLink(v, -1) },
-        { key: 'Delete', run: (v) => stepIntoLink(v, 1) },
+        { key: 'Backspace', run: (v) => deleteBesideSymbols(v, -1) || stepIntoLink(v, -1) },
+        { key: 'Delete', run: (v) => deleteBesideSymbols(v, 1) || stepIntoLink(v, 1) },
         { key: 'Mod-b', run: (v) => wrapSelection(v, '**') },
         { key: 'Mod-i', run: (v) => wrapSelection(v, '*') },
         { key: 'Mod-Shift-x', run: (v) => wrapSelection(v, '~~') },
         { key: 'Mod-e', run: (v) => wrapSelection(v, '`') },
+        { key: 'Mod-k', run: (v) => toggleLink(v) },
     ]),
     buildPreview(cm),
+    ...(FINE_POINTER ? [formatBar(cm)] : []),
     keepOutOfLinks(cm),
+    keepOutOfSymbols(cm),
     tidyUnnamedLink(cm),
     // A symbol typed between a link's text and its address, as in [text]~~(address), would
     // break the link in two. Someone putting ~~ or ** round the words means the whole link,
