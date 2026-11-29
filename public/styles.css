@@ -5590,6 +5590,32 @@ html.dark-mode .welcome-about-dark {
     margin: 0;
 }
 
+/* The link to the guide in an import or export window, beside the close button */
+.modal-guide {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-left: auto;
+    margin-right: 14px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.modal-guide svg {
+    flex-shrink: 0;
+    color: #0d9488;
+}
+
+.modal-guide:hover {
+    background: var(--color-hover-bg);
+    color: #0f766e;
+}
+
 .modal-close {
     background: none;
     border: none;

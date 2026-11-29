@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { DETAILS, loadDetails, saveDetail } from '/src/transfer/tracker-details.js';
+import { DETAILS, loadDetails, saveDetail, importGuideAnchor } from '/src/transfer/tracker-details.js';
 
 // A stand-in for the browser's local storage
 const fakeStorage = (initial = {}) => {
@@ -76,4 +76,40 @@ test('a Phabricator project link is split into the site and its tag', async () =
   assert.equal(splitPhabLink('https://phabricator.example.org'), null);
   assert.equal(splitPhabLink('https://phabricator.example.org/T123'), null);
   assert.equal(splitPhabLink(''), null);
+});
+
+describe('the guide link in import and export windows', () => {
+  const page = readFileSync('public/index.html', 'utf8');
+  const windows = [...page.matchAll(/<div class="modal-overlay" id="([A-Za-z]+(?:Export|Import)Modal)">([\s\S]*?)<\/h2>([\s\S]*?)<button class="modal-close"/g)];
+
+  test('every tracker import and export window has one, opening in a new tab', () => {
+    assert.equal(windows.length, 13);
+    for (const [, id, , header] of windows) {
+      const link = header.match(/<a class="modal-guide" href="[^"]+"[^>]* target="_blank" rel="noopener"/);
+      assert.ok(link, id);
+    }
+  });
+
+  test('each one starts at a section that is on the guide, with everything for that screen below it', () => {
+    const connect = { jiraProxyExportModal: 'jira-api', asanaProxyExportModal: 'asana-api', azureProxyExportModal: 'azure-devops-api' };
+    for (const [, id, , header] of windows) {
+      const [path, anchor] = header.match(/class="modal-guide" href="([^"]+)"/)[1].split('#');
+      const guide = readFileSync(`public${path}.html`, 'utf8');
+      const tracker = path.replace('/docs/user-story-mapping-for-', '');
+      assert.equal(anchor, id.includes('Export') ? `export-to-${tracker}` : 'import-through-the-api', id);
+      assert.ok(guide.includes(`id="${anchor}"`), id);
+      // An API export moves to its own section once it asks for the connection
+      const later = header.match(/data-connect-section="([^"]+)"/)?.[1];
+      assert.equal(later, connect[id], id);
+      if (later) assert.ok(guide.includes(`id="${later}"`), id);
+      // The sections an import window moves between as its title changes
+      if (id.includes('Import')) for (const section of ['import-a-csv-file', 'review-the-import']) assert.ok(guide.includes(`id="${section}"`), `${id} ${section}`);
+    }
+  });
+
+  test('an import window follows its title to the API, CSV or review section', () => {
+    assert.equal(importGuideAnchor('Import from Jira'), 'import-through-the-api');
+    assert.equal(importGuideAnchor('Import from Azure DevOps CSV'), 'import-a-csv-file');
+    assert.equal(importGuideAnchor('Review Import'), 'review-the-import');
+  });
 });

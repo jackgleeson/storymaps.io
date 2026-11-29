@@ -392,6 +392,14 @@ const showStage = (kind, stage) => {
     modalOf(kind).querySelectorAll('[data-export-stage]').forEach(node => {
         node.classList.toggle('hidden', node.dataset.exportStage !== String(stage));
     });
+    // The Guide link opens the part of the guide for the screen showing: the export section, which
+    // starts with choosing the cards, or the API section once the window asks for the connection
+    const guide = modalOf(kind).querySelector('.modal-guide');
+    if (guide) {
+        const [page, section] = guide.getAttribute('href').split('#');
+        if (!guide.dataset.section) guide.dataset.section = section;
+        guide.href = `${page}#${(stage === 2 && guide.dataset.connectSection) || guide.dataset.section}`;
+    }
 };
 
 export const openExport = (kind) => {

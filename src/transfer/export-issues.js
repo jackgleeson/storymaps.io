@@ -63,7 +63,7 @@ export const descriptionLines = (card, { link = '', tagsLine = false } = {}) => 
     const lines = [];
     if (card.sliceName) lines.push(`Slice: ${card.sliceName}`);
     if (card.stepName) lines.push(`Step: ${card.stepName}`);
-    if (tagsLine && card.tags.length) lines.push(`Tags: ${card.tags.join(', ')}`);
+    if (tagsLine && card.tags.length) lines.push(`Card tags: ${card.tags.join(', ')}`);
     if (link) lines.push(`Story map: ${link}`);
     return lines;
 };

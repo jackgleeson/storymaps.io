@@ -503,7 +503,7 @@
   },
   "user-story-mapping-for-jira/review": {
     "width": 916,
-    "height": 641,
+    "height": 736,
     "callouts": []
   },
   "user-story-mapping-for-jira/export": {
@@ -523,17 +523,17 @@
   },
   "user-story-mapping-for-linear/review": {
     "width": 916,
-    "height": 641,
+    "height": 736,
     "callouts": []
   },
   "user-story-mapping-for-linear/export": {
     "width": 916,
-    "height": 737,
+    "height": 742,
     "callouts": []
   },
   "user-story-mapping-for-asana/review": {
     "width": 916,
-    "height": 641,
+    "height": 736,
     "callouts": []
   },
   "user-story-mapping-for-asana/export": {
@@ -543,7 +543,7 @@
   },
   "user-story-mapping-for-phabricator/review": {
     "width": 916,
-    "height": 696,
+    "height": 701,
     "callouts": []
   },
   "user-story-mapping-for-phabricator/export": {
@@ -553,72 +553,72 @@
   },
   "user-story-mapping-for-jira/import-api": {
     "width": 916,
-    "height": 459,
+    "height": 464,
     "callouts": []
   },
   "user-story-mapping-for-jira/import-csv": {
     "width": 916,
-    "height": 529,
+    "height": 534,
     "callouts": []
   },
   "user-story-mapping-for-linear/import-api": {
     "width": 916,
-    "height": 459,
+    "height": 464,
     "callouts": []
   },
   "user-story-mapping-for-linear/import-csv": {
     "width": 916,
-    "height": 392,
+    "height": 397,
     "callouts": []
   },
   "user-story-mapping-for-asana/import-api": {
     "width": 916,
-    "height": 459,
+    "height": 464,
     "callouts": []
   },
   "user-story-mapping-for-asana/import-csv": {
     "width": 916,
-    "height": 392,
+    "height": 397,
     "callouts": []
   },
   "user-story-mapping-for-phabricator/import-api": {
     "width": 916,
-    "height": 495,
+    "height": 500,
     "callouts": []
   },
   "user-story-mapping-for-phabricator/import-csv": {
     "width": 916,
-    "height": 392,
+    "height": 397,
     "callouts": []
   },
   "user-story-mapping-for-jira/export-csv": {
     "width": 916,
-    "height": 781,
+    "height": 892,
     "callouts": []
   },
   "user-story-mapping-for-jira/export-api": {
     "width": 916,
-    "height": 558,
+    "height": 563,
     "callouts": []
   },
   "user-story-mapping-for-asana/export-csv": {
     "width": 916,
-    "height": 781,
+    "height": 814,
     "callouts": []
   },
   "user-story-mapping-for-asana/export-api": {
     "width": 916,
-    "height": 494,
+    "height": 499,
     "callouts": []
   },
   "user-story-mapping-for-phabricator/export-api": {
     "width": 916,
-    "height": 680,
+    "height": 685,
     "callouts": []
   },
   "user-story-mapping-for-linear/export-api": {
     "width": 916,
-    "height": 494,
+    "height": 499,
     "callouts": []
   },
   "user-story-mapping-for-jira/export-menu": {
@@ -736,17 +736,17 @@
   },
   "user-story-mapping-for-azure-devops/import-api": {
     "width": 916,
-    "height": 473,
+    "height": 478,
     "callouts": []
   },
   "user-story-mapping-for-azure-devops/import-csv": {
     "width": 916,
-    "height": 545,
+    "height": 550,
     "callouts": []
   },
   "user-story-mapping-for-azure-devops/review": {
     "width": 916,
-    "height": 641,
+    "height": 736,
     "callouts": []
   },
   "user-story-mapping-for-azure-devops/export-menu": {
@@ -770,12 +770,12 @@
   },
   "user-story-mapping-for-azure-devops/export-api": {
     "width": 916,
-    "height": 572,
+    "height": 577,
     "callouts": []
   },
   "user-story-mapping-for-azure-devops/export-csv": {
     "width": 916,
-    "height": 781,
+    "height": 842,
     "callouts": []
   },
   "define-the-story-map-backbone/add-activity": {

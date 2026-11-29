@@ -88,7 +88,7 @@ describe('issues', () => {
   });
 
   test('trackers without labels get the tags as a line too', () => {
-    assert.match(issueDescription(drinks, { tagsLine: true }), /\nTags: frontend, Back End$/);
+    assert.match(issueDescription(drinks, { tagsLine: true }), /\nCard tags: frontend, Back End$/);
   });
 
   test('one issue per card, with its labels, status and points', () => {

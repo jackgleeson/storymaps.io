@@ -297,7 +297,7 @@ test('a Phabricator export makes no labels, writes the slice, step and tags into
   await openExport(page, 'phabricator', 'exportPhabProxyBtn');
   const modal = page.locator('#phabProxyExportModal');
   await expect(modal.locator('input[data-label]')).toHaveCount(0);
-  await expect(modal.locator('.export-example-description')).toContainText('Tags: frontend');
+  await expect(modal.locator('.export-example-description')).toContainText('Card tags: frontend');
   await modal.locator('[data-export="next"]').click();
   await page.locator('#phabProxyInstanceUrl').fill('phabricator.example.org');
   await page.locator('#phabProxyApiToken').fill('api-secret');
@@ -317,7 +317,7 @@ test('a Phabricator export makes no labels, writes the slice, step and tags into
   expect(sent.parent).toBe('T123');
   expect(sent.tags).toEqual(['shop-team']);
   expect(sent.issues[0].title).toBe('Drink list');
-  expect(sent.issues[0].description).toContain('Slice: MVP\nStep: Browse Menu\nTags: frontend');
+  expect(sent.issues[0].description).toContain('Slice: MVP\nStep: Browse Menu\nCard tags: frontend');
 });
 
 test('an API export sends one issue per card and ticks each one off', async ({ page, createMap }) => {
@@ -402,4 +402,17 @@ test('a file of 1,000 cards is imported without the question', async ({ page, cr
   // Only the usual question about replacing the story map
   await acceptDialog(page);
   await expect(page.locator('#boardName')).toHaveValue('Big file');
+});
+
+test('the Guide link of an export window opens the export section, then the API section on the connect screen', async ({ page, createMap }) => {
+  await openMap(page, await createMap(trackerMap), 2);
+  await openExport(page, 'jira', 'exportJiraProxyBtn');
+  const modal = page.locator('#jiraProxyExportModal');
+  const guide = modal.locator('.modal-guide');
+  await expect(guide).toHaveAttribute('href', '/docs/user-story-mapping-for-jira#export-to-jira');
+  await expect(guide).toHaveAttribute('target', '_blank');
+  await modal.locator('[data-export="next"]').click();
+  await expect(guide).toHaveAttribute('href', '/docs/user-story-mapping-for-jira#jira-api');
+  await modal.locator('[data-export="back"]').click();
+  await expect(guide).toHaveAttribute('href', '/docs/user-story-mapping-for-jira#export-to-jira');
 });

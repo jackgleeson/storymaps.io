@@ -86,6 +86,21 @@ export const fillTrackerDetails = () => {
     Object.keys(DETAILS).forEach(key => fieldsFor(key).forEach(field => { field.value = details[key] || ''; }));
 };
 
+// The Guide link in an import window goes to the part of the guide for what the window is showing.
+// The title says which: the API form, the CSV form or the review of what was found.
+export const importGuideAnchor = (title) => (/review/i.test(title) ? 'review-the-import' : /csv\s*$/i.test(title) ? 'import-a-csv-file' : 'import-through-the-api');
+
+const initImportGuideLinks = () => {
+    document.querySelectorAll('.modal-overlay[id$="ImportModal"]').forEach(modal => {
+        const title = modal.querySelector('.modal-header h2');
+        const link = modal.querySelector('.modal-guide');
+        if (!title || !link) return;
+        const point = () => { link.href = `${link.getAttribute('href').split('#')[0]}#${importGuideAnchor(title.textContent)}`; };
+        point();
+        new MutationObserver(point).observe(title, { childList: true, characterData: true, subtree: true });
+    });
+};
+
 export const initTrackerDetails = () => {
     fillTrackerDetails();
     Object.keys(DETAILS).forEach(key => {
@@ -98,4 +113,5 @@ export const initTrackerDetails = () => {
         });
     });
     initPhabLinks();
+    initImportGuideLinks();
 };

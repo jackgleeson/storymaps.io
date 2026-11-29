@@ -107,6 +107,8 @@ test('Azure DevOps CSV import puts work items under their epic and links the car
   await page.locator('#importSubmenu [data-integration="azure-devops"]').click();
   await page.locator('#importAzureCsvBtn').click();
   await expect(page.locator('#azureImportTitle')).toHaveText('Import from Azure DevOps CSV');
+  // The Guide link follows the window to the CSV part of the guide
+  await expect(page.locator('#azureImportModal .modal-guide')).toHaveAttribute('href', '/docs/user-story-mapping-for-azure-devops#import-a-csv-file');
   await page.locator('#azureCsvFileInput').setInputFiles({ name: 'azure.csv', mimeType: 'text/csv', buffer: Buffer.from(azureCsv.join('\n')) });
   await page.locator('#azureCsvOrganization').fill('dev.azure.com/acme');
   await page.locator('#azureCsvProject').fill('Coffee');
