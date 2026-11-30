@@ -101,13 +101,22 @@ const inTurn = (key, fn) => {
 const bare = (version) => String(version || '').trim().replace(/^"|"$/g, '');
 const mapLink = (site, id) => `${site}/${id}`;
 
-const cardLine = (site, mapId, place) => {
+// The link to give back for a story map. One named by its project link, and in that project,
+// gets the project link back. Named any other way it gets the plain link, so a story map ID
+// alone never shows which project holds it
+const linkFor = (ctx, site, given) => {
+  const id = mapIdOf(given);
+  const named = /\/p\/([a-zA-Z0-9_-]+)\/[a-z0-9]{8}(?:[.?#/]|$)/.exec(String(given || '').trim());
+  return named && ctx.projects?.isMember(named[1], id) ? `${site}/p/${named[1]}/${id}` : mapLink(site, id);
+};
+
+const cardLine = (link, place) => {
   const { card } = place;
   const bits = [`id: ${place.id || '(none)'}`, `slice: ${place.slice}`, `step: ${place.step}`];
   if (card.status) bits.push(`status: ${card.status}`);
   if (card.points != null) bits.push(`points: ${card.points}`);
   if (card.tags?.length) bits.push(`tags: ${card.tags.join(', ')}`);
-  if (place.id) bits.push(`${mapLink(site, mapId)}#card-${place.id}`);
+  if (place.id) bits.push(`${link}#card-${place.id}`);
   return `- ${card.name || '(no name)'} | ${bits.join(' | ')}`;
 };
 
@@ -157,11 +166,11 @@ const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
     if (result.touched?.length) {
       const ids = await ctx.readIds(id);
       const places = placesOf(next, result.touched).map(place => ({ ...place, id: ids?.cards?.[place.si]?.[place.ci]?.[place.k] || null }));
-      lines.push(...places.map(place => cardLine(env.site, id, place)));
+      lines.push(...places.map(place => cardLine(linkFor(ctx, env.site, args.map), place)));
     }
     if (result.lines?.length) lines.push(...result.lines);
     if (written.logged && backup) lines.push(backup.fresh ? `A backup was taken first: ${backup.id}.` : `The backup from before these changes is ${backup.id}.`);
-    lines.push(`version: ${ctx.contentEtag(saved)}`, mapLink(env.site, id));
+    lines.push(`version: ${ctx.contentEtag(saved)}`, linkFor(ctx, env.site, args.map));
     return text(lines.join('\n'));
   });
 };
@@ -383,10 +392,11 @@ export const TOOLS = [
     run: (ctx, args, env) => withMap(ctx, args, env, (map, id, backups) => {
       const row = ctx.stmtMeta?.get(id);
       const cards = cardsOf(map);
+      const link = linkFor(ctx, env.site, args.map);
       const flat = (rows) => (rows || []).reduce((n, cell) => n + (Array.isArray(cell) ? cell.length : 0), 0);
       const lines = [
         `Name: ${map.name || 'Untitled story map'}`,
-        `Link: ${mapLink(env.site, id)}`,
+        `Link: ${link}`,
         `ID: ${id}`,
         `Locked: ${map.locked ? 'yes, so it can be read but not changed' : 'no'}`,
       ];
@@ -411,7 +421,7 @@ export const TOOLS = [
       lines.push(
         `Notes: ${map.notes ? `${map.notes.length} characters` : 'none'}`,
         `Backups: ${backups.length}`,
-        `Download: ${mapLink(env.site, id)}.yaml, ${mapLink(env.site, id)}.json, ${mapLink(env.site, id)}.csv`,
+        `Download: ${link}.yaml, ${link}.json, ${link}.csv`,
         `version: ${ctx.contentEtag(map)}`,
       );
       return text(lines.join('\n'));
@@ -469,7 +479,8 @@ export const TOOLS = [
       }
       if (!found.length) return text('No cards match.');
       const limit = Math.min(Math.max(Number(args?.limit) || 100, 1), 500);
-      const lines = found.slice(0, limit).map(place => cardLine(env.site, id, place));
+      const link = linkFor(ctx, env.site, args.map);
+      const lines = found.slice(0, limit).map(place => cardLine(link, place));
       const more = found.length > limit ? [`${found.length - limit} more cards match. Narrow the search or raise the limit.`] : [];
       return text([`${found.length} ${found.length === 1 ? 'card' : 'cards'}`, ...lines, ...more].join('\n'));
     }),
@@ -573,7 +584,7 @@ export const TOOLS = [
     annotations: WRITE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map) => {
       const next = setNotes(map, args);
-      return { said: args.mode === 'append' ? 'Added to the notes.' : (next ? 'Replaced the notes.' : 'Cleared the notes.'), lines: [`${mapLink(env.site, mapIdOf(args.map))}#notes`] };
+      return { said: args.mode === 'append' ? 'Added to the notes.' : (next ? 'Replaced the notes.' : 'Cleared the notes.'), lines: [`${linkFor(ctx, env.site, args.map)}#notes`] };
     }),
   },
   {
@@ -744,7 +755,7 @@ export const TOOLS = [
         const written = await ctx.writeMap(id, JSON.parse(backup.data), { src: 'ai', restored: true });
         if (!written) return problem(NO_STORE);
         const kept = before && (before.same || before.entry).id;
-        return text([`Restored the backup ${backup.id}, taken ${backup.timestamp}.`, ...(kept ? [`The story map as it was before the restore is the backup ${kept}.`] : []), mapLink(env.site, id)].join('\n'));
+        return text([`Restored the backup ${backup.id}, taken ${backup.timestamp}.`, ...(kept ? [`The story map as it was before the restore is the backup ${kept}.`] : []), linkFor(ctx, env.site, args.map)].join('\n'));
       });
     },
   },

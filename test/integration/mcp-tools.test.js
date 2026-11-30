@@ -330,6 +330,15 @@ test('projects are started, read, added to, put in order, renamed and deleted', 
   assert.match(made, /\/p\/[a-z0-9]{8}\/[a-z0-9]{8}\nIt is in the project City libraries\./);
   const copied = await ok('copy_map', { map: c, project: `${server.base}/p/${project}` });
   const copyId = idIn(copied.split('\n')[1]);
+  // A story map named by its project link gets project links back; named by its ID it gets the plain link
+  const viaProject = `${server.base}/p/${project}/${c}`;
+  const info = await ok('get_info', { map: viaProject });
+  assert.ok(info.includes(`Link: ${viaProject}\n`));
+  assert.ok(info.includes(`Download: ${viaProject}.yaml, ${viaProject}.json, ${viaProject}.csv`));
+  assert.ok((await ok('find_cards', { map: viaProject })).includes(`${viaProject}#card-`));
+  assert.ok((await ok('set_notes', { map: viaProject, notes: 'Through the project' })).includes(`${viaProject}#notes`));
+  assert.ok((await ok('get_info', { map: c })).includes(`Link: ${server.base}/${c}\n`));
+  assert.ok((await ok('get_info', { map: `${server.base}/p/notaproj/${c}` })).includes(`Link: ${server.base}/${c}\n`));
   const read = await ok('get_project', { project });
   assert.match(read, /^City libraries\n\S+\n5 of up to 20 story maps\n/);
   // The copy sits straight after the story map it was copied from
