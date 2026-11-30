@@ -220,7 +220,7 @@
           },
           {
             "name": "Handle payment failures?",
-            "body": "What does the customer see when a card is declined?\n\n- Keep the cart, so nothing is lost\n- Say *why* in plain words, not an error code\n- Offer another way to pay\n\nNeeds an answer before **Credit card** ships.",
+            "body": "What does the customer see when a card is declined?\n\n- Keep the cart, so nothing is lost\n- Say *why* in plain words, not an error code\n- Offer another way to pay\n\nAgreed before **Credit card** shipped.",
             "color": "#fecdd3"
           }
         ],

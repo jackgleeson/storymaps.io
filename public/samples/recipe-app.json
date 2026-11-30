@@ -266,6 +266,7 @@
           {
             "name": "Filter by dietary needs",
             "status": "in-progress",
+            "points": 3,
             "tags": [
               "frontend",
               "backend"
@@ -274,8 +275,8 @@
           {
             "name": "Sort by rating",
             "url": "https://asana.com/test-company/REC-31",
-            "status": "done",
-            "points": 3,
+            "status": "planned",
+            "points": 2,
             "tags": [
               "frontend"
             ]
@@ -289,6 +290,7 @@
           {
             "name": "Nutrition info",
             "status": "in-progress",
+            "points": 3,
             "tags": [
               "backend",
               "api"
@@ -297,7 +299,8 @@
           {
             "name": "User ratings & reviews",
             "url": "https://asana.com/test-company/REC-71",
-            "status": "planned",
+            "status": "done",
+            "points": 3,
             "tags": [
               "frontend",
               "backend"
@@ -316,6 +319,7 @@
           {
             "name": "Voice command: next step",
             "status": "planned",
+            "points": 5,
             "tags": [
               "mobile",
               "accessibility"
@@ -334,6 +338,7 @@
           {
             "name": "Organise into collections",
             "status": "in-progress",
+            "points": 3,
             "tags": [
               "frontend",
               "backend"
@@ -342,6 +347,7 @@
           {
             "name": "Meal planner calendar",
             "status": "planned",
+            "points": 5,
             "tags": [
               "frontend",
               "backend"
@@ -354,6 +360,7 @@
             "name": "Import from URL",
             "body": "Paste a link and we fill in the recipe.\n\n- [x] Reads [Recipe structured data](https://schema.org/Recipe) where the page has it\n- [ ] Falls back to reading the page text\n- [ ] Always shows the result for the cook to **check before saving**",
             "status": "in-progress",
+            "points": 5,
             "tags": [
               "backend",
               "api"
@@ -362,6 +369,7 @@
           {
             "name": "AI-generated description",
             "status": "planned",
+            "points": 5,
             "tags": [
               "ai",
               "backend"
@@ -372,6 +380,7 @@
           {
             "name": "Share to social media",
             "status": "planned",
+            "points": 1,
             "tags": [
               "frontend"
             ]
@@ -379,6 +388,7 @@
           {
             "name": "Generate share image",
             "status": "in-progress",
+            "points": 1,
             "tags": [
               "frontend",
               "design"
@@ -389,13 +399,14 @@
     },
     {
       "name": "V3",
-      "goal": "Plan meals, shop for them, and share your own recipes",
+      "goal": "Shop for a recipe, follow it on video, and create recipes together",
       "targetDate": "2027-04-13",
       "stories": [
         [
           {
             "name": "Personalised recommendations",
             "status": "planned",
+            "points": 5,
             "tags": [
               "ai",
               "backend"
@@ -405,6 +416,7 @@
             "name": "Seasonal recipe spotlight",
             "url": "https://asana.com/test-company/REC-62",
             "status": "planned",
+            "points": 2,
             "tags": [
               "backend"
             ]
@@ -414,6 +426,7 @@
           {
             "name": "Step-by-step video",
             "status": "planned",
+            "points": 5,
             "tags": [
               "frontend",
               "mobile"
@@ -422,6 +435,7 @@
           {
             "name": "Substitution suggestions",
             "status": "planned",
+            "points": 3,
             "tags": [
               "backend",
               "ai"
@@ -432,6 +446,7 @@
           {
             "name": "Shopping list from recipe",
             "status": "planned",
+            "points": 3,
             "tags": [
               "frontend",
               "backend"
@@ -441,6 +456,7 @@
             "name": "Nearby store availability",
             "body": "**Blocked:** no supermarket has agreed to share stock data yet.\n\nTalks so far:\n- ~~FreshMart~~ said no\n- GreenGrocer, waiting for a reply",
             "status": "blocked",
+            "points": 3,
             "tags": [
               "api",
               "backend"
@@ -452,6 +468,7 @@
             "name": "Sync across devices",
             "url": "https://asana.com/test-company/REC-4",
             "status": "planned",
+            "points": 5,
             "tags": [
               "backend"
             ]
@@ -463,6 +480,7 @@
             "name": "Video upload for steps",
             "url": "https://asana.com/test-company/REC-29",
             "status": "planned",
+            "points": 5,
             "tags": [
               "frontend",
               "backend"
@@ -471,6 +489,7 @@
           {
             "name": "Collaborative recipes",
             "status": "planned",
+            "points": 5,
             "tags": [
               "frontend",
               "backend"
@@ -482,6 +501,7 @@
             "name": "Embeddable recipe widget",
             "url": "https://asana.com/test-company/REC-70",
             "status": "planned",
+            "points": 5,
             "tags": [
               "frontend"
             ]
@@ -512,5 +532,5 @@
       "label": "Design"
     }
   ],
-  "notes": "## Notes\n**Maya:** dietary filters lead V2. They are the most voted for request.\n\n## Actions\n- [ ] Lock down the recipe data schema before API work starts (Tom)\n- [ ] Book the accessibility audit for after V2 (Alex)\n- [ ] Keep looking for a grocery API partner (Maya)\n\n## Blocked\nShopping lists in V3 wait on a signed grocery partner.\n\nRecipes follow the [schema.org Recipe](https://schema.org/Recipe) shape, so imports and search engines can read them."
+  "notes": "## Notes\n**Maya:** dietary filters lead V2. They are the most voted for request.\n\n## Actions\n- [x] Lock down the recipe data schema before API work starts (Tom)\n- [ ] Book the accessibility audit for after V2 (Alex)\n- [ ] Keep looking for a grocery API partner (Maya)\n\n## Blocked\nNearby store availability in V3 waits on a signed grocery partner.\n\nRecipes follow the [schema.org Recipe](https://schema.org/Recipe) shape, so imports and search engines can read them."
 }

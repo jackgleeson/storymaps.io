@@ -468,7 +468,7 @@
         [
           {
             "name": "Biometric login",
-            "body": "Face or fingerprint in place of the password.\n\n- [x] Offered after the first password login\n- [x] Falls back to the password after 3 failed tries\n- [ ] Asks for the password again every 30 days\n\nSee the note on devices with no biometrics.",
+            "body": "Face or fingerprint in place of the password.\n\n- [x] Offered after the first password login\n- [x] Falls back to the password after 3 failed tries\n- [x] Asks for the password again every 30 days\n\nSee the note on devices with no biometrics.",
             "url": "https://phabricator.com/test-company/T295",
             "status": "done",
             "points": 3,
@@ -495,13 +495,15 @@
           {
             "name": "Quick actions",
             "status": "in-progress",
+            "points": 2,
             "tags": [
               "ux"
             ]
           },
           {
-            "name": "Favorite recipients shortcut",
+            "name": "Favourite recipients shortcut",
             "status": "planned",
+            "points": 1,
             "tags": [
               "ux"
             ]
@@ -518,8 +520,9 @@
             ]
           },
           {
-            "name": "Mark as favorite",
+            "name": "Mark as favourite",
             "status": "in-progress",
+            "points": 2,
             "tags": [
               "ux"
             ]
@@ -537,6 +540,7 @@
           {
             "name": "Add memo",
             "status": "in-progress",
+            "points": 1,
             "tags": [
               "ux"
             ]
@@ -564,6 +568,7 @@
             "name": "Schedule for later",
             "url": "https://phabricator.com/test-company/T297",
             "status": "planned",
+            "points": 5,
             "tags": [
               "payments",
               "api"
@@ -575,6 +580,7 @@
             "name": "Biometric confirmation",
             "url": "https://phabricator.com/test-company/T244",
             "status": "in-progress",
+            "points": 5,
             "tags": [
               "security"
             ]
@@ -584,6 +590,7 @@
           {
             "name": "Share receipt",
             "status": "planned",
+            "points": 1,
             "tags": [
               "ux"
             ]
@@ -592,6 +599,7 @@
             "name": "Send another",
             "url": "https://phabricator.com/test-company/T310",
             "status": "planned",
+            "points": 1,
             "tags": [
               "ux"
             ]
@@ -612,6 +620,7 @@
           {
             "name": "Preset quick amounts",
             "status": "in-progress",
+            "points": 1,
             "tags": [
               "ux"
             ]
@@ -619,6 +628,7 @@
           {
             "name": "Schedule recurring transfer",
             "status": "planned",
+            "points": 5,
             "tags": [
               "payments",
               "api"
@@ -632,6 +642,7 @@
             "name": "Compare products side by side",
             "url": "https://phabricator.com/test-company/T240",
             "status": "in-progress",
+            "points": 5,
             "tags": [
               "ux"
             ]
@@ -639,6 +650,7 @@
           {
             "name": "Personalised recommendations",
             "status": "planned",
+            "points": 5,
             "tags": [
               "api"
             ]
@@ -648,6 +660,7 @@
           {
             "name": "Upload documents",
             "status": "in-progress",
+            "points": 5,
             "tags": [
               "ux"
             ]
@@ -655,6 +668,7 @@
           {
             "name": "Save and resume later",
             "status": "planned",
+            "points": 2,
             "tags": [
               "ux"
             ]
@@ -688,6 +702,7 @@
             "name": "Recurring transfer",
             "url": "https://phabricator.com/test-company/T300",
             "status": "planned",
+            "points": 5,
             "tags": [
               "payments",
               "api"
@@ -699,6 +714,7 @@
             "name": "Scan QR code",
             "body": "**Blocked:** waiting on the security review of camera access.\n\nThe code holds the recipient's name and account number, so nothing is typed. The customer still checks both on the review screen.",
             "status": "blocked",
+            "points": 5,
             "tags": [
               "ux",
               "mobile"
@@ -716,6 +732,7 @@
             "name": "Spending limit alert",
             "url": "https://phabricator.com/test-company/T201",
             "status": "planned",
+            "points": 3,
             "tags": [
               "compliance",
               "notifications"
@@ -726,6 +743,7 @@
           {
             "name": "Download PDF receipt",
             "status": "planned",
+            "points": 1,
             "tags": [
               "ux"
             ]
@@ -736,6 +754,7 @@
           {
             "name": "Transfer between currencies",
             "status": "planned",
+            "points": 5,
             "tags": [
               "api",
               "payments"
@@ -747,6 +766,7 @@
           {
             "name": "Round-up savings rule",
             "status": "planned",
+            "points": 2,
             "tags": [
               "ux"
             ]
@@ -757,6 +777,7 @@
           {
             "name": "Eligibility pre-check",
             "status": "planned",
+            "points": 2,
             "tags": [
               "api"
             ]
@@ -767,6 +788,7 @@
             "name": "In-app video verification",
             "url": "https://phabricator.com/test-company/T246",
             "status": "planned",
+            "points": 5,
             "tags": [
               "mobile",
               "security"
@@ -777,6 +799,7 @@
           {
             "name": "Direct activation of approved product",
             "status": "planned",
+            "points": 2,
             "tags": [
               "api"
             ]
@@ -803,5 +826,5 @@
       "label": "Edge cases"
     }
   ],
-  "notes": "## Status\n**Kevin:** MVP scope is locked. The sprint starts Monday.\n\n## Before launch\n- [x] Scope signed off\n- [ ] Compliance sign-off on strong customer authentication\n- [ ] Security test booked\n\n## Parked\n- **Tanya:** QR scanning is ~~in V2~~ parked for V3, waiting on the camera decision.\n- **Marcus:** product applications stay lightweight in V1, and grow after Send Money ships.\n\n> Legal flagged strong customer authentication under PSD2. Nothing ships without their sign-off."
+  "notes": "## Status\n**Kevin:** the MVP and V1 are live. V2 is under way.\n\n## Before V2 ships\n- [x] Compliance sign-off on biometric login\n- [ ] Compliance sign-off on biometric confirmation\n- [ ] Security test booked\n\n## Parked\n- **Tanya:** QR scanning is ~~in V2~~ parked for V3, waiting on the camera decision.\n- **Marcus:** product applications stay lightweight in V1, and grow after Send Money ships.\n\n> Legal flagged strong customer authentication under PSD2. Biometric confirmation does not ship without their sign-off."
 }
