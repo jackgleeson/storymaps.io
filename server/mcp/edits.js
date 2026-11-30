@@ -126,10 +126,16 @@ export const findCards = (map, cards, { text, status, tag, slice, step, legend }
   });
 };
 
+// The fields a card can be given
+export const CARD_FIELD_NAMES = ['name', 'details', 'status', 'points', 'tags', 'url', 'legend', 'color'];
+
 // Puts the fields given onto a card. Only the fields that are there change; an empty value clears
 // one. The card name can't be cleared.
 export const applyFields = (map, card, fields) => {
   if (!fields || typeof fields !== 'object') throw new EditError('Give the fields to set.');
+  // A field a card does not have would be ignored, and the chat would think it had been set
+  const unknown = Object.keys(fields).filter(key => !CARD_FIELD_NAMES.includes(key));
+  if (unknown.length) throw new EditError(`A card does not take ${unknown.map(key => `"${key}"`).join(', ')}. It takes: ${CARD_FIELD_NAMES.join(', ')}.`);
   const has = (key) => fields[key] !== undefined;
   if (has('name')) {
     if (typeof fields.name !== 'string' || !clean(fields.name)) throw new EditError('A card needs a name.');

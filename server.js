@@ -33,6 +33,7 @@ import { createRouter } from './server/router.js';
 import { createProjects } from './server/projects.js';
 import { isOriginAllowed, isCliApi, parseBody } from './server/middleware.js';
 import { answerBody, MAX_BATCH } from './server/mcp/protocol.js';
+import { limitSaid } from './server/mcp/tools.js';
 import { mcpAnalytics } from './server/mcp/analytics.js';
 import { readLog, readIds, logToMap, writeMap, createMap } from './server/map-write.js';
 import { makeBackup } from './server/routes/backups.js';
@@ -290,7 +291,8 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32000, message } }));
     };
     if (req.headers.origin && !isOriginAllowed(req.headers.origin)) return mcpError(403, 'Forbidden');
-    if (mcpLimits.request(req)) return mcpError(429, 'Rate limit exceeded');
+    const overLimit = mcpLimits.request(req);
+    if (overLimit) return mcpError(429, limitSaid(overLimit));
     const body = await parseBody(req);
     if (body === null && req.destroyed) return;
     if (body?.parseError) {
@@ -301,7 +303,8 @@ const server = createServer(async (req, res) => {
     // Each message in a list counts against the rate limit, as it would sent on its own
     if (Array.isArray(body)) {
       for (let i = 1; i < Math.min(body.length, MAX_BATCH); i++) {
-        if (mcpLimits.request(req)) return mcpError(429, 'Rate limit exceeded');
+        const over = mcpLimits.request(req);
+        if (over) return mcpError(429, limitSaid(over));
       }
     }
     const site = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;

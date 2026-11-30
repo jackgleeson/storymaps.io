@@ -9,6 +9,7 @@
 import { jsonToYamlObj, dumpYaml, importFromYaml } from '../../src/transfer/yaml.js';
 import { exportToCsv } from '../../src/transfer/csv.js';
 import { STATUS_OPTIONS, currentKeys } from '../../src/core/constants.js';
+import { MCP_LIMITS } from '../rate-limit.js';
 import { ProjectError, MAX_PROJECT_MAPS } from '../projects.js';
 import {
   EditError, cardsOf, placesOf, findCards, addCards, updateCards, setStatus, moveCards, deleteCards,
@@ -59,8 +60,17 @@ export const NO_MAP = 'No story map was found with that ID or link. Check it and
 const BAD_MAP = 'Give the ID of the story map (8 letters and digits) or its link.';
 export const NO_PROJECT = 'No project was found with that ID or link. Check it and try again.';
 const CHANGED = 'The story map has changed since that version was read. Read it again with get_map, then make the change to what it holds now.';
-const TOO_MANY_NEW = 'Too many new story maps or projects were made in a short time. Try again in a few minutes.';
-export const TOO_BUSY = 'This story map has had too many requests in the last minute. Wait a minute and try again.';
+// What someone is told when a limit is hit: which limit it was, and when to try again
+const count = (n) => n.toLocaleString('en-GB');
+export const limitSaid = (limit) => ({
+  requests: `This address has sent more than ${count(MCP_LIMITS.requests)} requests in a minute. Wait a minute and try again.`,
+  misses: `More than ${count(MCP_LIMITS.misses)} story maps or projects that do not exist were asked for from this address in a minute. Check the links, wait a minute and try again.`,
+  reads: `This story map has been read more than ${count(MCP_LIMITS.reads)} times in a minute. Wait a minute and try again.`,
+  changes: `This story map has been changed more than ${count(MCP_LIMITS.changes)} times in a minute. Wait a minute and try again.`,
+  createMinute: `More than ${count(MCP_LIMITS.createMinute)} new story maps or projects were made from this address in a minute. Wait a minute and try again.`,
+  createDay: `This address has made ${count(MCP_LIMITS.createDay)} new story maps or projects in a day, the most it can. Try again tomorrow.`,
+  createSite: 'The site has made as many new story maps through AI chat as it allows in a day. Try again tomorrow.',
+}[limit] || 'Too many requests. Wait a minute and try again.');
 const TOO_MANY_BACKUPS = 'Too many backups were made in a short time. Try again in a minute.';
 const NO_STORE = 'The story map could not be saved. Try again.';
 
@@ -351,7 +361,8 @@ const projectLines = async (ctx, site, project) => {
   ];
 };
 
-const limited = (env, check) => !!(env.req && check && check(env.req));
+// The limit that was hit, or false. A check that only says yes (the backup limit) gives true.
+const limited = (env, check) => (env.req && check ? check(env.req) : false);
 
 // What the tools take
 const MAP = { type: 'string', description: 'The ID or the link of the story map' };
@@ -532,7 +543,7 @@ export const TOOLS = [
       }
       const make = async (project) => {
         if (project && project.maps.length >= MAX_PROJECT_MAPS) return problem(`That project already holds ${MAX_PROJECT_MAPS} story maps, the most a project takes.`);
-        if (limited(env, ctx.mcpLimits?.create)) return problem(TOO_MANY_NEW);
+        { const hit = limited(env, ctx.mcpLimits?.create); if (hit) return problem(limitSaid(hit)); }
         const { id } = await ctx.createMap(body, { src: 'ai', logText: 'Created map' });
         if (project) ctx.projects.add(project.id, id);
         const link = project ? `${env.site}/p/${project.id}/${id}` : mapLink(env.site, id);
@@ -556,7 +567,7 @@ export const TOOLS = [
       body.name = String(args.name || '').trim() || `${map.name || 'Untitled'} (Copy)`;
       const make = async (project) => {
         if (project && project.maps.length >= MAX_PROJECT_MAPS) return problem(`That project already holds ${MAX_PROJECT_MAPS} story maps, the most a project takes.`);
-        if (limited(env, ctx.mcpLimits?.create)) return problem(TOO_MANY_NEW);
+        { const hit = limited(env, ctx.mcpLimits?.create); if (hit) return problem(limitSaid(hit)); }
         const { id } = await ctx.createMap(body, { src: 'ai', logText: 'Created map as a copy' });
         if (project) ctx.projects.add(project.id, id, project.maps.some(member => member.id === sourceId) ? sourceId : undefined);
         const link = project ? `${env.site}/p/${project.id}/${id}` : mapLink(env.site, id);
@@ -824,7 +835,7 @@ export const TOOLS = [
     run: async (ctx, args, env) => {
       const ids = (Array.isArray(args.maps) ? args.maps : []).map(mapIdOf);
       if (!ids.length || ids.some(id => !id)) return problem('Give each story map by its ID (8 letters and digits) or its link.');
-      if (limited(env, ctx.mcpLimits?.create)) return problem(TOO_MANY_NEW);
+      { const hit = limited(env, ctx.mcpLimits?.create); if (hit) return problem(limitSaid(hit)); }
       try {
         const project = ctx.projects.create(ids, args.name);
         return text(['Started the project.', ...(await projectLines(ctx, env.site, project))].join('\n'));

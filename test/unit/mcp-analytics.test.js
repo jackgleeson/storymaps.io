@@ -51,8 +51,8 @@ test('a send that throws never reaches the chat', () => {
 test('the server counts a connect, a call that worked and a call that was refused', async () => {
   const { analytics, sent } = make();
   const tools = [
-    { name: 'get_map', annotations: { readOnlyHint: true }, run: async () => ({ content: [{ type: 'text', text: 'ok' }] }) },
-    { name: 'set_status', annotations: {}, run: async () => ({ content: [{ type: 'text', text: 'locked' }], isError: true }) },
+    { name: 'get_map', inputSchema: { properties: { map: {} } }, annotations: { readOnlyHint: true }, run: async () => ({ content: [{ type: 'text', text: 'ok' }] }) },
+    { name: 'set_status', inputSchema: { properties: { map: {} } }, annotations: {}, run: async () => ({ content: [{ type: 'text', text: 'locked' }], isError: true }) },
   ];
   const options = { host: 'storymaps.io', tools, req: { headers: {} } };
   const ask = (method, params) => answerMessage({ mcpAnalytics: analytics }, { jsonrpc: '2.0', id: 1, method, params }, options);

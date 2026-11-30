@@ -414,5 +414,18 @@ test('a story map or project that is not there gets a clear answer from every to
   }
   await refused('set_status', { map: 'zzzzzzz9', cards: [{ name: 'A' }], status: 'done' }, /No story map was found/);
   await refused('restore_backup', { map: 'zzzzzzz9', backup: 'abc' }, /No story map was found/);
-  for (const name of ['get_project', 'rename_project', 'delete_project']) await refused(name, { project: 'zzzzzzz9', name: 'A' }, /No project was found/);
+  await refused('rename_project', { project: 'zzzzzzz9', name: 'A' }, /No project was found/);
+  for (const name of ['get_project', 'delete_project']) await refused(name, { project: 'zzzzzzz9' }, /No project was found/);
+});
+
+test('an argument or a card field a tool does not have is refused by name, and nothing is done', async () => {
+  // create_map with the story map under a name it does not take used to make a starter story map
+  await refused('create_map', { name: 'Museum', json: '{"steps":[]}' }, /^create_map does not take "json"\. It takes: name, yaml, project\. Nothing was done\.$/);
+  await refused('get_map', { map: 'zzzzzzz9', fromat: 'json' }, /^get_map does not take "fromat"\. It takes: map, format\. Nothing was done\.$/);
+  const id = await makeLibrary();
+  const before = versionOf(await ok('get_info', { map: id }));
+  await refused('set_status', { map: id, cards: [{ name: 'Search by title' }], status: 'done', note: 'x', why: 'y' }, /^set_status does not take "note", "why"\./);
+  await refused('add_cards', { map: id, slice: 'Later', step: 'Search', cards: [{ name: 'New one', description: 'More', title: 'x' }] }, /^A card does not take "description", "title"\. It takes: name, details, status, points, tags, url, legend, color\.$/);
+  await refused('update_cards', { map: id, cards: [{ name: 'Search by title', set: { body: 'Old name for details' } }] }, /^A card does not take "body"\./);
+  assert.equal(versionOf(await ok('get_info', { map: id })), before);
 });

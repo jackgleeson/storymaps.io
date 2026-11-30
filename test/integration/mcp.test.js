@@ -74,7 +74,10 @@ test('a list of messages counts each one against the limit for the address', asy
   // 600 messages a minute: sixty lists of ten use them up, where sixty single requests would not
   for (let i = 0; i < 60; i++) assert.equal((await post(list, from)).status, 200);
   assert.equal((await post(list, from)).status, 429);
-  assert.equal((await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, from)).status, 429);
+  const over = await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, from);
+  assert.equal(over.status, 429);
+  // It says which limit was hit and when to try again
+  assert.equal(over.json.error.message, 'This address has sent more than 600 requests in a minute. Wait a minute and try again.');
   // A longer list is refused outright
   const long = await post(Array.from({ length: 11 }, (_, i) => ({ jsonrpc: '2.0', id: i + 1, method: 'ping' })), { 'X-Forwarded-For': '10.77.0.10' });
   assert.match(long.json.error.message, /up to 10 messages/);
@@ -87,7 +90,9 @@ test('an address that looks up too many story maps that are not there is refused
   // A project that is not there counts too
   assert.match(textOf(await callAs(guesser, 'get_project', { project: 'nosuchproject' })), /No project was found/);
   assert.equal((await callAs(guesser, 'get_info', { map: id })).status, 429);
-  assert.equal((await callAs(guesser, 'get_info', { map: 'zzzzzz99' })).status, 429);
+  const blocked = await callAs(guesser, 'get_info', { map: 'zzzzzz99' });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.error.message, 'More than 20 story maps or projects that do not exist were asked for from this address in a minute. Check the links, wait a minute and try again.');
   // Another address is not affected, and an ID in the wrong shape is not a lookup
   assert.match(textOf(await callAs('10.77.1.2', 'get_info', { map: id })), /Guessed at/);
   for (let i = 0; i < 25; i++) assert.match(textOf(await callAs('10.77.1.3', 'get_info', { map: 'not an id' })), /Give the ID/);
@@ -99,17 +104,17 @@ test('reads and changes are limited for each story map, whatever address they co
   const quiet = await newMap('Quiet');
   // 120 reads a minute, each from a different address
   for (let i = 0; i < 120; i++) assert.match(textOf(await callAs(`10.78.0.${i + 1}`, 'get_info', { map: busy })), /Busy/);
-  assert.match(textOf(await callAs('10.78.1.1', 'get_info', { map: busy })), /too many requests in the last minute/);
+  assert.equal(textOf(await callAs('10.78.1.1', 'get_info', { map: busy })), 'This story map has been read more than 120 times in a minute. Wait a minute and try again.');
   assert.match(textOf(await callAs('10.78.1.1', 'get_info', { map: quiet })), /Quiet/);
   // Changes have their own count of 60, so a story map that is read a lot can still be changed
   for (let i = 0; i < 60; i++) assert.match(textOf(await callAs(`10.79.0.${i + 1}`, 'rename_map', { map: busy, name: `Busy ${i}` })), /Renamed/);
-  assert.match(textOf(await callAs('10.79.1.1', 'rename_map', { map: busy, name: 'Once more' })), /too many requests in the last minute/);
+  assert.match(textOf(await callAs('10.79.1.1', 'rename_map', { map: busy, name: 'Once more' })), /^This story map has been changed more than 60 times in a minute\. Wait a minute and try again\.$/);
   assert.match(textOf(await callAs('10.79.1.1', 'rename_map', { map: quiet, name: 'Quiet two' })), /Renamed/);
 });
 
 test('one address can make 30 story maps a minute from a chat', async () => {
   const maker = '10.80.0.1';
   for (let i = 0; i < 30; i++) assert.match(textOf(await callAs(maker, 'create_map', { name: `Made ${i}` })), /^Made the story map/);
-  assert.match(textOf(await callAs(maker, 'create_map', { name: 'One too many' })), /Too many new story maps/);
+  assert.match(textOf(await callAs(maker, 'create_map', { name: 'One too many' })), /^More than 30 new story maps or projects were made from this address in a minute\. Wait a minute and try again\.$/);
   assert.match(textOf(await callAs('10.80.0.2', 'create_map', { name: 'From elsewhere' })), /^Made the story map/);
 });

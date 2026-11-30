@@ -1,7 +1,9 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { answerMessage, answerBody, PROTOCOL_VERSIONS } from '../../server/mcp/protocol.js';
-import { mapIdOf, projectIdOf, progressOf, TOOLS } from '../../server/mcp/tools.js';
+import { mapIdOf, projectIdOf, progressOf, TOOLS, limitSaid } from '../../server/mcp/tools.js';
+import { CARD_FIELD_NAMES } from '../../server/mcp/edits.js';
+import { MCP_LIMITS } from '../../server/rate-limit.js';
 
 const coffee = {
   app: 'storymap', v: 1, name: 'Coffee App', id: 'abcd1234', locked: false,
@@ -98,6 +100,20 @@ describe('the MCP protocol', () => {
     const refused = await answerBody(ctx, Array.from({ length: 11 }, (_, i) => ping(i + 1)), options);
     assert.equal(refused.error.code, -32600);
     assert.match(refused.error.message, /up to 10 messages/);
+  });
+
+  test('the card fields the tools describe are the ones a card takes', async () => {
+    const { tools } = (await ask('tools/list')).result;
+    const described = Object.keys(tools.find(t => t.name === 'add_cards').inputSchema.properties.cards.items.properties);
+    assert.deepEqual(described, CARD_FIELD_NAMES);
+  });
+
+  test('each limit has its own message, with the number and when to try again', () => {
+    assert.equal(limitSaid('createDay'), 'This address has made 2,000 new story maps or projects in a day, the most it can. Try again tomorrow.');
+    assert.equal(limitSaid('createSite'), 'The site has made as many new story maps through AI chat as it allows in a day. Try again tomorrow.');
+    const said = Object.keys(MCP_LIMITS).map(limitSaid);
+    assert.equal(new Set(said).size, said.length);
+    assert.ok(said.every(text => /[Ww]ait a minute and try again\.$|Try again tomorrow\.$/.test(text)));
   });
 
   test('the instructions say story maps have no accounts and are reached only by link', async () => {

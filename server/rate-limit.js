@@ -86,18 +86,20 @@ export const isCreateRateLimited = (req) => checkLimits(req, createPerMinute, cr
 // AI chat reaches the site through the MCP endpoint. A chat that runs on the servers of its
 // provider shares a few addresses with everyone else using that provider, so the address is only
 // a guard against floods here, and the fair limit is counted for each story map.
-const mcpPerAddress = createLimiter(600, 60_000);
-const mcpReadsPerMap = createLimiter(120, 60_000);
-const mcpChangesPerMap = createLimiter(60, 60_000);
+// The numbers, so a refusal can say which limit it was
+export const MCP_LIMITS = { requests: 600, reads: 120, changes: 60, misses: 20, createMinute: 30, createDay: 2000, createSite: 5000 };
+const mcpPerAddress = createLimiter(MCP_LIMITS.requests, 60_000);
+const mcpReadsPerMap = createLimiter(MCP_LIMITS.reads, 60_000);
+const mcpChangesPerMap = createLimiter(MCP_LIMITS.changes, 60_000);
 // Looking up a story map or project that does not exist is how IDs would be guessed. Real use
 // rarely does it, so this is tight, and an address over it is refused before any lookup: checking
 // first would still tell a guesser which IDs exist.
-const mcpMisses = createLimiter(20, 60_000);
+const mcpMisses = createLimiter(MCP_LIMITS.misses, 60_000);
 // Nothing counted for a story map can cover making new ones, so those have a higher allowance for
 // each address than the site gives, and a cap for the whole site as a last guard.
-const mcpCreatePerMinute = createLimiter(30, 60_000);
-const mcpCreatePerDay = createLimiter(2000, 24 * 60 * 60_000);
-const mcpCreateSitePerDay = createLimiter(5000, 24 * 60 * 60_000);
+const mcpCreatePerMinute = createLimiter(MCP_LIMITS.createMinute, 60_000);
+const mcpCreatePerDay = createLimiter(MCP_LIMITS.createDay, 24 * 60 * 60_000);
+const mcpCreateSitePerDay = createLimiter(MCP_LIMITS.createSite, 24 * 60 * 60_000);
 
 // The same check as checkLimits, counted against any key
 const checkKey = (key, ...checked) => {
@@ -107,18 +109,21 @@ const checkKey = (key, ...checked) => {
   return false;
 };
 
+// Each check gives the name of the limit that was hit (a key of MCP_LIMITS), or false when the
+// request is within every limit, so whoever is refused can be told which one and when to try again
 export const mcpLimits = {
   // Every message to the endpoint. Refused while the address has too many failed lookups
-  request: (req) => mcpMisses.full(getClientIp(req), Date.now()) || checkLimits(req, mcpPerAddress),
+  request: (req) => (mcpMisses.full(getClientIp(req), Date.now()) ? 'misses' : checkLimits(req, mcpPerAddress) ? 'requests' : false),
   // A lookup that found nothing
   miss: (req) => mcpMisses.record(getClientIp(req), Date.now()),
-  read: (mapId) => checkKey(mapId, mcpReadsPerMap),
-  change: (mapId) => checkKey(mapId, mcpChangesPerMap),
+  read: (mapId) => (checkKey(mapId, mcpReadsPerMap) ? 'reads' : false),
+  change: (mapId) => (checkKey(mapId, mcpChangesPerMap) ? 'changes' : false),
   create: (req) => {
     const ip = getClientIp(req);
     const now = Date.now();
-    const checked = [[ip, mcpCreatePerMinute], [ip, mcpCreatePerDay], ['site', mcpCreateSitePerDay]];
-    if (checked.some(([key, l]) => l.full(key, now))) return true;
+    const checked = [[ip, mcpCreatePerMinute, 'createMinute'], [ip, mcpCreatePerDay, 'createDay'], ['site', mcpCreateSitePerDay, 'createSite']];
+    const hit = checked.find(([key, l]) => l.full(key, now));
+    if (hit) return hit[2];
     checked.forEach(([key, l]) => l.record(key, now));
     return false;
   },
