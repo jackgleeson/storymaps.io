@@ -278,3 +278,49 @@ test('with hidden symbols, the arrow keys and Backspace act on the letters, and 
   await page.keyboard.press('Control+b');
   await expect.poll(async () => (await pullMap(id)).notes).toBe('the plia works');
 });
+
+test('a selection that takes one end of a link and misses its hidden address cuts, deletes and copies the whole link', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  await notes(page).click();
+  const LINK = '[the plan](https://example.com/p)';
+  const write = async (text) => {
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Delete');
+    await page.keyboard.type(text);
+    await expect.poll(async () => (await pullMap(id)).notes).toBe(text);
+  };
+  // From the start of the line, the way a drag from the left margin selects
+  const selectFromStart = async (letters) => {
+    await page.keyboard.press('Home');
+    for (let i = 0; i < letters; i++) await page.keyboard.press('Shift+ArrowRight');
+  };
+
+  // "ab [the plan" is 12 places: the selection ends after the words, before the hidden address
+  await write(`ab ${LINK} end`);
+  await selectFromStart(12);
+  await page.keyboard.press('Delete');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe(' end');
+
+  // Cut takes the whole link, and it pastes back whole
+  await write(`ab ${LINK} end`);
+  await selectFromStart(12);
+  await page.keyboard.press('Control+x');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe(' end');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Control+v');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe(` endab ${LINK}`);
+
+  // Stopping part way through the words leaves a link on the words that are left
+  await write(`ab ${LINK} end`);
+  await selectFromStart(8);
+  await page.keyboard.press('Backspace');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('[plan](https://example.com/p) end');
+
+  // Typing over the selection replaces the link with what is typed
+  await write(`ab ${LINK} end`);
+  await selectFromStart(12);
+  await page.keyboard.type('x');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('x end');
+});

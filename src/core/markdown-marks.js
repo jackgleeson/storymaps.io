@@ -83,6 +83,66 @@ export const inlineMarks = (line, start = 0) => {
     return marks.sort((a, b) => a.from - b.from || b.to - a.to);
 };
 
+// A selection from offset "from" to "to" in one line can take the symbols at one end of a link
+// or another formatted piece and miss the hidden ones at the other end. Cutting, deleting or
+// copying that would leave half a piece behind, such as "](address)". Gives what to do so each
+// piece stays whole or goes whole:
+//   also: ranges to take as well, when no words of the piece are left
+//   back: symbols to put back at offset "at", when words of the piece are left. Each has "skip",
+//         the range to leave out of a copy, or "add", the symbols a copy needs to be whole, and
+//         "addAt", where in the copy they go
+// A selection that starts and ends inside a piece is left alone: that is how its words are edited.
+export const balanceSelection = (line, from, to) => {
+    const also = [];
+    const back = [];
+    if (from >= to) return { also, back };
+    const gone = [[from, to]];
+    const wordsLeft = (a, b) => {
+        for (let i = a; i < b; i++) if (!gone.some(([x, y]) => i >= x && i < y)) return true;
+        return false;
+    };
+    const take = (a, b) => { if (a < b) { also.push([a, b]); gone.push([a, b]); } };
+    // Bold and the like only show when their symbols sit against a letter, so symbols that are put
+    // back go past any spaces to the nearest word: forwards (1) up to "limit", or backwards (-1)
+    const pastSpaces = (at, limit, direction) => {
+        let i = at;
+        if (direction > 0) while (i < limit - 1 && line[i] === ' ') i++;
+        else while (i > limit + 1 && line[i - 1] === ' ') i--;
+        return i;
+    };
+    // The pieces inside others first, so an outer piece knows which of its words are left
+    const pieces = inlineMarks(line).filter(mark => mark.open).sort((a, b) => (a.to - a.from) - (b.to - b.from));
+    for (const mark of pieces) {
+        const [mf, o1] = mark.open;
+        const [c0, mt] = mark.close;
+        if (from <= mf && to > mf && to < mt) {
+            // In from the left: the opening symbols went, the closing ones did not
+            if (to <= o1) back.push({ at: to, text: line.slice(mf, to), skip: [mf, to] });
+            else if (to < c0 && wordsLeft(to, c0)) back.push({ at: pastSpaces(to, c0, 1), text: line.slice(mf, o1), add: line.slice(c0, mt), addAt: pastSpaces(to, o1, -1) });
+            else take(to, mt);
+        } else if (to >= mt && from < mt && from > mf) {
+            // Out to the right: the closing symbols went, the opening ones did not
+            if (from >= c0) back.push({ at: from, text: line.slice(from, mt), skip: [from, mt] });
+            else if (from > o1 && wordsLeft(o1, from)) back.push({ at: pastSpaces(from, o1, -1), text: line.slice(c0, mt), add: line.slice(mf, o1), addAt: pastSpaces(from, c0, 1) });
+            else take(mf, from);
+        }
+    }
+    return { also, back };
+};
+
+// What a copy of a selection in one line holds, with each piece whole
+export const balancedCopy = (line, from, to) => {
+    const { also, back } = balanceSelection(line, from, to);
+    const start = Math.min(from, ...also.map(([a]) => a));
+    const end = Math.max(to, ...also.map(([, b]) => b));
+    let text = '';
+    for (let i = start; i <= end; i++) {
+        for (const item of back) if (item.add && (item.addAt ?? item.at) === i) text += item.add;
+        if (i < end && !back.some(item => item.skip && i >= item.skip[0] && i < item.skip[1])) text += line[i];
+    }
+    return text;
+};
+
 // Which formatting is on for a selection in one line, from offset "from" to "to": what the
 // formatting bar shows as pressed. An inline style is on when one piece of it holds the whole
 // selection. The line styles describe the line itself.

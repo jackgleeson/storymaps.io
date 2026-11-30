@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { lineBlock, isFence, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '../../src/core/markdown-marks.js';
+import { lineBlock, isFence, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget, balanceSelection, balancedCopy } from '../../src/core/markdown-marks.js';
 import { enterAction } from '../../src/core/story-lines.js';
 
 const types = (line, start) => inlineMarks(line, start).map(m => `${m.type}:${line.slice(m.from, m.to)}`);
@@ -154,5 +154,56 @@ describe('hidden symbols and the cursor', () => {
     assert.equal(styledPieceAt(line, 6), null);
     assert.equal(styledPieceAt(line, 18), null);
     assert.equal(styledPieceAt(line, 10, 'italic'), null);
+  });
+});
+
+describe('a selection that takes one end of a link and misses the other', () => {
+  const line = '- [QA Tracker](https://x.io/a) and **bold words** end';
+  // What is left of the line after the selection is deleted with the pieces kept whole
+  const cut = (from, to) => {
+    const { also, back } = balanceSelection(line, from, to);
+    const gone = (i) => (i >= from && i < to) || also.some(([a, b]) => i >= a && i < b);
+    let left = '';
+    for (let i = 0; i <= line.length; i++) {
+      for (const item of back) if (item.at === i) left += item.text;
+      if (i < line.length && !gone(i)) left += line[i];
+    }
+    return left;
+  };
+
+  test('from the start of the line to the end of the words takes the whole link', () => {
+    assert.equal(cut(0, 13), ' and **bold words** end');
+    assert.equal(balancedCopy(line, 0, 13), '- [QA Tracker](https://x.io/a)');
+  });
+
+  test('stopping part way through the words leaves a link on the words that are left', () => {
+    assert.equal(cut(0, 6), '[Tracker](https://x.io/a) and **bold words** end');
+    assert.equal(balancedCopy(line, 0, 6), '- [QA](https://x.io/a) ');
+  });
+
+  test('stopping just past the hidden opening bracket leaves the link as it was', () => {
+    assert.equal(cut(0, 3), '[QA Tracker](https://x.io/a) and **bold words** end');
+    assert.equal(balancedCopy(line, 0, 3), '- ');
+  });
+
+  test('starting part way through the words and running past the link works the same from the other end', () => {
+    assert.equal(cut(6, 34), '- [QA](https://x.io/a)  **bold words** end');
+    assert.equal(balancedCopy(line, 6, 34), '[Tracker](https://x.io/a) and');
+    assert.equal(cut(13, 34), '- [QA Tracker](https://x.io/a) **bold words** end');
+    assert.equal(cut(3, 34), '-  **bold words** end');
+  });
+
+  test('bold breaks and mends the same way', () => {
+    assert.equal(cut(31, 41), '- [QA Tracker](https://x.io/a)  **words** end');
+    assert.equal(balancedCopy(line, 31, 41), 'and **bold**');
+    assert.equal(balancedCopy(line, 31, 42), 'and **bold** ');
+    assert.equal(cut(31, 39), '- [QA Tracker](https://x.io/a) **ld words** end');
+  });
+
+  test('a selection inside the words, or of the whole piece, is left alone', () => {
+    assert.deepEqual(balanceSelection(line, 3, 13), { also: [], back: [] });
+    assert.deepEqual(balanceSelection(line, 4, 8), { also: [], back: [] });
+    assert.deepEqual(balanceSelection(line, 2, 30), { also: [], back: [] });
+    assert.deepEqual(balanceSelection(line, 5, 5), { also: [], back: [] });
   });
 });

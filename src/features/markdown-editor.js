@@ -6,7 +6,7 @@
 
 import { isValidUrl, withScheme } from '/src/core/constants.js';
 import { showPrompt, showAlert } from '/src/core/modals.js';
-import { lineBlock, isFence, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
+import { lineBlock, isFence, inlineMarks, markdownToHtml, balanceSelection, balancedCopy, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
 
 const MAX_FORMATTED_DOC = 200_000;
 
@@ -477,12 +477,83 @@ const formatBar = (cm) => cm.ViewPlugin.fromClass(class {
     },
 });
 
+// A selection can take the hidden symbols at one end of a link, or of bold and the like, and miss
+// those at the other end. This works out, for the lines the selection starts and ends on, what
+// keeps each piece whole: ranges to take as well (also), symbols to put back (back), both as
+// places in the document, and the text a copy should hold.
+const wholePieces = (state, from, to) => {
+    const first = state.doc.lineAt(from);
+    const last = state.doc.lineAt(to);
+    const also = [];
+    const back = [];
+    const parts = [];
+    for (let n = first.number; n <= last.number; n++) {
+        const line = n === first.number ? first : n === last.number ? last : state.doc.line(n);
+        const a = Math.max(from, line.from) - line.from;
+        const b = Math.min(to, line.to) - line.from;
+        if (n !== first.number && n !== last.number) { parts.push(line.text); continue; }
+        const found = balanceSelection(line.text, a, b);
+        found.also.forEach(([x, y]) => also.push([line.from + x, line.from + y]));
+        found.back.forEach(item => back.push({ at: line.from + item.at, text: item.text }));
+        parts.push(balancedCopy(line.text, a, b));
+    }
+    return { also, back, copy: parts.join('\n') };
+};
+
+// Cutting, deleting or typing over such a selection takes each piece whole, or leaves it whole
+// around the words that are left, so half a link is never left behind as "](address)". Only with
+// a mouse, where a selection never shows the symbols; on a touch screen it does, and what is
+// selected is what goes.
+const keepPiecesWhole = (cm) => cm.EditorState.transactionFilter.of((tr) => {
+    if (!FINE_POINTER || !tr.docChanged) return tr;
+    if (!(tr.isUserEvent('delete') || tr.isUserEvent('input.type') || tr.isUserEvent('input.paste'))) return tr;
+    const selected = tr.startState.selection.ranges.filter(r => !r.empty);
+    if (!selected.length) return tr;
+    const changes = [];
+    tr.changes.iterChanges((fromA, toA) => {
+        if (!selected.some(r => r.from === fromA && r.to === toA)) return;
+        const { also, back } = wholePieces(tr.startState, fromA, toA);
+        // Places are in the document as it was; what was typed or pasted sits between the two ends
+        for (const [a, b] of also) {
+            const side = a >= toA ? 1 : -1;
+            changes.push({ from: tr.changes.mapPos(a, side), to: tr.changes.mapPos(b, side) });
+        }
+        for (const item of back) changes.push({ from: tr.changes.mapPos(item.at, item.at >= toA ? 1 : -1), insert: item.text });
+    });
+    return changes.length ? [tr, { changes, sequential: true }] : tr;
+});
+
+// Dragging such a selection to move it takes the whole piece along: the selection grows to the
+// hidden symbols it missed, or lets go of the ones it took without their words
+const wholeSelectionForDrag = (v) => {
+    const { main } = v.state.selection;
+    if (!FINE_POINTER || main.empty || v.state.readOnly) return false;
+    let { from, to } = main;
+    const first = v.state.doc.lineAt(from);
+    const last = v.state.doc.lineAt(to);
+    for (const line of first.number === last.number ? [first] : [first, last]) {
+        const a = Math.max(main.from, line.from) - line.from;
+        const b = Math.min(main.to, line.to) - line.from;
+        const found = balanceSelection(line.text, a, b);
+        for (const [x, y] of found.also) { from = Math.min(from, line.from + x); to = Math.max(to, line.from + y); }
+        for (const item of found.back) {
+            if (!item.skip) continue;
+            if (line.from + item.skip[1] === main.to) to = Math.min(to, line.from + item.skip[0]);
+            if (line.from + item.skip[0] === main.from) from = Math.max(from, line.from + item.skip[1]);
+        }
+    }
+    if (from !== main.from || to !== main.to) v.dispatch({ selection: { anchor: from, head: to } });
+    return false;
+};
+
 // Copy puts the text on the clipboard twice: as Markdown, for a plain text box or another card,
 // and formatted, for an email, a chat or a document
 const copySelection = (e, v, cut) => {
     const ranges = v.state.selection.ranges.filter(r => !r.empty);
     if (!ranges.length || !e.clipboardData) return false;
-    const text = ranges.map(r => v.state.sliceDoc(r.from, r.to)).join('\n');
+    // With a mouse the symbols are hidden, so a selection that takes one end of a link and misses
+    // the other is copied with the link whole
+    const text = ranges.map(r => (FINE_POINTER ? wholePieces(v.state, r.from, r.to).copy : v.state.sliceDoc(r.from, r.to))).join('\n');
     e.clipboardData.setData('text/plain', text);
     e.clipboardData.setData('text/html', markdownToHtml(text));
     e.preventDefault();
@@ -614,6 +685,7 @@ export const markdownExtensions = (cm, { enterAction } = {}) => [
     ...(FINE_POINTER ? [formatBar(cm)] : []),
     keepOutOfLinks(cm),
     keepOutOfSymbols(cm),
+    keepPiecesWhole(cm),
     tidyUnnamedLink(cm),
     // A symbol typed between a link's text and its address, as in [text]~~(address), would
     // break the link in two. Someone putting ~~ or ** round the words means the whole link,
@@ -630,6 +702,7 @@ export const markdownExtensions = (cm, { enterAction } = {}) => [
     cm.EditorView.domEventHandlers({
         copy: (e, v) => copySelection(e, v, false),
         cut: (e, v) => copySelection(e, v, true),
+        dragstart: (e, v) => wholeSelectionForDrag(v),
         // A web address pasted over selected words makes them a link to it. Pasted on its own it
         // arrives as an empty link, [](address), with the cursor between the square brackets,
         // ready for the words to show. Typed over a link, into code or after "](", it pastes as it is.
