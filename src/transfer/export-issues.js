@@ -61,25 +61,29 @@ export const cardLabels = (card, { slice = true, step = true, tags = true } = {}
 
 // The lines added under the card's own description, so the place it had on the story map is
 // kept even where the issue tracker has no labels
-export const descriptionLines = (card, { link = '', tagsLine = false, cardUrl = true } = {}) => {
+// "content" says which parts go in: details, slice, step, tags, link (the link on the card) and
+// storyMap (the link back to the card). Each is in unless it is set to false.
+export const CONTENT_PARTS = ['details', 'slice', 'step', 'tags', 'link', 'storyMap'];
+const has = (content, part) => content?.[part] !== false;
+export const descriptionLines = (card, { link = '', tagsLine = false, content = {} } = {}) => {
     const lines = [];
-    if (card.sliceName) lines.push(`Slice: ${card.sliceName}`);
-    if (card.stepName) lines.push(`Step: ${card.stepName}`);
-    if (tagsLine && card.tags.length) lines.push(`Card tags: ${card.tags.join(', ')}`);
+    if (has(content, 'slice') && card.sliceName) lines.push(`Slice: ${card.sliceName}`);
+    if (has(content, 'step') && card.stepName) lines.push(`Step: ${card.stepName}`);
+    if (tagsLine && has(content, 'tags') && card.tags.length) lines.push(`Card tags: ${card.tags.join(', ')}`);
     // The link on the card, so work that came from another tracker keeps the way back to it
-    if (cardUrl && card.url) lines.push(`Link: ${card.url}`);
-    if (link) lines.push(`Story map: ${link}`);
+    if (has(content, 'link') && card.url) lines.push(`Link: ${card.url}`);
+    if (has(content, 'storyMap') && link) lines.push(`Story map: ${link}`);
     return lines;
 };
 
 export const issueDescription = (card, opts = {}) =>
-    [card.details.trim(), descriptionLines(card, opts).join('\n')].filter(Boolean).join('\n\n');
+    [has(opts.content, 'details') ? card.details.trim() : '', descriptionLines(card, opts).join('\n')].filter(Boolean).join('\n\n');
 
 // One issue for the issue trackers' APIs. `labelOptions: null` sends no labels at all.
-export const toIssue = (card, { link = '', labelOptions = {}, tagsLine = false, cardUrl = true } = {}) => {
+export const toIssue = (card, { link = '', labelOptions = {}, tagsLine = false, content = {} } = {}) => {
     const issue = {
         title: card.name,
-        description: issueDescription(card, { link, tagsLine, cardUrl }),
+        description: issueDescription(card, { link, tagsLine, content }),
         status: card.status,
         labels: labelOptions ? cardLabels(card, labelOptions).map(label => label.name) : [],
     };
@@ -109,12 +113,12 @@ export const jiraCsv = (issues, { projectName = '', projectKey = '', projectType
 
 // Asana's CSV import can't make tags. A column it doesn't know becomes a custom field in the
 // project, so the slice, the step and the tags each get a column of their own.
-export const asanaCsv = (cards, { link = () => '', slice = true, step = true, tags = true, cardUrl = true } = {}) => {
+export const asanaCsv = (cards, { link = () => '', slice = true, step = true, tags = true, content = {} } = {}) => {
     // The link on a card gets a column too, when any card has one
-    const links = cardUrl && cards.some(card => card.url);
+    const links = has(content, 'link') && cards.some(card => card.url);
     const header = ['Name', 'Description', ...(slice ? ['Slice'] : []), ...(step ? ['Step'] : []), ...(tags ? ['Tags'] : []), ...(links ? ['Link'] : [])];
     const rows = cards.map(card => [
-        card.name, issueDescription(card, { link: link(card), cardUrl }),
+        card.name, issueDescription(card, { link: link(card), content }),
         ...(slice ? [card.sliceName] : []), ...(step ? [card.stepName] : []), ...(tags ? [card.tags.join(', ')] : []),
         ...(links ? [card.url || ''] : []),
     ]);

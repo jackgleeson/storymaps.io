@@ -13351,7 +13351,7 @@ html.dark-mode .bookmark-nudge-button:hover {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 16px 56px;
+    gap: 16px 40px;
 }
 
 .export-options-row > .export-filter-group {
@@ -13365,7 +13365,7 @@ html.dark-mode .bookmark-nudge-button:hover {
 
 /* A note under the labels stays as wide as the tick boxes need, so the links keep their place beside them */
 .export-options-row .export-label-note {
-    max-width: 52ch;
+    max-width: 300px;
 }
 
 .export-label-option {

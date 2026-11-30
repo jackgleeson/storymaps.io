@@ -90,11 +90,28 @@ describe('issues', () => {
   test('the link on a card goes in the description, above the link back, unless it is left out', () => {
     const task = { ...payment, url: 'https://phabricator.example.org/T123' };
     assert.equal(issueDescription(task, { link }), 'Slice: MVP\nStep: Pay\nLink: https://phabricator.example.org/T123\nStory map: https://storymaps.io/abc#card-a');
-    assert.equal(issueDescription(task, { link, cardUrl: false }), 'Slice: MVP\nStep: Pay\nStory map: https://storymaps.io/abc#card-a');
+    assert.equal(issueDescription(task, { link, content: { link: false } }), 'Slice: MVP\nStep: Pay\nStory map: https://storymaps.io/abc#card-a');
     assert.match(toIssue(task, { link }).description, /\nLink: https:\/\/phabricator\.example\.org\/T123\n/);
-    assert.doesNotMatch(toIssue(task, { link, cardUrl: false }).description, /Link:/);
+    assert.doesNotMatch(toIssue(task, { link, content: { link: false } }).description, /Link:/);
     // A card with no link gets no line
     assert.doesNotMatch(issueDescription(payment, { link }), /Link:/);
+  });
+
+  test('each part of the description can be left out, and the rest stays', () => {
+    const task = { ...drinks, url: 'https://phabricator.example.org/T9' };
+    const all = 'Every drink with its price.\n\nSlice: MVP\nStep: Browse Menu\nLink: https://phabricator.example.org/T9\nStory map: https://storymaps.io/abc#card-a';
+    assert.equal(issueDescription(task, { link }), all);
+    assert.equal(issueDescription(task, { link, content: {} }), all);
+    assert.equal(issueDescription(task, { link, content: { details: false } }), all.replace('Every drink with its price.\n\n', ''));
+    assert.equal(issueDescription(task, { link, content: { slice: false } }), all.replace('Slice: MVP\n', ''));
+    assert.equal(issueDescription(task, { link, content: { step: false } }), all.replace('Step: Browse Menu\n', ''));
+    assert.equal(issueDescription(task, { link, content: { storyMap: false } }), all.replace('\nStory map: https://storymaps.io/abc#card-a', ''));
+    // With every line gone, only the details are left, with no blank lines after them
+    assert.equal(issueDescription(task, { link, content: { slice: false, step: false, link: false, storyMap: false } }), 'Every drink with its price.');
+    assert.equal(issueDescription(task, { link, content: { details: false, slice: false, step: false, link: false, storyMap: false } }), '');
+    // The tags line of a tracker with no labels can go too
+    assert.match(issueDescription(task, { link, tagsLine: true }), /\nCard tags: frontend, Back End\n/);
+    assert.doesNotMatch(issueDescription(task, { link, tagsLine: true, content: { tags: false } }), /Card tags/);
   });
 
   test('a card keeps its link when it is collected for an export', () => {
@@ -160,7 +177,7 @@ describe('Asana CSV', () => {
     assert.equal(rows[1][5], '');
     assert.equal(rows[2][5], 'https://phabricator.example.org/T123');
     assert.match(rows[2][1], /\nLink: https:\/\/phabricator\.example\.org\/T123\n/);
-    const without = parseCsv(asanaCsv(linked, { link, cardUrl: false }));
+    const without = parseCsv(asanaCsv(linked, { link, content: { link: false } }));
     assert.deepEqual(without[0], ['Name', 'Description', 'Slice', 'Step', 'Tags']);
     assert.doesNotMatch(without[2][1], /Link:/);
   });

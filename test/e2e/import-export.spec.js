@@ -178,15 +178,16 @@ test('the link on a card goes across with it, with a tick box that shows only wh
   await openMap(page, await createMap(linked), 2);
   await openExport(page, 'asana', 'exportAsanaCsvBtn');
   const modal = page.locator('#asanaCsvExportModal');
-  const option = modal.locator('[data-export="card-links"]');
-  const tick = modal.locator('input[data-export="card-link"]');
-  await expect(option).toBeVisible();
-  await expect(tick).toBeChecked();
-  await expect(option.locator('label')).toHaveAttribute('title', /^Adds the link on a card to its task/);
+  const content = modal.locator('[data-export="content"]');
+  const tick = (part) => content.locator(`input[data-content="${part}"]`);
+  await expect(content.locator('h3')).toHaveText('Content');
+  await expect(content.locator('label:visible')).toHaveText(['Details', 'Slice', 'Step', 'Link', 'Story map']);
+  await expect(tick('link')).toBeChecked();
+  await expect(tick('link').locator('xpath=..')).toHaveAttribute('title', /^The link on the card/);
   // It sits beside the column tick boxes, on the same line
-  const [columns, links] = [await modal.locator('input[data-label="slice"]').boundingBox(), await tick.boundingBox()];
-  expect(Math.abs(columns.y - links.y)).toBeLessThan(4);
-  expect(links.x).toBeGreaterThan(columns.x + 200);
+  const [columns, details] = [await modal.locator('input[data-label="slice"]').boundingBox(), await tick('details').boundingBox()];
+  expect(Math.abs(columns.y - details.y)).toBeLessThan(4);
+  expect(details.x).toBeGreaterThan(columns.x + 200);
 
   // The example is the first card, which has no link. Leaving that card out makes the linked one the example.
   const description = modal.locator('.export-example-description');
@@ -196,15 +197,16 @@ test('the link on a card goes across with it, with a tick box that shows only wh
   await row('Drink list').locator('input').uncheck();
   await expect(description.locator('a').first()).toHaveAttribute('href', 'https://phabricator.example.org/T123');
   await expect(description).toContainText('Link: phabricator.example.org/T123');
-  await tick.uncheck();
+  await tick('link').uncheck();
   await expect(description).not.toContainText('Link:');
-  await tick.check();
+  await tick('link').check();
 
-  // With no linked card among the ones being exported, the tick box is not shown
+  // With no linked card among the ones being exported, the Link tick box is not shown
   await row('Card payment').locator('input').uncheck();
-  await expect(option).toBeHidden();
+  await expect(tick('link')).toBeHidden();
+  await expect(content.locator('label:visible')).toHaveText(['Details', 'Slice', 'Step', 'Story map']);
   await row('Card payment').locator('input').check();
-  await expect(option).toBeVisible();
+  await expect(tick('link')).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#asanaCsvExportDownload').click()]);
   const csv = readFileSync(await download.path(), 'utf-8');
@@ -213,13 +215,35 @@ test('the link on a card goes across with it, with a tick box that shows only wh
   expect(csv).toContain(',https://phabricator.example.org/T123');
 });
 
-test('a story map with no card links shows no tick box for them, and the file has no Link column', async ({ page, createMap }) => {
-  await openMap(page, await createMap(trackerMap), 2);
+test('each part of the description can be left out of an export', async ({ page, createMap }) => {
+  const detailed = trackerMap.replace('        - name: Drink list\n', '        - name: Drink list\n          details: Every drink with its price.\n');
+  await openMap(page, await createMap(detailed), 2);
   await openExport(page, 'asana', 'exportAsanaCsvBtn');
   const modal = page.locator('#asanaCsvExportModal');
-  await expect(modal.locator('[data-export="card-links"]')).toBeHidden();
+  const tick = (part) => modal.locator(`input[data-content="${part}"]`);
+  const description = modal.locator('.export-example-description');
+  // No card has a link, so there is no Link tick box
+  await expect(modal.locator('[data-export="content"] label:visible')).toHaveText(['Details', 'Slice', 'Step', 'Story map']);
+  await expect(description).toContainText('Every drink with its price.');
+  await expect(description).toContainText('Slice: MVP');
+  await expect(description).toContainText('Step: Browse Menu');
+  await expect(description).toContainText('Story map:');
+
+  await tick('details').uncheck();
+  await expect(description).not.toContainText('Every drink with its price.');
+  await tick('slice').uncheck();
+  await expect(description).not.toContainText('Slice: MVP');
+  await expect(description).toContainText('Step: Browse Menu');
+  await tick('storyMap').uncheck();
+  await expect(description).not.toContainText('Story map:');
+  await expect(description).toHaveText('Step: Browse Menu');
+  // The column tick boxes are separate: the Slice column is still in the file
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#asanaCsvExportDownload').click()]);
-  expect(readFileSync(await download.path(), 'utf-8').split('\n')[0]).toBe('Name,Description,Slice,Step,Tags');
+  const csv = readFileSync(await download.path(), 'utf-8');
+  expect(csv.split('\n')[0]).toBe('Name,Description,Slice,Step,Tags');
+  expect(csv).toContain('Drink list,Step: Browse Menu,MVP,Browse Menu,frontend');
+  expect(csv).not.toContain('Every drink with its price.');
+  expect(csv).not.toContain('Story map:');
 });
 
 test('Azure DevOps CSV export makes the work item type of the chosen process, with tags and no state', async ({ page, createMap }) => {
