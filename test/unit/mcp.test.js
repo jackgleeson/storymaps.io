@@ -136,7 +136,7 @@ describe('the MCP read tools', () => {
     const { content } = await call('get_progress', { map: 'abcd1234' });
     assert.equal(content[0].text, [
       'Coffee App',
-      'Overall: 1 of 3 task cards done (33%); 1 in progress; 3 of 8 points done',
+      'Overall: 1 of 3 task cards done (33%); 1 in progress; 3 of 8 points done, with 1 task card not given points',
       'MVP: 1 of 2 task cards done (50%); 1 in progress; 3 of 8 points done',
       'Later: 0 of 1 task cards done (0%)',
     ].join('\n'));
