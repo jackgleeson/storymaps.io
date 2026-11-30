@@ -100,9 +100,11 @@ describe('the MCP protocol', () => {
     assert.match(refused.error.message, /up to 10 messages/);
   });
 
-  test('the instructions say a story map cannot be found by name', async () => {
+  test('the instructions say story maps have no accounts and are reached only by link', async () => {
     const { instructions } = (await ask('initialize', { protocolVersion: '2025-06-18' })).result;
-    assert.match(instructions, /cannot be found by name/);
+    assert.match(instructions, /there are no accounts and no sign-in/);
+    assert.match(instructions, /Story maps are not listed and are not found by name, topic or content\. When someone names a story map without its ID or link, ask for the link\. They can find it on storymaps\.io, where Open a recent map on the home page lists the story maps opened in that browser/);
+    assert.match(instructions, /Projects group story maps, so the link to a project is enough to reach every story map in it: get_project lists them\./);
   });
 
   test('no tool takes a password', async () => {
