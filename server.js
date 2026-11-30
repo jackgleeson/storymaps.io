@@ -33,6 +33,7 @@ import { createRouter } from './server/router.js';
 import { createProjects } from './server/projects.js';
 import { isOriginAllowed, isCliApi, parseBody } from './server/middleware.js';
 import { answerBody, MAX_BATCH } from './server/mcp/protocol.js';
+import { mcpAnalytics } from './server/mcp/analytics.js';
 import { readLog, readIds, logToMap, writeMap, createMap } from './server/map-write.js';
 import { makeBackup } from './server/routes/backups.js';
 
@@ -148,7 +149,7 @@ const ctx = {
   readJson, updateJson: updateJsonKeepingLocks, DATA_DIR, LOCK_FILE, getBackupFile,
   countMaps: () => stmtCount.get().n,
   serializeDoc, contentEtag, appendLogEntry, diffPush, writeDocFromJson, countCards,
-  isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, reservePasswordAttempt, refundPasswordAttempt, mcpLimits,
+  isRateLimited, isProxyRateLimited, isBackupRateLimited, isCreateRateLimited, reservePasswordAttempt, refundPasswordAttempt, mcpLimits, mcpAnalytics,
   generateUniqueMapId, generateCardId,
   loadAndSerialize: (mapId, host) => loadAndSerialize(mapId, host, { Y, docs, getPersistence, readJson, LOCK_FILE, getBackupFile }),
   readLog: (mapId) => readLog(ctx, mapId),

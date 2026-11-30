@@ -30,6 +30,7 @@ export const answerMessage = async (ctx, message, { host, site = `https://${host
 
   if (method === 'initialize') {
     const asked = params?.protocolVersion;
+    if (req) ctx.mcpAnalytics?.connect(host, params?.clientInfo?.name);
     return rpcResult(id, {
       protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
@@ -48,13 +49,18 @@ export const answerMessage = async (ctx, message, { host, site = `https://${host
       const args = params?.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? params.arguments : {};
       // Reads and changes are counted for each story map, whoever they come from
       const mapId = req && ctx.mcpLimits && mapIdOf(args.map);
-      if (mapId && (tool.annotations?.readOnlyHint ? ctx.mcpLimits.read(mapId) : ctx.mcpLimits.change(mapId))) return rpcResult(id, problem(TOO_BUSY));
+      if (mapId && (tool.annotations?.readOnlyHint ? ctx.mcpLimits.read(mapId) : ctx.mcpLimits.change(mapId))) {
+        ctx.mcpAnalytics?.call(host, tool.name, false);
+        return rpcResult(id, problem(TOO_BUSY));
+      }
       const result = await tool.run(ctx, args, { host, site, req });
+      if (req) ctx.mcpAnalytics?.call(host, tool.name, !result?.isError);
       // A story map or project that is not there counts towards the limit on failed lookups
       if (req && ctx.mcpLimits && result?.isError && [NO_MAP, NO_PROJECT].includes(result.content?.[0]?.text)) ctx.mcpLimits.miss(req);
       return rpcResult(id, result);
     } catch (err) {
       console.error(`MCP tool ${tool.name} error:`, err);
+      if (req) ctx.mcpAnalytics?.call(host, tool.name, false);
       return rpcResult(id, problem('Something went wrong on the server. Try again.'));
     }
   }

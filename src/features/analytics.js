@@ -4,8 +4,8 @@
 // cookies. All the tracking is in this file: the app loads it, and so do the docs and site pages
 // (public/docs/docs.js), for their page views and for the commands people copy from them.
 
-const WEBSITE_ID = '4c921c04-1a31-41cc-85b5-26b9e2e75451';
-const LIVE_HOSTNAME = 'storymaps.io';
+export const WEBSITE_ID = '4c921c04-1a31-41cc-85b5-26b9e2e75451';
+export const LIVE_HOSTNAME = 'storymaps.io';
 
 // The command that installs the CLI, wherever a page shows it
 const CLI_INSTALL = 'npm install -g storymaps';

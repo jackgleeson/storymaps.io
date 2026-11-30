@@ -87,7 +87,7 @@ Each map is a [Yjs](https://yjs.dev/) document named after its map ID. The serve
 ### Client
 The client has no build step - ES modules are loaded directly from `src/`. Third-party libraries (Yjs, CodeMirror, html-to-image, js-yaml, html2canvas) are vendored as pre-built bundles in `public/vendor/`.
 
-Page views on storymaps.io are counted with [Umami Cloud](https://umami.is), open-source web analytics that uses no cookies. It's loaded by `src/features/analytics.js`, only on that hostname, for the app and for the docs and site pages. It receives page addresses, including map links, and the names of a few actions such as creating a map or exporting, but no map content or display names.
+Page views on storymaps.io are counted with [Umami Cloud](https://umami.is), open-source web analytics that uses no cookies. It's loaded by `src/features/analytics.js`, only on that hostname, for the app and for the docs and site pages. It receives page addresses, including map links, and the names of a few actions such as creating a map or exporting, but no map content or display names. The MCP server counts there too, from `server/mcp/analytics.js`, also only on that hostname: how often a chat connects, the name the chat app gives for itself, and how often each tool is used, with no map link or content.
 
 ## Self-Hosting
 
