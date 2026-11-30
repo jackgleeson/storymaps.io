@@ -103,11 +103,11 @@ describe('typing', () => {
     assert.deepEqual(entries().map(e => e.ids[0]), ['card0001', 'card0002']);
   });
 
-  test('editing the title and then the body of a card logs both', () => {
-    log.logTextEdit('card title', 'card0001');
-    log.logTextEdit('card body', 'card0001');
+  test('editing the name and then the details of a card logs both', () => {
+    log.logTextEdit('card name', 'card0001');
+    log.logTextEdit('card details', 'card0001');
     mock.timers.tick(2000);
-    assert.deepEqual(entries().map(e => e.text), ['Edited card title', 'Edited card body']);
+    assert.deepEqual(entries().map(e => e.text), ['Edited card name', 'Edited card details']);
   });
 
   test('an edit pending when the map is closed is logged in that map, not the next one', () => {

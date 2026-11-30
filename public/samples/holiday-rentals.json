@@ -134,7 +134,7 @@
       "name": "MVP",
       "goal": "Guests can find, book and pay for a stay, and hosts can list a property",
       "targetDate": "2027-01-04",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Location search with autocomplete",
@@ -147,7 +147,7 @@
           {
             "name": "Listing cards with key details",
             "url": "https://jira.com/test-company/HOL-67",
-            "body": "Each card shows:\n\n- The first photo\n- **Price per night**\n- Rating and number of reviews",
+            "details": "Each card shows:\n\n- The first photo\n- **Price per night**\n- Rating and number of reviews",
             "status": "done",
             "points": 3,
             "tags": ["frontend"]
@@ -164,14 +164,14 @@
         [
           {
             "name": "Select dates and guest count",
-            "body": "## Acceptance criteria\n- [x] Dates that are already booked can't be picked\n- [x] Check-out must be after check-in\n- [x] The guest count can't go over what the listing sleeps\n- [x] The price updates as the dates change",
+            "details": "## Acceptance criteria\n- [x] Dates that are already booked can't be picked\n- [x] Check-out must be after check-in\n- [x] The guest count can't go over what the listing sleeps\n- [x] The price updates as the dates change",
             "status": "done",
             "points": 2,
             "tags": ["frontend"]
           },
           {
             "name": "Stripe payment integration",
-            "body": "Take payment when the guest books, and hold it until check-in.\n\n- [x] Card payments through [Stripe Checkout](https://stripe.com/docs/payments/checkout)\n- [x] A failed payment leaves the dates free\n- [x] A receipt is emailed to the guest\n\n**Out of scope:** refunds, which come with cancellations in V1.",
+            "details": "Take payment when the guest books, and hold it until check-in.\n\n- [x] Card payments through [Stripe Checkout](https://stripe.com/docs/payments/checkout)\n- [x] A failed payment leaves the dates free\n- [x] A receipt is emailed to the guest\n\n**Out of scope:** refunds, which come with cancellations in V1.",
             "status": "done",
             "points": 5,
             "tags": ["backend", "api"]
@@ -188,7 +188,7 @@
         [
           {
             "name": "View check-in instructions",
-            "body": "Shown to the guest from **48 hours** before check-in. Hosts did not want the address out any earlier.\n\nWhat the guest needs, in the order they need it:\n\n1. The address, with a link to open it in a maps app\n2. The check-in time\n3. How to get the key\n\nIt has to work offline once opened. Guests often arrive with no signal.",
+            "details": "Shown to the guest from **48 hours** before check-in. Hosts did not want the address out any earlier.\n\nWhat the guest needs, in the order they need it:\n\n1. The address, with a link to open it in a maps app\n2. The check-in time\n3. How to get the key\n\nIt has to work offline once opened. Guests often arrive with no signal.",
             "url": "https://jira.com/test-company/HOL-48",
             "status": "done",
             "points": 2,
@@ -218,7 +218,7 @@
           {
             "name": "Add property details",
             "url": "https://jira.com/test-company/HOL-60",
-            "body": "## Required\n- Title\n- Property type\n- Beds and baths\n\nEverything else can wait until the listing is published.",
+            "details": "## Required\n- Title\n- Property type\n- Beds and baths\n\nEverything else can wait until the listing is published.",
             "status": "done",
             "points": 3,
             "tags": ["frontend"]
@@ -243,7 +243,7 @@
         [
           {
             "name": "Accept or decline booking",
-            "body": "**As a** host\n**I want** to accept or decline a booking request\n**So that** I stay in control of who stays\n\nThe host has **24 hours** to answer. After that the request expires and the guest is told.",
+            "details": "**As a** host\n**I want** to accept or decline a booking request\n**So that** I stay in control of who stays\n\nThe host has **24 hours** to answer. After that the request expires and the guest is told.",
             "status": "done",
             "points": 3,
             "tags": ["frontend", "backend"]
@@ -273,7 +273,7 @@
       "name": "V1",
       "goal": "Give guests and hosts the detail they need to book with confidence",
       "targetDate": "2027-02-01",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Date picker for check-in/check-out",
@@ -332,7 +332,7 @@
         [
           {
             "name": "Price breakdown with all fees",
-            "body": "Show every charge before the guest pays:\n\n1. Nightly rate × nights\n2. Cleaning fee\n3. Service fee\n4. Taxes\n5. **Total**\n\nNo fee may appear for the first time on the payment screen.",
+            "details": "Show every charge before the guest pays:\n\n1. Nightly rate × nights\n2. Cleaning fee\n3. Service fee\n4. Taxes\n5. **Total**\n\nNo fee may appear for the first time on the payment screen.",
             "url": "https://jira.com/test-company/HOL-73",
             "status": "done",
             "points": 3,
@@ -352,7 +352,7 @@
           },
           {
             "name": "Define cancellation policies",
-            "body": "Three policies for a host to choose from:\n\n1. **Flexible:** full refund up to 1 day before\n2. **Moderate:** full refund up to 5 days before\n3. **Strict:** half back up to 7 days before",
+            "details": "Three policies for a host to choose from:\n\n1. **Flexible:** full refund up to 1 day before\n2. **Moderate:** full refund up to 5 days before\n3. **Strict:** half back up to 7 days before",
             "color": "#a5f3fc"
           }
         ],
@@ -386,7 +386,7 @@
           },
           {
             "name": "Should reviews be mutual?",
-            "body": "Both guest and host review each other.\n\n> Neither sees the other's review until both are in, or 14 days have passed.",
+            "details": "Both guest and host review each other.\n\n> Neither sees the other's review until both are in, or 14 days have passed.",
             "color": "#bef264"
           }
         ],
@@ -451,7 +451,7 @@
           },
           {
             "name": "What if host doesn't respond?",
-            "body": "> A guest should never be left waiting with no answer.\n\nA request already expires after 24 hours. Should we also:\n- Remind the host at 12 hours\n- Lower the host's *response rate*\n\nLeaning towards both.",
+            "details": "> A guest should never be left waiting with no answer.\n\nA request already expires after 24 hours. Should we also:\n- Remind the host at 12 hours\n- Lower the host's *response rate*\n\nLeaning towards both.",
             "color": "#fecdd3"
           }
         ],
@@ -483,11 +483,11 @@
       "name": "V2",
       "goal": "Make choosing a place easier with maps, reviews and wishlists",
       "targetDate": "2027-03-01",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Advanced filters",
-            "body": "- Price range\n- Amenities\n- Property type\n- Instant book",
+            "details": "- Price range\n- Amenities\n- Property type\n- Instant book",
             "status": "in-progress",
             "tags": ["frontend", "backend"]
           },
@@ -602,7 +602,7 @@
           },
           {
             "name": "How to handle emergencies?",
-            "body": "During a stay, a guest may need help fast.\n\n- **Danger to life:** show the local emergency number first\n- **Locked out:** call the host, then our support line\n- **Something broken:** use *Report issue to host*",
+            "details": "During a stay, a guest may need help fast.\n\n- **Danger to life:** show the local emergency number first\n- **Locked out:** call the host, then our support line\n- **Something broken:** use *Report issue to host*",
             "color": "#bef264"
           }
         ],
@@ -652,7 +652,7 @@
           },
           {
             "name": "Smart pricing suggestions",
-            "body": "Based on local demand signals",
+            "details": "Based on local demand signals",
             "status": "planned",
             "tags": ["ai", "backend"]
           }
@@ -660,7 +660,7 @@
         [
           {
             "name": "iCal sync with Airbnb, VRBO, Google",
-            "body": "Import and export calendars, so a date booked elsewhere is blocked here.\n\n- [x] Import an `.ics` link\n- [ ] Export our calendar as an `.ics` link\n- [ ] Sync again every 30 minutes\n\nThe format is [iCalendar (RFC 5545)](https://datatracker.ietf.org/doc/html/rfc5545).",
+            "details": "Import and export calendars, so a date booked elsewhere is blocked here.\n\n- [x] Import an `.ics` link\n- [ ] Export our calendar as an `.ics` link\n- [ ] Sync again every 30 minutes\n\nThe format is [iCalendar (RFC 5545)](https://datatracker.ietf.org/doc/html/rfc5545).",
             "status": "in-progress",
             "tags": ["backend", "api"]
           },
@@ -675,7 +675,7 @@
           {
             "name": "Saved quick replies",
             "url": "https://jira.com/test-company/HOL-10",
-            "body": "For common guest questions",
+            "details": "For common guest questions",
             "status": "in-progress",
             "tags": ["frontend"]
           },
@@ -731,7 +731,7 @@
       "name": "V3",
       "goal": "Grow bookings with smarter recommendations and flexible trips",
       "targetDate": "2027-05-31",
-      "stories": [
+      "cards": [
         [
           {
             "name": "AI personalised recommendations",
@@ -820,7 +820,7 @@
         [
           {
             "name": "Experiences marketplace",
-            "body": "Tours, cooking classes, activities",
+            "details": "Tours, cooking classes, activities",
             "status": "planned",
             "tags": ["frontend", "backend"]
           },
@@ -860,7 +860,7 @@
         [
           {
             "name": "Dynamic pricing algorithm",
-            "body": "Suggest a nightly rate from:\n\n- Demand for the dates\n- Local events\n- How far ahead the booking is\n\nThe host always has the final say. Start as a **suggestion**, not an automatic change.",
+            "details": "Suggest a nightly rate from:\n\n- Demand for the dates\n- Local events\n- How far ahead the booking is\n\nThe host always has the final say. Start as a **suggestion**, not an automatic change.",
             "status": "planned",
             "tags": ["ai", "backend"]
           },
@@ -879,7 +879,7 @@
           },
           {
             "name": "Automated turnover scheduling",
-            "body": "Coordinate cleaning crews",
+            "details": "Coordinate cleaning crews",
             "status": "planned",
             "tags": ["backend"]
           }
@@ -893,7 +893,7 @@
           {
             "name": "Guest loyalty programme",
             "url": "https://jira.com/test-company/HOL-11",
-            "body": "Repeat booking rewards",
+            "details": "Repeat booking rewards",
             "status": "planned",
             "tags": ["backend"]
           }
@@ -902,7 +902,7 @@
           {
             "name": "IoT device management",
             "url": "https://jira.com/test-company/HOL-18",
-            "body": "Thermostat, lights, smart locks",
+            "details": "Thermostat, lights, smart locks",
             "status": "planned",
             "tags": ["api", "backend"]
           },
@@ -927,7 +927,7 @@
           {
             "name": "Portfolio performance tracker",
             "url": "https://jira.com/test-company/HOL-139",
-            "body": "Multi-property overview",
+            "details": "Multi-property overview",
             "status": "planned",
             "tags": ["frontend"]
           }

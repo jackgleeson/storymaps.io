@@ -53,7 +53,7 @@ export const sliceAt = (map, name) => {
 // Every card in the slices, in reading order, with where it is and its ID. ids comes from
 // readIds; without it the cards have no IDs.
 export const cardsOf = (map, ids = null) => (map.slices || []).flatMap((slice, si) =>
-  (slice.stories || []).flatMap((cards, ci) => (cards || []).map((card, k) => ({
+  (slice.cards || []).flatMap((cards, ci) => (cards || []).map((card, k) => ({
     card, si, ci, k,
     id: ids?.cards?.[si]?.[ci]?.[k] || null,
     slice: sliceLabel(slice),
@@ -121,7 +121,7 @@ export const findCards = (map, cards, { text, status, tag, slice, step, legend }
     if (clean(tag) && !(card.tags || []).some(t => same(t, tag))) return false;
     // A card with no colour of its own shows in the colour for tasks
     if (color && !same(shownColor(card), color)) return false;
-    if (needle && !`${card.name || ''}\n${card.body || ''}`.toLowerCase().includes(needle)) return false;
+    if (needle && !`${card.name || ''}\n${card.details || ''}`.toLowerCase().includes(needle)) return false;
     return true;
   });
 };
@@ -139,7 +139,7 @@ export const applyFields = (map, card, fields) => {
   if (has('details')) {
     if (fields.details !== null && typeof fields.details !== 'string') throw new EditError('The details are text.');
     if ((fields.details || '').length > MAX_DETAILS) throw new EditError(`The details take up to ${MAX_DETAILS} characters.`);
-    if (fields.details) card.body = fields.details; else delete card.body;
+    if (fields.details) card.details = fields.details; else delete card.details;
   }
   if (has('status')) {
     if (!fields.status || fields.status === 'none') delete card.status;
@@ -191,9 +191,9 @@ export const addCards = (map, { slice, step, cards, at = 'end' } = {}) => {
     if (!fields || typeof fields !== 'object' || fields.name === undefined) throw new EditError('Each card needs a name.');
     return applyFields(map, { name: '' }, fields);
   });
-  const stories = map.slices[si].stories;
-  while (stories.length <= ci) stories.push([]);
-  if (at === 'start') stories[ci].unshift(...made); else stories[ci].push(...made);
+  const columns = map.slices[si].cards;
+  while (columns.length <= ci) columns.push([]);
+  if (at === 'start') columns[ci].unshift(...made); else columns[ci].push(...made);
   return made;
 };
 
@@ -224,12 +224,12 @@ export const moveCards = (map, cards, refs, { slice, step } = {}) => {
   const toSlice = clean(slice) ? sliceAt(map, slice) : null;
   const toStep = clean(step) ? stepAt(map, step) : null;
   for (const place of picked) {
-    const from = map.slices[place.si].stories[place.ci];
+    const from = map.slices[place.si].cards[place.ci];
     from.splice(from.indexOf(place.card), 1);
-    const stories = map.slices[toSlice ?? place.si].stories;
+    const columns = map.slices[toSlice ?? place.si].cards;
     const ci = toStep ?? place.ci;
-    while (stories.length <= ci) stories.push([]);
-    stories[ci].push(place.card);
+    while (columns.length <= ci) columns.push([]);
+    columns[ci].push(place.card);
   }
   return picked.map(place => place.card);
 };
@@ -237,7 +237,7 @@ export const moveCards = (map, cards, refs, { slice, step } = {}) => {
 export const deleteCards = (map, cards, refs) => {
   const picked = pickCards(map, cards, refs);
   for (const place of picked) {
-    const from = map.slices[place.si].stories[place.ci];
+    const from = map.slices[place.si].cards[place.ci];
     from.splice(from.indexOf(place.card), 1);
   }
   return picked;
@@ -260,7 +260,7 @@ export const addStep = (map, { name, after } = {}) => {
   map.activities = map.activities || [];
   insert(map.users);
   insert(map.activities);
-  (map.slices || []).forEach(slice => { slice.stories = slice.stories || []; insert(slice.stories); });
+  (map.slices || []).forEach(slice => { slice.cards = slice.cards || []; insert(slice.cards); });
   return at;
 };
 
@@ -272,11 +272,11 @@ export const addSlice = (map, { name, after } = {}) => {
   map.slices = map.slices || [];
   if (map.slices.some(slice => same(slice.name, name))) throw new EditError(`There is already a slice named ${quote(clean(name))}.`);
   const at = clean(after) ? sliceAt(map, after) + 1 : map.slices.length;
-  map.slices.splice(at, 0, { name: clean(name), stories: (map.steps || []).map(() => []) });
+  map.slices.splice(at, 0, { name: clean(name), cards: (map.steps || []).map(() => []) });
   (map.partialMaps || []).forEach((partial) => {
-    if (!Array.isArray(partial.stories)) return;
-    while (partial.stories.length < at) partial.stories.push((partial.steps || []).map(() => []));
-    partial.stories.splice(at, 0, (partial.steps || []).map(() => []));
+    if (!Array.isArray(partial.cards)) return;
+    while (partial.cards.length < at) partial.cards.push((partial.steps || []).map(() => []));
+    partial.cards.splice(at, 0, (partial.steps || []).map(() => []));
   });
   return at;
 };
@@ -307,8 +307,8 @@ export const setSliceState = (map, { slice, state, unfinished } = {}) => {
   let to = null;
   if (state === 'complete') {
     const lists = [
-      ...(target.stories || []).map(cards => ({ cards: cards || [] })),
-      ...(map.partialMaps || []).flatMap(partial => (partial.stories?.[at] || []).map(cards => ({ cards: cards || [] }))),
+      ...(target.cards || []).map(cards => ({ cards: cards || [] })),
+      ...(map.partialMaps || []).flatMap(partial => (partial.cards?.[at] || []).map(cards => ({ cards: cards || [] }))),
     ];
     const count = lists.reduce((n, list) => n + list.cards.filter(isUnfinished).length, 0);
     if (count && !unfinished) {
@@ -328,9 +328,9 @@ export const setSliceState = (map, { slice, state, unfinished } = {}) => {
           const [made] = map.slices.splice(toAt, 1);
           map.slices.splice(at + 1, 0, made);
           (map.partialMaps || []).forEach((partial) => {
-            if (!Array.isArray(partial.stories)) return;
-            const [row] = partial.stories.splice(toAt, 1);
-            partial.stories.splice(at + 1, 0, row);
+            if (!Array.isArray(partial.cards)) return;
+            const [row] = partial.cards.splice(toAt, 1);
+            partial.cards.splice(at + 1, 0, row);
           });
           toAt = at + 1;
         }
@@ -343,14 +343,14 @@ export const setSliceState = (map, { slice, state, unfinished } = {}) => {
         into.unshift(...going);
         moved += going.length;
       };
-      (target.stories || []).forEach((cards, ci) => {
-        const rows = map.slices[toAt].stories = map.slices[toAt].stories || [];
+      (target.cards || []).forEach((cards, ci) => {
+        const rows = map.slices[toAt].cards = map.slices[toAt].cards || [];
         while (rows.length <= ci) rows.push([]);
         carry(cards || [], rows[ci]);
       });
       (map.partialMaps || []).forEach((partial) => {
-        (partial.stories?.[at] || []).forEach((cards, ci) => {
-          const rows = partial.stories[toAt] = partial.stories[toAt] || [];
+        (partial.cards?.[at] || []).forEach((cards, ci) => {
+          const rows = partial.cards[toAt] = partial.cards[toAt] || [];
           while (rows.length <= ci) rows.push([]);
           carry(cards || [], rows[ci]);
         });

@@ -12,14 +12,14 @@ steps:
   - Order
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: One
         - name: Two
       Order:
         - name: Pick size
   - name: Later
-    stories:
+    cards:
       Browse:
         - name: Offers
 `;
@@ -81,7 +81,7 @@ test('a title changed by someone else redraws that card alone, and typing elsewh
   expect(await mine.evaluate(t => [t.selectionStart, t.selectionEnd, !!t.closest('.story-card').__seen])).toEqual([7, 7, true]);
   await page.keyboard.type(' more');
   await expect(mine).toHaveValue('One and more');
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].name).toBe('One and more');
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].name).toBe('One and more');
 });
 
 test('a card that moves to another step is drawn again, and deleting it removes the right card', async ({ page, createMap, pullMap }) => {
@@ -106,7 +106,7 @@ test('a card that moves to another step is drawn again, and deleting it removes 
   await deleteFromMenu(page, moved);
   expect(await acceptDialog(page)).toBe('Delete "Two"?');
   await expect.poll(() => cardNames(page, 1)).toEqual(['Pick size']);
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories.map(cards => cards.map(c => c.name))).toEqual([['One'], ['Pick size']]);
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards.map(cards => cards.map(c => c.name))).toEqual([['One'], ['Pick size']]);
 });
 
 test('the question before a delete uses the title as it is now, on a card that was kept', async ({ page, createMap }) => {
@@ -211,7 +211,7 @@ for (const redraw of ['keep', 'full']) {
     await other.locator('.slice-container').nth(1).locator('.story-column').first().locator('.btn-add-story').click();
     await other.keyboard.type('Added meanwhile');
     await other.keyboard.press('Escape');
-    await expect.poll(async () => (await pullMap(id)).slices[1].stories[0].map(c => c.name)).toEqual(['Offers', 'Added meanwhile']);
+    await expect.poll(async () => (await pullMap(id)).slices[1].cards[0].map(c => c.name)).toEqual(['Offers', 'Added meanwhile']);
     await page.waitForTimeout(400);
 
     // The drag carries on and the card is dropped
@@ -224,7 +224,7 @@ for (const redraw of ['keep', 'full']) {
     await expect.poll(() => shown(page)).toEqual(expected);
     await expect.poll(() => shown(other)).toEqual(expected);
     await expect(page.locator('.sortable-drag, .sortable-ghost, .sortable-chosen')).toHaveCount(0);
-    await expect.poll(async () => (await pullMap(id)).slices.map(s => s.stories.map(cards => cards.map(c => c.name)))).toEqual(expected);
+    await expect.poll(async () => (await pullMap(id)).slices.map(s => s.cards.map(cards => cards.map(c => c.name)))).toEqual(expected);
   });
 }
 
@@ -268,7 +268,7 @@ steps:
   - Browse
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
 ${Array.from({ length: cards }, (_, i) => `        - name: Card ${i + 1}`).join('\n')}
 `;

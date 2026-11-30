@@ -9,7 +9,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: One
         - name: Two

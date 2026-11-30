@@ -7,7 +7,7 @@ steps:
   - Order
 slices:
   - name: Phase 1
-    stories:
+    cards:
       Browse:
         - name: Drink list with prices
           status: done
@@ -17,7 +17,7 @@ slices:
         - name: Pick size
           status: blocked
   - name: Phase 2
-    stories:
+    cards:
       Browse:
         - name: Favourites
 `;
@@ -43,7 +43,7 @@ test('marking a slice complete offers to move the cards that are not done to the
   await expect.poll(() => cardNames(page, 1)).toEqual(['Search by name', 'Favourites', 'Pick size']);
   await expect.poll(async () => {
     const map = await pullMap(id);
-    return [map.slices[0].stories[0].length, map.slices[1].stories[0][0]?.name];
+    return [map.slices[0].cards[0].length, map.slices[1].cards[0][0]?.name];
   }).toEqual([1, 'Search by name']);
 
   // One undo puts everything back

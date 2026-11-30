@@ -10,8 +10,8 @@ const coffee = {
   activities: [[{ name: 'Order a coffee' }], []],
   legend: [{ color: '#fef08a', label: 'Tasks' }, { color: '#a5f3fc', label: 'Notes' }],
   slices: [
-    { name: 'MVP', stories: [[{ name: 'Drink list', status: 'done', points: 3 }, { name: 'Ask the baristas', color: '#a5f3fc' }], [{ name: 'Pay by card', status: 'in-progress', points: 5 }]] },
-    { name: 'Later', stories: [[{ name: 'Search' }], []] },
+    { name: 'MVP', cards: [[{ name: 'Drink list', status: 'done', points: 3 }, { name: 'Ask the baristas', color: '#a5f3fc' }], [{ name: 'Pay by card', status: 'in-progress', points: 5 }]] },
+    { name: 'Later', cards: [[{ name: 'Search' }], []] },
   ],
 };
 
@@ -20,7 +20,7 @@ const ctx = {
   loadAndSerialize: async (id) => {
     if (id === 'abcd1234') return { ...coffee, backups: [{ id: 'b1' }] };
     // Points on the done card only, the way a team records them as work finishes
-    if (id === 'done1234') return { app: 'storymap', v: 1, name: 'Shop', id, locked: false, steps: [{ name: 'Pay' }], slices: [{ name: 'MVP', stories: [[{ name: 'Card', status: 'done', points: 3 }, { name: 'Wallet', status: 'planned' }]] }], backups: [] };
+    if (id === 'done1234') return { app: 'storymap', v: 1, name: 'Shop', id, locked: false, steps: [{ name: 'Pay' }], slices: [{ name: 'MVP', cards: [[{ name: 'Card', status: 'done', points: 3 }, { name: 'Wallet', status: 'planned' }]] }], backups: [] };
     return null;
   },
   contentEtag: () => '"v1"',
@@ -129,7 +129,7 @@ describe('the MCP read tools', () => {
     const { content, isError } = await call('get_map', { map: 'https://storymaps.io/p/proj1234/abcd1234#card-x' });
     assert.equal(isError, undefined);
     assert.match(content[0].text, /^version: "v1"\n\nname: Coffee App\n/);
-    assert.match(content[0].text, /stories:\n {6}Browse:\n {8}- name: Drink list\n {10}status: done/);
+    assert.match(content[0].text, /cards:\n {6}Browse:\n {8}- name: Drink list\n {10}status: done/);
     assert.doesNotMatch(content[0].text, /backups/);
   });
 
@@ -150,7 +150,7 @@ describe('the MCP read tools', () => {
   });
 
   test('progressOf leaves out cards in a legend colour that is not for tasks', () => {
-    const { overall } = progressOf({ legend: [{ color: '#a5f3fc', label: 'Notes' }], slices: [{ name: 'A', stories: { Pay: [{ name: 'x', status: 'blocked' }, { name: 'note', color: '#a5f3fc', status: 'done' }] } }] });
+    const { overall } = progressOf({ legend: [{ color: '#a5f3fc', label: 'Notes' }], slices: [{ name: 'A', cards: { Pay: [{ name: 'x', status: 'blocked' }, { name: 'note', color: '#a5f3fc', status: 'done' }] } }] });
     assert.deepEqual([overall.cards, overall.done, overall.blocked], [1, 0, 1]);
   });
 

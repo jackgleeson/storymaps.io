@@ -14,22 +14,22 @@ const richMap = () => ({
   v: 1,
   name: 'Coffee app',
   steps: [
-    { name: 'Browse', color: '#fecdd3', body: 'The menu', url: 'https://example.com/browse', status: 'done', points: 3, tags: ['ux'] },
+    { name: 'Browse', color: '#fecdd3', details: 'The menu', url: 'https://example.com/browse', status: 'done', points: 3, tags: ['ux'] },
     { name: 'Order' },
   ],
   users: [[{ name: 'Customer' }], []],
-  activities: [[{ name: 'Find a drink' }], [{ name: 'Pay', body: 'At the till' }]],
+  activities: [[{ name: 'Find a drink' }], [{ name: 'Pay', details: 'At the till' }]],
   slices: [
     {
       name: 'MVP',
-      stories: [
-        [{ name: 'List drinks', body: 'Hot and cold', color: '#a5f3fc', url: 'https://example.com/list', status: 'in-progress', points: 0, tags: ['menu', 'api'] }],
+      cards: [
+        [{ name: 'List drinks', details: 'Hot and cold', color: '#a5f3fc', url: 'https://example.com/list', status: 'in-progress', points: 0, tags: ['menu', 'api'] }],
         [{ name: 'Card payment' }],
       ],
       goal: 'Take the first order',
       targetDate: '2026-11-14',
     },
-    { name: 'Later', stories: [[], []], collapsed: true, closedReason: 'complete' },
+    { name: 'Later', cards: [[], []], collapsed: true, closedReason: 'complete' },
   ],
   legend: [{ color: '#fef08a', label: 'Tasks' }],
   notes: 'Remember the oat milk',
@@ -52,15 +52,15 @@ describe('YAML round trip', () => {
   });
 
   test('older files that prefix duplicate steps with the activity still import', () => {
-    const out = importFromYaml('name: x\nsteps:\n  - "Buy: Search"\n  - "Sell: Search"\nslices:\n  - name: MVP\n    stories:\n      "Sell: Search":\n        - name: Find buyers\n');
+    const out = importFromYaml('name: x\nsteps:\n  - "Buy: Search"\n  - "Sell: Search"\nslices:\n  - name: MVP\n    cards:\n      "Sell: Search":\n        - name: Find buyers\n');
     assert.deepEqual(out.steps.map(s => s.name), ['Buy: Search', 'Sell: Search']);
-    assert.deepEqual(out.slices[0].stories[1], [{ name: 'Find buyers' }]);
+    assert.deepEqual(out.slices[0].cards[1], [{ name: 'Find buyers' }]);
   });
 
   test('several unnamed steps stay unnamed and keep their cards', () => {
-    const out = roundTrip({ name: 'x', steps: [{ name: '' }, { name: '' }], slices: [{ name: 'MVP', stories: [[{ name: 'One' }], [{ name: 'Two' }]] }] });
+    const out = roundTrip({ name: 'x', steps: [{ name: '' }, { name: '' }], slices: [{ name: 'MVP', cards: [[{ name: 'One' }], [{ name: 'Two' }]] }] });
     assert.deepEqual(out.steps.map(s => s.name), ['', '']);
-    assert.deepEqual(out.slices[0].stories.map(c => c.map(s => s.name)), [['One'], ['Two']]);
+    assert.deepEqual(out.slices[0].cards.map(c => c.map(s => s.name)), [['One'], ['Two']]);
   });
 
   test('steps with the same name keep their names and their cards', () => {
@@ -68,10 +68,10 @@ describe('YAML round trip', () => {
       name: 'x',
       steps: [{ name: 'Search' }, { name: 'Search' }],
       activities: [[{ name: 'Buy' }], [{ name: 'Sell' }]],
-      slices: [{ name: 'MVP', stories: [[{ name: 'Find homes' }], [{ name: 'Find buyers' }]] }],
+      slices: [{ name: 'MVP', cards: [[{ name: 'Find homes' }], [{ name: 'Find buyers' }]] }],
     };
     const out = roundTrip(map);
-    assert.deepEqual(out.slices[0].stories.map(c => c.map(s => s.name)), [['Find homes'], ['Find buyers']]);
+    assert.deepEqual(out.slices[0].cards.map(c => c.map(s => s.name)), [['Find homes'], ['Find buyers']]);
     assert.deepEqual(out.steps.map(s => s.name), ['Search', 'Search']);
   });
 
@@ -85,10 +85,10 @@ describe('YAML round trip', () => {
     const out = roundTrip({
       name: 'x',
       steps: [{ name: 'Browse' }, { name: '', hidden: true }],
-      slices: [{ name: 'MVP', stories: [[{ name: 'List drinks' }], [{ name: 'Kept card' }]] }],
+      slices: [{ name: 'MVP', cards: [[{ name: 'List drinks' }], [{ name: 'Kept card' }]] }],
     });
     assert.equal(out.steps[1].hidden, undefined);
-    assert.deepEqual(out.slices[0].stories[1], [{ name: 'Kept card' }]);
+    assert.deepEqual(out.slices[0].cards[1], [{ name: 'Kept card' }]);
   });
 
   test('an empty, unnamed hidden step is still a spacer', () => {
@@ -124,29 +124,29 @@ describe('YAML round trip', () => {
   });
 
   test('task cards with no colour stay without one', () => {
-    const out = importFromYaml('name: x\nsteps:\n  - A\nslices:\n  - name: One\n    stories:\n      A:\n        - name: p\n        - name: q\n');
-    assert.deepEqual(out.slices[0].stories[0], [{ name: 'p' }, { name: 'q' }]);
+    const out = importFromYaml('name: x\nsteps:\n  - A\nslices:\n  - name: One\n    cards:\n      A:\n        - name: p\n        - name: q\n');
+    assert.deepEqual(out.slices[0].cards[0], [{ name: 'p' }, { name: 'q' }]);
   });
 
   test('partial maps and the steps that use them survive', () => {
     const out = roundTrip({
       name: 'x',
       steps: [{ name: 'Browse' }, { partialMapId: 'pm000001', partialMapOrigin: true }, { name: 'Done' }, { partialMapId: 'pm000001' }],
-      slices: [{ name: 'MVP', stories: [[{ name: 'List' }], [], [], []] }],
+      slices: [{ name: 'MVP', cards: [[{ name: 'List' }], [], [], []] }],
       partialMaps: [{
         id: 'pm000001',
         name: 'Checkout',
         users: [[]],
         activities: [[{ name: 'Pay up' }]],
         steps: [{ name: 'Pay' }],
-        stories: [[[{ name: 'Apple Pay' }]]],
+        cards: [[[{ name: 'Apple Pay' }]]],
       }],
     });
     const [pm] = out.partialMaps;
     assert.equal(pm.name, 'Checkout');
     assert.deepEqual(pm.steps.map(s => s.name), ['Pay']);
     assert.deepEqual(pm.activities, [[{ name: 'Pay up' }]]);
-    assert.deepEqual(pm.stories, [[[{ name: 'Apple Pay' }]]]);
+    assert.deepEqual(pm.cards, [[[{ name: 'Apple Pay' }]]]);
     assert.deepEqual(out.steps[1], { partialMapId: pm.id, partialMapOrigin: true });
     assert.deepEqual(out.steps[3], { partialMapId: pm.id });
   });
@@ -196,7 +196,7 @@ describe('validateYaml', () => {
   const check = (yaml) => validateYaml(jsyaml.load(yaml));
 
   test('a valid map passes', () => {
-    assert.deepEqual(check(MAP + 'slices:\n  - name: MVP\n    stories:\n      Sign up:\n        - name: Form\n'), { valid: true, errors: [], warnings: [] });
+    assert.deepEqual(check(MAP + 'slices:\n  - name: MVP\n    cards:\n      Sign up:\n        - name: Form\n'), { valid: true, errors: [], warnings: [] });
   });
 
   test('needs at least one step', () => {
@@ -208,7 +208,7 @@ describe('validateYaml', () => {
   });
 
   test('rejects cards that point at a step that does not exist', () => {
-    const { errors } = check(MAP + 'users:\n  - name: Guest\n    step: Nope\nslices:\n  - name: MVP\n    stories:\n      Missing:\n        - name: Form\n');
+    const { errors } = check(MAP + 'users:\n  - name: Guest\n    step: Nope\nslices:\n  - name: MVP\n    cards:\n      Missing:\n        - name: Form\n');
     assert.deepEqual(errors, ['users[0] references unknown step "Nope"', 'Slice "MVP" references unknown step "Missing"']);
   });
 
@@ -217,7 +217,7 @@ describe('validateYaml', () => {
   });
 
   test('warns about an unknown status but still passes', () => {
-    const result = check(MAP + 'slices:\n  - name: MVP\n    stories:\n      Sign up:\n        - name: Form\n          status: someday\n');
+    const result = check(MAP + 'slices:\n  - name: MVP\n    cards:\n      Sign up:\n        - name: Form\n          status: someday\n');
     assert.equal(result.valid, true);
     assert.equal(result.warnings.length, 1);
   });
@@ -225,7 +225,7 @@ describe('validateYaml', () => {
 
 describe('validateYaml: values of the wrong kind', () => {
   const check = (yaml) => validateYaml(jsyaml.load(yaml));
-  const SLICE = 'slices:\n  - name: MVP\n    stories:\n      Sign up:\n        - name: Form\n';
+  const SLICE = 'slices:\n  - name: MVP\n    cards:\n      Sign up:\n        - name: Form\n';
   const bad = {
     'a card colour that is not text': [MAP + SLICE + '          color: {a: 1}\n', /"color" must be text/],
     'a card colour that is a number': [MAP + SLICE + '          color: 5\n', /"color" must be text\. Put it in quotes: "5"/],
@@ -237,7 +237,7 @@ describe('validateYaml: values of the wrong kind', () => {
     'a slice name that is a number': [MAP + SLICE.replace('name: MVP', 'name: 2026'), /slices\[0\]: "name" must be text\. Put it in quotes: "2026"/],
     'a slice that is only a word': [MAP + 'slices:\n  - oops\n', /slices\[0\] must be a slice/],
     'slices that are not a list': [MAP + 'slices:\n  a: 1\n', /"slices" must be a list/],
-    'cards that are not a list': [MAP + 'slices:\n  - name: MVP\n    stories:\n      Sign up: oops\n', /cards under "Sign up" must be a list/],
+    'cards that are not a list': [MAP + 'slices:\n  - name: MVP\n    cards:\n      Sign up: oops\n', /cards under "Sign up" must be a list/],
     'a map name that is not text': ['name: {a: 1}\nsteps:\n  - A\n', /"name" must be text/],
     'a step name that is not text': ['name: x\nsteps:\n  - name: {a: 1}\n', /steps\[0\]: "name" must be text/],
     'a step that is a number': ['name: x\nsteps:\n  - A\n  - 7\n', /steps\[1\] must be a step name/],
@@ -259,7 +259,7 @@ describe('validateYaml: values of the wrong kind', () => {
   });
 
   test('a card can be only a name, and a number is a fine card name', () => {
-    assert.ok(check(MAP + 'slices:\n  - name: MVP\n    stories:\n      Sign up:\n        - Form\n        - name: 42\n').valid);
+    assert.ok(check(MAP + 'slices:\n  - name: MVP\n    cards:\n      Sign up:\n        - Form\n        - name: 42\n').valid);
   });
 });
 
@@ -281,7 +281,7 @@ describe('project key', () => {
 });
 
 describe('a # typed without quotes', () => {
-  const card = (yaml) => importFromYaml(`steps:\n  - Pay\nslices:\n  - name: MVP\n    stories:\n      Pay:\n${yaml}`).slices[0].stories[0][0];
+  const card = (yaml) => importFromYaml(`steps:\n  - Pay\nslices:\n  - name: MVP\n    cards:\n      Pay:\n${yaml}`).slices[0].cards[0][0];
 
   test('a ticket number in a title is kept, where YAML alone would drop it as a comment', () => {
     assert.equal(jsyaml.load('name: Price history (Gitea #12)').name, 'Price history (Gitea');
@@ -290,7 +290,7 @@ describe('a # typed without quotes', () => {
   });
 
   test('the same goes for a one-line body, a slice goal, a legend label and a colour', () => {
-    assert.equal(card('        - name: Pay\n          body: See #44 first').body, 'See #44 first');
+    assert.equal(card('        - name: Pay\n          details: See #44 first').details, 'See #44 first');
     assert.equal(card('        - name: Pay\n          color: #fca5a5').color, '#fca5a5');
     const map = loadYaml('legend:\n  - color: #fef08a\n    label: Tasks #1\nslices:\n  - name: MVP\n    goal: Ship #12 first');
     assert.deepEqual(map.legend, [{ color: '#fef08a', label: 'Tasks #1' }]);
@@ -298,9 +298,9 @@ describe('a # typed without quotes', () => {
   });
 
   test('steps and tags written as list items keep theirs, and so does a step name over its cards', () => {
-    const map = importFromYaml('steps:\n  - Pay #2\n  - Confirm\nslices:\n  - name: MVP\n    stories:\n      Pay #2:\n        - name: Card\n          tags:\n            - #urgent\n            - 3rd-party');
+    const map = importFromYaml('steps:\n  - Pay #2\n  - Confirm\nslices:\n  - name: MVP\n    cards:\n      Pay #2:\n        - name: Card\n          tags:\n            - #urgent\n            - 3rd-party');
     assert.deepEqual(map.steps.map(s => s.name), ['Pay #2', 'Confirm']);
-    assert.deepEqual(map.slices[0].stories[0], [{ name: 'Card', tags: ['#urgent', '3rd-party'] }]);
+    assert.deepEqual(map.slices[0].cards[0], [{ name: 'Card', tags: ['#urgent', '3rd-party'] }]);
   });
 
   test('a # followed by a space stays a comment, and is reported with its line', () => {
@@ -326,7 +326,7 @@ describe('a # typed without quotes', () => {
       '    url: https://example.com/page#section',
       'slices:',
       '  - name: MVP',
-      '    stories:',
+      '    cards:',
       '      Pay:',
       '        - name: Card',
       '          body: >-',

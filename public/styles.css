@@ -2172,13 +2172,13 @@ html.safari .map-body {
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.8);
 }
 
-.partial-map-preview-col .story-card.has-body .btn-expand {
+.partial-map-preview-col .story-card.has-details .btn-expand {
     opacity: 0.5;
     pointer-events: auto;
     cursor: pointer;
 }
 
-.partial-map-preview-col .story-card.has-body .btn-expand:hover {
+.partial-map-preview-col .story-card.has-details .btn-expand:hover {
     opacity: 1;
 }
 
@@ -2876,7 +2876,7 @@ body.tour-active .log-stats {
     cursor: pointer;
 }
 /* Slice Stories Area */
-.slice-stories-area {
+.slice-cards-area {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -2921,7 +2921,7 @@ body.tour-active .log-stats {
 }
 
 /* Stories Row */
-.stories-row {
+.cards-row {
     display: flex;
     gap: 10px;
 }
@@ -4005,7 +4005,7 @@ html.dark-mode .slice-container.slice-spotlight-land {
     background-color: #f0f0f0;
 }
 
-.story-card.has-body .btn-expand {
+.story-card.has-details .btn-expand {
     opacity: 0.5;
 }
 
@@ -8341,7 +8341,7 @@ body.read-only-mode .empty-backbone-column {
 @media (any-hover: none) {
     .viewer-count { display: none !important; }
 
-    .story-card.has-body .btn-expand { opacity: 0.5; }
+    .story-card.has-details .btn-expand { opacity: 0.5; }
 }
 
 /* On touch devices, stretch tabs to full width so they stay aligned

@@ -267,22 +267,22 @@ describe('Azure DevOps work items', () => {
       { id: 7, title: 'Loose bug', type: 'Bug', state: 'Active' },
     ]);
     assert.equal(epics.length, 2);
-    assert.deepEqual({ ...epics[0], stories: epics[0].stories.map(s => s.summary) },
-      { key: '1', summary: 'Checkout', status: 'in-progress', description: 'Paying', stories: ['Cards', 'Visa', 'Write the runbook'] });
-    assert.deepEqual(epics[0].stories[1], { key: '3', summary: 'Visa', type: 'User Story', status: 'done', stateName: 'Closed', description: 'Take Visa', points: 3, labels: ['backend'] });
-    assert.deepEqual(epics[1], { key: null, summary: 'No epic', stories: [{ key: '7', summary: 'Loose bug', type: 'Bug', status: 'in-progress', stateName: 'Active', description: undefined, points: undefined, labels: [] }] });
+    assert.deepEqual({ ...epics[0], cards: epics[0].cards.map(s => s.summary) },
+      { key: '1', summary: 'Checkout', status: 'in-progress', description: 'Paying', cards: ['Cards', 'Visa', 'Write the runbook'] });
+    assert.deepEqual(epics[0].cards[1], { key: '3', summary: 'Visa', type: 'User Story', status: 'done', stateName: 'Closed', description: 'Take Visa', points: 3, labels: ['backend'] });
+    assert.deepEqual(epics[1], { key: null, summary: 'No epic', cards: [{ key: '7', summary: 'Loose bug', type: 'Bug', status: 'in-progress', stateName: 'Active', description: undefined, points: undefined, labels: [] }] });
   });
 
   test('the review step names each status the way the project does', () => {
     const story = (status, stateName) => ({ status, stateName });
     // The Basic process
-    assert.deepEqual(azureStateNames([{ stories: [story('planned', 'To Do'), story('in-progress', 'Doing'), story('planned', 'To Do')] }]),
+    assert.deepEqual(azureStateNames([{ cards: [story('planned', 'To Do'), story('in-progress', 'Doing'), story('planned', 'To Do')] }]),
       { planned: 'To Do', 'in-progress': 'Doing' });
     // The Agile process, where one status covers two states, and an epic with a state of its own
-    assert.deepEqual(azureStateNames([{ status: 'planned', stateName: 'New', stories: [story('in-progress', 'Active'), story('in-progress', 'Resolved'), story('done', 'Closed')] }]),
+    assert.deepEqual(azureStateNames([{ status: 'planned', stateName: 'New', cards: [story('in-progress', 'Active'), story('in-progress', 'Resolved'), story('done', 'Closed')] }]),
       { planned: 'New', 'in-progress': 'Active, Resolved', done: 'Closed' });
     // Rows with no state name leave the usual words in place
-    assert.deepEqual(azureStateNames([{ stories: [story('planned', undefined)] }]), {});
+    assert.deepEqual(azureStateNames([{ cards: [story('planned', undefined)] }]), {});
   });
 
   test('the link to a work item needs the organization and the project', () => {
@@ -320,7 +320,7 @@ describe('Azure DevOps CSV', () => {
     assert.deepEqual(items.map(i => [i.title, i.parentId]), [
       ['Checkout', undefined], ['Cards', '1'], ['Visa', '2'], ['Cash', '1'], ['Account', undefined], ['Sign in', '5'],
     ]);
-    assert.deepEqual(groupWorkItems(items).map(e => [e.summary, e.stories.map(s => s.summary)]), [
+    assert.deepEqual(groupWorkItems(items).map(e => [e.summary, e.cards.map(s => s.summary)]), [
       ['Checkout', ['Cards', 'Visa', 'Cash']], ['Account', ['Sign in']],
     ]);
   });

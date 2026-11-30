@@ -62,7 +62,7 @@ const snapshotState = () => JSON.stringify({
     activities: cloneCardMap(state.activities),
     slices: state.slices.map(s => ({
         ...s,
-        stories: cloneCardMap(s.stories)
+        cards: cloneCardMap(s.cards)
     })),
     legend: state.legend,
     notes: state.notes,
@@ -71,11 +71,11 @@ const snapshotState = () => JSON.stringify({
         columns: pm.columns.map(c => ({ ...c, tags: [...(c.tags || [])] })),
         users: cloneCardMap(pm.users || {}),
         activities: cloneCardMap(pm.activities || {}),
-        stories: Object.fromEntries(
-            Object.entries(pm.stories).map(([sliceId, colStories]) => [
+        cards: Object.fromEntries(
+            Object.entries(pm.cards).map(([sliceId, colCards]) => [
                 sliceId,
                 Object.fromEntries(
-                    Object.entries(colStories).map(([colId, stories]) => [colId, stories.map(st => ({ ...st, tags: [...(st.tags || [])] }))])
+                    Object.entries(colCards).map(([colId, cards]) => [colId, cards.map(st => ({ ...st, tags: [...(st.tags || [])] }))])
                 )
             ])
         )
@@ -151,7 +151,7 @@ export const updateUndoRedoButtons = () => {
 
 // Compare two serialized states and return positions of changed elements
 const findChangedPositions = (before, after) => {
-    const changes = { columns: [], stories: [], sliceNames: [], backboneCards: [] };
+    const changes = { columns: [], cards: [], sliceNames: [], backboneCards: [] };
 
     // Compare columns (steps)
     const maxCols = Math.max(before.steps?.length || 0, after.steps?.length || 0);
@@ -179,7 +179,7 @@ const findChangedPositions = (before, after) => {
         }
     }
 
-    // Compare slices and stories
+    // Compare slices and cards
     const maxSlices = Math.max(before.slices?.length || 0, after.slices?.length || 0);
     for (let si = 0; si < maxSlices; si++) {
         const bSlice = before.slices?.[si];
@@ -190,17 +190,17 @@ const findChangedPositions = (before, after) => {
             changes.sliceNames.push(si);
         }
 
-        // Compare stories in each column
-        const bStories = bSlice?.stories || [];
-        const aStories = aSlice?.stories || [];
+        // Compare cards in each column
+        const bCards = bSlice?.cards || [];
+        const aCards = aSlice?.cards || [];
         for (let ci = 0; ci < maxCols; ci++) {
-            const bColStories = bStories[ci] || [];
-            const aColStories = aStories[ci] || [];
-            const maxStories = Math.max(bColStories.length, aColStories.length);
+            const bColCards = bCards[ci] || [];
+            const aColCards = aCards[ci] || [];
+            const maxCards = Math.max(bColCards.length, aColCards.length);
 
-            for (let sti = 0; sti < maxStories; sti++) {
-                if (JSON.stringify(bColStories[sti]) !== JSON.stringify(aColStories[sti])) {
-                    changes.stories.push({ slice: si, col: ci, story: sti });
+            for (let sti = 0; sti < maxCards; sti++) {
+                if (JSON.stringify(bColCards[sti]) !== JSON.stringify(aColCards[sti])) {
+                    changes.cards.push({ slice: si, col: ci, story: sti });
                 }
             }
         }
@@ -238,8 +238,8 @@ const highlightChangedElements = (changes) => {
         if (card) card.classList.add('undo-highlight');
     });
 
-    // Highlight changed stories
-    changes.stories.forEach(({ slice: sliceIdx, col: colIdx, story: storyIdx }) => {
+    // Highlight changed cards
+    changes.cards.forEach(({ slice: sliceIdx, col: colIdx, story: storyIdx }) => {
         const slice = state.slices[sliceIdx];
         const col = state.columns[colIdx];
         if (!slice || !col || selectedColIds.has(col.id)) return;
@@ -292,7 +292,7 @@ export const initState = () => {
     ];
     state.notes = '';
     state.slices = [
-        { id: generateId(), name: '', collapsed: false, stories: { [column.id]: [createStory('New Task', '#fef08a')] } }
+        { id: generateId(), name: '', collapsed: false, cards: { [column.id]: [createStory('New Task', '#fef08a')] } }
     ];
 };
 
@@ -324,8 +324,8 @@ export const hasContent = () => {
     }
     if (state.slices.some(s => s.name)) return true;
     for (const slice of state.slices) {
-        for (const stories of Object.values(slice.stories)) {
-            if (stories.length > 0) return true;
+        for (const cards of Object.values(slice.cards)) {
+            if (cards.length > 0) return true;
         }
     }
     return false;
@@ -335,10 +335,10 @@ export const hasContent = () => {
 // still showing their starter text, with no name, notes or partials. There is nothing on it to
 // add to and nothing to lose, so an import fills it without asking.
 export const isUntouched = () => {
-    const starter = (card) => !card.body && !card.url && (!card.name || STARTER_NAMES.has(card.name));
+    const starter = (card) => !card.details && !card.url && (!card.name || STARTER_NAMES.has(card.name));
     if (state.name || state.notes || state.partialMaps.length || state.columns.length > 1 || state.slices.length > 1) return false;
     if (!state.columns.every(col => !col.partialMapId && starter(col))) return false;
-    const cards = [state.users, state.activities, ...state.slices.map(slice => slice.stories)].flatMap(rows => Object.values(rows).flat());
+    const cards = [state.users, state.activities, ...state.slices.map(slice => slice.cards)].flatMap(rows => Object.values(rows).flat());
     return cards.length <= 3 && cards.every(starter) && state.slices.every(slice => !slice.name);
 };
 
@@ -364,11 +364,11 @@ export const rowOf = (item, rows = rowsById()) => rows.get(item?.id) || 'story';
 // The colour a card or step is drawn in: its own, or the colour of its row
 export const shownColorOf = (item, rows) => item?.color || rowColor(rowOf(item, rows));
 
-export const createColumn = (name = '', color = null, url = null, hidden = false, status = null, points = null, tags = [], body = '') => ({ id: generateId(), name, body, color, url, hidden, status, points, tags });
-export const createRefColumn = (partialMapId, origin = true) => ({ id: generateId(), name: '', body: '', color: null, url: null, hidden: false, status: null, points: null, tags: [], partialMapId, partialMapOrigin: origin });
-export const createStory = (name = '', color = null, url = null, hidden = false, status = null, points = null, tags = [], body = '') => ({ id: generateId(), name, body, color, url, hidden, status, points, tags });
+export const createColumn = (name = '', color = null, url = null, hidden = false, status = null, points = null, tags = [], details = '') => ({ id: generateId(), name, details, color, url, hidden, status, points, tags });
+export const createRefColumn = (partialMapId, origin = true) => ({ id: generateId(), name: '', details: '', color: null, url: null, hidden: false, status: null, points: null, tags: [], partialMapId, partialMapOrigin: origin });
+export const createStory = (name = '', color = null, url = null, hidden = false, status = null, points = null, tags = [], details = '') => ({ id: generateId(), name, details, color, url, hidden, status, points, tags });
 export const createSlice = (name = '') => {
-    const slice = { id: generateId(), name, collapsed: false, stories: {} };
-    state.columns.forEach(s => slice.stories[s.id] = []);
+    const slice = { id: generateId(), name, collapsed: false, cards: {} };
+    state.columns.forEach(s => slice.cards[s.id] = []);
     return slice;
 };

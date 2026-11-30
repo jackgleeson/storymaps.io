@@ -63,7 +63,7 @@ legend:
     label: Questions
 slices:
   - name: First release
-    stories:
+    cards:
       Search:
         - name: Search by title
           status: done
@@ -74,7 +74,7 @@ slices:
           points: 5
         - name: Send a reminder
   - name: Later
-    stories:
+    cards:
       Search:
         - name: Send a reminder
       Reserve:
@@ -99,7 +99,7 @@ test('create_map makes a story map from YAML or from a name, and get_map reads i
   assert.match(yaml, /notes: First notes/);
 
   const json = await ok('get_map', { map: id, format: 'json' });
-  assert.equal(JSON.parse(json.slice(json.indexOf('{'))).slices[0].stories[1][0].name, 'Reserve a book');
+  assert.equal(JSON.parse(json.slice(json.indexOf('{'))).slices[0].cards[1][0].name, 'Reserve a book');
   assert.match(await ok('get_map', { map: id, format: 'csv' }), /Search by title/);
 
   const named = await ok('create_map', { name: 'Blank one' });
@@ -108,10 +108,10 @@ test('create_map makes a story map from YAML or from a name, and get_map reads i
 
   assert.match(await ok('get_log', { map: id }), /^Times are in UTC\.\n\S+  AI chat: Created map$/);
   // YAML with no legend still gets the legend the app starts with, and update_map keeps a legend
-  const bare = idIn(await ok('create_map', { yaml: 'name: Bare\nsteps:\n  - Arrive\nslices:\n  - name: MVP\n    stories:\n      Arrive:\n        - name: Buy a ticket\n' }));
+  const bare = idIn(await ok('create_map', { yaml: 'name: Bare\nsteps:\n  - Arrive\nslices:\n  - name: MVP\n    cards:\n      Arrive:\n        - name: Buy a ticket\n' }));
   const bareYaml = await ok('get_map', { map: bare });
   assert.match(bareYaml, /legend:\n  - color: "#fef08a"\n    label: Tasks[\s\S]*label: Edge cases/);
-  await ok('update_map', { map: bare, version: versionOf(bareYaml), yaml: 'name: Bare two\nsteps:\n  - Arrive\nslices:\n  - name: MVP\n    stories:\n      Arrive:\n        - name: Buy a ticket\n' });
+  await ok('update_map', { map: bare, version: versionOf(bareYaml), yaml: 'name: Bare two\nsteps:\n  - Arrive\nslices:\n  - name: MVP\n    cards:\n      Arrive:\n        - name: Buy a ticket\n' });
   assert.match(await ok('get_map', { map: bare }), /name: Bare two\n[\s\S]*label: Edge cases/);
   assert.equal(idIn(await ok('create_map', { yaml: NEW_MAP_TEMPLATE })).length, 8);
 
@@ -168,7 +168,7 @@ test('add_cards, update_cards, move_cards and delete_cards change only the cards
   const added = await ok('add_cards', { map: id, slice: 'Later', step: 'Return', cards: [{ name: 'Scan the barcode', points: 3, tags: ['hardware'] }, { name: 'What if a book is damaged?', legend: 'Questions', details: 'Ask the **librarians**.' }] });
   assert.match(added, /^Added 2 cards\.\n- Scan the barcode \| id: \S+ \| slice: Later \| step: Return \| points: 3 \| tags: hardware \|/);
   const scan = /Scan the barcode \| id: ([a-z0-9]+)/.exec(added)[1];
-  assert.match(await ok('get_map', { map: id }), /- name: What if a book is damaged\?\n\s+body: Ask the \*\*librarians\*\*\.\n\s+color: "#bef264"/);
+  assert.match(await ok('get_map', { map: id }), /- name: What if a book is damaged\?\n\s+details: Ask the \*\*librarians\*\*\.\n\s+color: "#bef264"/);
 
   const changed = await ok('update_cards', { map: id, cards: [{ id: scan, set: { name: 'Scan the barcode to check in', status: 'in-progress', url: 'example.com/scanners' } }] });
   assert.match(changed, /^Changed 1 card\.\n- Scan the barcode to check in \| id: \S+ \| slice: Later \| step: Return \| status: in-progress \| points: 3 \| tags: hardware/);
@@ -222,7 +222,7 @@ test('add_step, add_slice, rename_map and set_notes change the rest of a story m
   await ok('add_cards', { map: id, slice: 'Second release', step: 'Collect', cards: [{ name: 'Show the shelf number' }] });
   const yaml = await ok('get_map', { map: id });
   assert.match(yaml, /steps:\n  - Search\n  - Reserve\n  - Collect\n  - Return/);
-  assert.match(yaml, /- name: Second release\n\s+stories:\n\s+Collect:\n\s+- name: Show the shelf number/);
+  assert.match(yaml, /- name: Second release\n\s+cards:\n\s+Collect:\n\s+- name: Show the shelf number/);
   // The cards that were already there stayed under their steps
   assert.match(await ok('find_cards', { map: id, step: 'Reserve', slice: 'First release' }), /^2 cards/);
   await refused('add_step', { map: id, name: 'search' }, /already a step/);

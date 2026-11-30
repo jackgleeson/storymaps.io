@@ -8,7 +8,7 @@
 
 import { jsonToYamlObj, dumpYaml, importFromYaml } from '../../src/transfer/yaml.js';
 import { exportToCsv } from '../../src/transfer/csv.js';
-import { STATUS_OPTIONS } from '../../src/core/constants.js';
+import { STATUS_OPTIONS, currentKeys } from '../../src/core/constants.js';
 import { ProjectError, MAX_PROJECT_MAPS } from '../projects.js';
 import {
   EditError, cardsOf, placesOf, findCards, addCards, updateCards, setStatus, moveCards, deleteCards,
@@ -220,7 +220,7 @@ const starterMap = (name) => ({
   steps: [{ name: 'New Step' }],
   users: [[{ name: 'User Type' }]],
   activities: [[{ name: 'New Activity' }]],
-  slices: [{ name: '', stories: [[{ name: 'New Task' }]] }],
+  slices: [{ name: '', cards: [[{ name: 'New Task' }]] }],
   legend: DEFAULT_LEGEND.map(entry => ({ ...entry })),
 });
 
@@ -253,10 +253,10 @@ legend:
     label: Edge cases
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse Recipes:
         - name: Recipe cards with photo
-          body: |-
+          details: |-
             Photo, title and cook time on each card.
 
             - Two cards across on a phone
@@ -272,7 +272,7 @@ slices:
         - name: Add title and photo
           points: 3
   - name: V1
-    stories:
+    cards:
       Browse Recipes:
         - name: Search by name
           points: 2
@@ -303,7 +303,7 @@ export const progressOf = (map) => {
     }
     return totals;
   };
-  const cardsIn = (slice) => Object.values(slice.stories || {}).flatMap(cards => (Array.isArray(cards) ? cards : []));
+  const cardsIn = (slice) => Object.values(slice.cards || {}).flatMap(cards => (Array.isArray(cards) ? cards : []));
   const slices = (map.slices || []).map(slice => ({ name: slice.name || '(no name)', state: sliceState(slice), ...count(cardsIn(slice)) }));
   return { overall: count((map.slices || []).flatMap(cardsIn)), slices };
 };
@@ -371,7 +371,7 @@ const CARD_REFS = { type: 'array', items: CARD_REF, minItems: 1, maxItems: 100, 
 
 const CARD_FIELDS = {
   name: { type: 'string', description: 'The name of the card, shown on the story map' },
-  details: { type: ['string', 'null'], description: 'The details under the name, as Markdown (the body field in the YAML). Empty clears them' },
+  details: { type: ['string', 'null'], description: 'The details under the name, as Markdown. Empty clears them' },
   status: { type: ['string', 'null'], enum: [...STATUSES, 'none', null], description: 'The status. none clears it' },
   points: { type: ['number', 'null'], description: 'Story points. null clears them' },
   tags: { type: ['array', 'null'], items: { type: 'string' }, description: 'The tags, replacing any the card has. An empty list clears them' },
@@ -750,7 +750,7 @@ export const TOOLS = [
     run: (ctx, args, env) => withMap(ctx, args, env, (map, id, backups) => {
       const backup = backups.find(b => b.id === String(args.backup || '').trim());
       if (!backup) return problem('No backup has that id. Use list_backups to see the backups there are.');
-      return text(`backup: ${backup.id}\ntaken: ${backup.timestamp}\n\n${dumpYaml(jsonToYamlObj(JSON.parse(backup.data)))}`);
+      return text(`backup: ${backup.id}\ntaken: ${backup.timestamp}\n\n${dumpYaml(jsonToYamlObj(currentKeys(JSON.parse(backup.data))))}`);
     }),
   },
   {

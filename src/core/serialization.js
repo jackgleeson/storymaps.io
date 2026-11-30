@@ -1,7 +1,7 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
 // Serialization / deserialization (pure functions)
 
-import { CARD_COLORS, ownColor, isValidUrl, copySliceDetails, normalizePoints } from '/src/core/constants.js';
+import { CARD_COLORS, ownColor, isValidUrl, copySliceDetails, normalizePoints, currentKeys } from '/src/core/constants.js';
 import { state, createColumn, createStory, createRefColumn, STARTER_NAMES } from '/src/core/state.js';
 import { generateId } from '/src/core/constants.js';
 
@@ -13,7 +13,7 @@ const sanitizeUrl = (url) => isValidUrl(url) ? url : null;
 // same way, so older files that list it come out the same. row is 'users', 'activities' or 'step'.
 const serializeCard = (card, row = null) => {
     const obj = { name: card.name };
-    if (card.body) obj.body = card.body;
+    if (card.details) obj.details = card.details;
     const color = ownColor(card.color, row);
     if (color) obj.color = color;
     if (card.url) obj.url = card.url;
@@ -33,7 +33,7 @@ const deserializeCard = (obj, row = null) => {
         obj.status || obj.st || null,
         normalizePoints(obj.points ?? obj.sp),
         Array.isArray(obj.tags || obj.tg) ? (obj.tags || obj.tg) : [],
-        obj.body || obj.b || ''
+        obj.details || obj.b || ''
     );
 };
 
@@ -46,7 +46,7 @@ const deserializeColumn = (obj) => {
         obj.status || obj.st || null,
         normalizePoints(obj.points ?? obj.sp),
         Array.isArray(obj.tags || obj.tg) ? (obj.tags || obj.tg) : [],
-        obj.body || obj.b || ''
+        obj.details || obj.b || ''
     );
 };
 
@@ -72,7 +72,7 @@ export const serialize = () => ({
     slices: state.slices.map(slice => {
         const obj = {
             name: slice.name,
-            stories: state.columns.map(col => (slice.stories[col.id] || []).map(c => serializeCard(c)))
+            cards: state.columns.map(col => (slice.cards[col.id] || []).map(c => serializeCard(c)))
         };
         if (slice.collapsed) obj.collapsed = true;
         if (slice.closedReason) obj.closedReason = slice.closedReason;
@@ -90,8 +90,8 @@ export const serialize = () => ({
             users: pm.columns.map(c => (pm.users?.[c.id] || []).map(c => serializeCard(c, 'users'))),
             activities: pm.columns.map(c => (pm.activities?.[c.id] || []).map(c => serializeCard(c, 'activities'))),
             steps: pm.columns.map(c => serializeCard(c, 'step')),
-            stories: state.slices.map(slice =>
-                pm.columns.map(c => (pm.stories[slice.id]?.[c.id] || []).map(c => serializeCard(c)))
+            cards: state.slices.map(slice =>
+                pm.columns.map(c => (pm.cards[slice.id]?.[c.id] || []).map(c => serializeCard(c)))
             )
         }))
     })
@@ -124,13 +124,13 @@ const deserializeV1 = (data) => {
             id: generateId(),
             name: slice.name || '',
             collapsed: !!slice.collapsed,
-            stories: {}
+            cards: {}
         };
         if (slice.closedReason) newSlice.closedReason = slice.closedReason;
         copySliceDetails(slice, newSlice);
-        const stories = Array.isArray(slice.stories) ? slice.stories : [];
+        const cards = Array.isArray(slice.cards) ? slice.cards : [];
         state.columns.forEach((col, i) => {
-            newSlice.stories[col.id] = (stories[i] || []).map(c => deserializeCard(c));
+            newSlice.cards[col.id] = (cards[i] || []).map(c => deserializeCard(c));
         });
         return newSlice;
     });
@@ -147,7 +147,7 @@ const deserializeV1 = (data) => {
         const columns = (pm.steps || []).map(deserializeColumn);
         const users = {};
         const activities = {};
-        const stories = {};
+        const cards = {};
         const usersArr = Array.isArray(pm.users) ? pm.users : [];
         columns.forEach((col, i) => {
             users[col.id] = (usersArr[i] || []).map(c => deserializeCard(c, 'users'));
@@ -156,15 +156,15 @@ const deserializeV1 = (data) => {
         columns.forEach((col, i) => {
             activities[col.id] = (activitiesArr[i] || []).map(c => deserializeCard(c, 'activities'));
         });
-        const storiesArr = Array.isArray(pm.stories) ? pm.stories : [];
+        const cardsArr = Array.isArray(pm.cards) ? pm.cards : [];
         state.slices.forEach((slice, si) => {
-            const sliceStories = storiesArr[si] || [];
-            stories[slice.id] = {};
+            const sliceCards = cardsArr[si] || [];
+            cards[slice.id] = {};
             columns.forEach((col, ci) => {
-                stories[slice.id][col.id] = (sliceStories[ci] || []).map(c => deserializeCard(c));
+                cards[slice.id][col.id] = (sliceCards[ci] || []).map(c => deserializeCard(c));
             });
         });
-        return { id: pm.id || generateId(), name: pm.name || '', columns, users, activities, stories };
+        return { id: pm.id || generateId(), name: pm.name || '', columns, users, activities, cards };
     }) : [];
 };
 
@@ -183,25 +183,25 @@ const deserializeLegacy = (data) => {
     state.slices = [];
     data.s.forEach(slice => {
         const rowType = slice.rt || null;
-        const stories = Array.isArray(slice.t) ? slice.t : [];
+        const cards = Array.isArray(slice.t) ? slice.t : [];
 
         if (rowType === 'Users') {
             state.columns.forEach((col, i) => {
-                state.users[col.id] = (stories[i] || []).map(c => deserializeCard(c, 'users'));
+                state.users[col.id] = (cards[i] || []).map(c => deserializeCard(c, 'users'));
             });
         } else if (rowType === 'Activities') {
             state.columns.forEach((col, i) => {
-                state.activities[col.id] = (stories[i] || []).map(c => deserializeCard(c, 'activities'));
+                state.activities[col.id] = (cards[i] || []).map(c => deserializeCard(c, 'activities'));
             });
         } else {
             const newSlice = {
                 id: generateId(),
                 name: slice.n || '',
                 collapsed: !!slice.col,
-                stories: {}
+                cards: {}
             };
             state.columns.forEach((col, i) => {
-                newSlice.stories[col.id] = (stories[i] || []).map(c => deserializeCard(c));
+                newSlice.cards[col.id] = (cards[i] || []).map(c => deserializeCard(c));
             });
             state.slices.push(newSlice);
         }
@@ -216,7 +216,8 @@ const deserializeLegacy = (data) => {
     state.partialMaps = [];
 };
 
-export const appendImport = (data) => {
+export const appendImport = (given) => {
+    const data = currentKeys(given);
     const newCols = (data.steps || []).map(deserializeColumn);
 
     // Insert a hidden spacer column before the appended content
@@ -231,7 +232,7 @@ export const appendImport = (data) => {
     if (spacer) {
         state.users[spacer.id] = [];
         state.activities[spacer.id] = [];
-        state.slices.forEach(s => { s.stories[spacer.id] = []; });
+        state.slices.forEach(s => { s.cards[spacer.id] = []; });
     }
 
     // Append users/activities for new columns (existing ones untouched)
@@ -248,10 +249,10 @@ export const appendImport = (data) => {
         const existing = state.slices.find(s => s.name === sliceName);
 
         if (existing) {
-            // Merge: add stories for new columns into existing slice
+            // Merge: add cards for new columns into existing slice
             newCols.forEach((col, i) => {
-                const stories = Array.isArray(slice.stories) ? slice.stories : [];
-                existing.stories[col.id] = (stories[i] || []).map(c => deserializeCard(c));
+                const cards = Array.isArray(slice.cards) ? slice.cards : [];
+                existing.cards[col.id] = (cards[i] || []).map(c => deserializeCard(c));
             });
         } else {
             // Create new slice with empty cells for pre-existing columns
@@ -259,17 +260,17 @@ export const appendImport = (data) => {
                 id: generateId(),
                 name: sliceName,
                 collapsed: !!slice.collapsed,
-                stories: {}
+                cards: {}
             };
             if (slice.closedReason) newSlice.closedReason = slice.closedReason;
             copySliceDetails(slice, newSlice);
             state.columns.forEach(col => {
                 const newColIndex = newCols.indexOf(col);
                 if (newColIndex === -1) {
-                    newSlice.stories[col.id] = [];
+                    newSlice.cards[col.id] = [];
                 } else {
-                    const stories = Array.isArray(slice.stories) ? slice.stories : [];
-                    newSlice.stories[col.id] = (stories[newColIndex] || []).map(c => deserializeCard(c));
+                    const cards = Array.isArray(slice.cards) ? slice.cards : [];
+                    newSlice.cards[col.id] = (cards[newColIndex] || []).map(c => deserializeCard(c));
                 }
             });
             state.slices.push(newSlice);
@@ -279,7 +280,7 @@ export const appendImport = (data) => {
     // Existing slices need empty arrays for new columns
     state.slices.forEach(slice => {
         newCols.forEach(col => {
-            if (!slice.stories[col.id]) slice.stories[col.id] = [];
+            if (!slice.cards[col.id]) slice.cards[col.id] = [];
         });
     });
 };
@@ -297,21 +298,23 @@ export const appendCardsUnderBackbone = (cards, sliceName = 'Imported') => {
     if (!steps.length || !cards.length) return false;
     let slice = state.slices.find(s => s.name === sliceName);
     if (!slice) {
-        slice = { id: generateId(), name: sliceName, collapsed: false, stories: {} };
-        state.columns.forEach(col => { slice.stories[col.id] = []; });
+        slice = { id: generateId(), name: sliceName, collapsed: false, cards: {} };
+        state.columns.forEach(col => { slice.cards[col.id] = []; });
         state.slices.push(slice);
     }
     cards.forEach((card, i) => {
         const col = steps[i % steps.length];
-        (slice.stories[col.id] ??= []).push(deserializeCard(card));
+        (slice.cards[col.id] ??= []).push(deserializeCard(card));
     });
     return true;
 };
 
-export const deserialize = (data) => {
-    if (data?.app !== 'storymap') {
+export const deserialize = (given) => {
+    if (given?.app !== 'storymap') {
         throw new Error('Invalid format');
     }
+    // A file from before "stories" became "cards" still opens
+    const data = currentKeys(given);
 
     // Legacy format: compact keys (a = steps, s = slices)
     if (Array.isArray(data.a) && Array.isArray(data.s)) {

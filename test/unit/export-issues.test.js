@@ -7,15 +7,15 @@ import {
 import { parseCsv } from '/src/transfer/csv.js';
 
 // A story map as the app holds it: steps are columns, and each slice keeps its cards by column
-const card = (id, name, extra = {}) => ({ id, name, body: '', status: null, points: null, color: null, tags: [], ...extra });
+const card = (id, name, extra = {}) => ({ id, name, details: '', status: null, points: null, color: null, tags: [], ...extra });
 const map = () => ({
   columns: [{ id: 'c1', name: 'Browse Menu' }, { id: 'c2', name: 'Pay' }, { id: 'c3', name: '' }],
   slices: [
-    { id: 's1', name: 'MVP', stories: {
-      c1: [card('a', 'Drink list', { status: 'done', tags: ['frontend', 'Back End'], body: 'Every drink with its price.' })],
+    { id: 's1', name: 'MVP', cards: {
+      c1: [card('a', 'Drink list', { status: 'done', tags: ['frontend', 'Back End'], details: 'Every drink with its price.' })],
       c2: [card('b', 'Card payment', { status: 'in-progress', points: 3 }), card('blank', '   ')],
     } },
-    { id: 's2', name: 'V1', stories: { c1: [card('c', 'Photos', { status: 'blocked' })], c3: [card('d', 'Loose end')] } },
+    { id: 's2', name: 'V1', cards: { c1: [card('c', 'Photos', { status: 'blocked' })], c3: [card('d', 'Loose end')] } },
   ],
 });
 
@@ -46,8 +46,8 @@ describe('task cards', () => {
 
   test('tasksOnly leaves out cards of other colours that have no status', () => {
     const coloured = map();
-    coloured.slices[0].stories.c1.push(card('q', 'Do we need photos?', { color: '#bef264' }));
-    coloured.slices[1].stories.c1.push(card('n', 'Too slow on 3G', { color: '#fecdd3' }), card('w', 'Fix the queue', { color: '#fecdd3', status: 'planned' }));
+    coloured.slices[0].cards.c1.push(card('q', 'Do we need photos?', { color: '#bef264' }));
+    coloured.slices[1].cards.c1.push(card('n', 'Too slow on 3G', { color: '#fecdd3' }), card('w', 'Fix the queue', { color: '#fecdd3', status: 'planned' }));
     assert.deepEqual(collectCards(coloured).map(c => c.name), ['Drink list', 'Do we need photos?', 'Card payment', 'Photos', 'Too slow on 3G', 'Fix the queue', 'Loose end']);
     assert.deepEqual(collectCards(coloured, { tasksOnly: true }).map(c => c.name), ['Drink list', 'Card payment', 'Photos', 'Fix the queue', 'Loose end']);
   });

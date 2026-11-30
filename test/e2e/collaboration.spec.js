@@ -72,7 +72,7 @@ const openCard = async (page, n = 0) => {
   await card.locator('.btn-expand').click();
   await expect(description(page)).toBeVisible();
 };
-const firstCard = async (pullMap, id) => (await pullMap(id)).slices[0].stories[0][0];
+const firstCard = async (pullMap, id) => (await pullMap(id)).slices[0].cards[0][0];
 
 test('typing in an open card still saves after someone else changes the map', async ({ page, createMap, openSecondTab, pullMap }) => {
   const id = await createMap();
@@ -88,7 +88,7 @@ test('typing in an open card still saves after someone else changes the map', as
   await page.locator('#cardExpandName').click();
   await page.keyboard.type(' too');
 
-  await expect.poll(() => firstCard(pullMap, id)).toMatchObject({ name: 'One too', body: 'Typed after the change.' });
+  await expect.poll(() => firstCard(pullMap, id)).toMatchObject({ name: 'One too', details: 'Typed after the change.' });
 });
 
 test('an open card shows what someone else changes on it', async ({ page, createMap, openSecondTab, pullMap }) => {
@@ -107,7 +107,7 @@ test('an open card shows what someone else changes on it', async ({ page, create
   await description(page).click();
   await page.keyboard.type('Details');
   await expect(other.locator('#cardExpandBody')).toHaveValue('Details');
-  await expect.poll(() => firstCard(pullMap, id)).toMatchObject({ name: 'One renamed', body: 'Details' });
+  await expect.poll(() => firstCard(pullMap, id)).toMatchObject({ name: 'One renamed', details: 'Details' });
 });
 
 test('while one person types in the details, the other sees who and has to wait', async ({ page, createMap, openSecondTab, pullMap }) => {
@@ -136,7 +136,7 @@ test('while one person types in the details, the other sees who and has to wait'
   await other.keyboard.press('End');
   await other.keyboard.type('From B.');
   await expect(page.locator('#cardExpandBody')).toHaveValue('From A. From B.');
-  await expect.poll(async () => (await firstCard(pullMap, id)).body).toBe('From A. From B.');
+  await expect.poll(async () => (await firstCard(pullMap, id)).details).toBe('From A. From B.');
 });
 
 test('an open card closes when someone else deletes it', async ({ page, createMap, openSecondTab }) => {
@@ -170,7 +170,7 @@ test('a change made straight after someone else types keeps what they typed', as
   await addCard(other, 'Unrelated');
   await page.keyboard.type('After.');
 
-  await expect.poll(async () => (await firstCard(pullMap, id)).body).toBe('Before. After.');
+  await expect.poll(async () => (await firstCard(pullMap, id)).details).toBe('Before. After.');
   await expect.poll(() => cardNames(page)).toContain('Unrelated');
 });
 
@@ -190,7 +190,7 @@ test('two people typing card titles on the map at once both keep their text', as
     await other.keyboard.type(letter.toUpperCase());
   }
 
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0].slice(0, 2).map(c => c.name))
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0].slice(0, 2).map(c => c.name))
     .toEqual(['One first person', 'Two FIRST PERSON']);
   await expect.poll(() => cardNames(page)).toEqual(['One first person', 'Two FIRST PERSON', 'Three']);
   await expect.poll(() => cardNames(other)).toEqual(['One first person', 'Two FIRST PERSON', 'Three']);

@@ -89,7 +89,7 @@
     {
       "name": "v1",
       "goal": "One shop, happy path: an order goes from the app to the barista and back",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Return drinks, sizes and prices",
@@ -171,7 +171,7 @@
     {
       "name": "v2",
       "goal": "Hardening: safe to retry, safe under load",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Cache headers on the menu"

@@ -177,7 +177,7 @@ export const renderImportPreview = (epics, projectKey, domRefs, updateCountFn, o
     const ordered = groupsFirst(epics);
     const groups = ordered.filter(isGroup);
     const tags = groupTags(epics, words.entityName, words.tagPrefix);
-    const items = ordered.flatMap(epic => epic.stories);
+    const items = ordered.flatMap(epic => epic.cards);
     const excludedStatuses = new Set(opts.defaultExcludedStatuses || []);
 
     groups.forEach(epic => { epic._included = !excludedStatuses.has(statusOf(epic)) || !epic.status; });
@@ -610,7 +610,7 @@ export const renderImportPreview = (epics, projectKey, domRefs, updateCountFn, o
     ordered.forEach(epic => {
         const tag = tags.get(epic) || null;
         if (isGroup(epic)) addRow(epic, { group: true, tag });
-        epic.stories.forEach(story => addRow(story, { tag, epic: isGroup(epic) ? epic : null }));
+        epic.cards.forEach(story => addRow(story, { tag, epic: isGroup(epic) ? epic : null }));
     });
 
     container.append(table);
@@ -623,7 +623,7 @@ export const renderImportPreview = (epics, projectKey, domRefs, updateCountFn, o
 export const updateImportCount = (epics, countEl, opts = {}) => {
     const words = wordsFor(opts);
     const groupCount = epics.filter(epic => isGroup(epic) && epic._included).length;
-    const itemCount = epics.reduce((n, epic) => n + epic.stories.filter(s => s._included).length, 0);
+    const itemCount = epics.reduce((n, epic) => n + epic.cards.filter(s => s._included).length, 0);
     const total = groupCount + itemCount;
     const big = isBigImport(total);
     const cards = `Importing ${withCommas(total)} ${total === 1 ? 'card' : 'cards'}`;
@@ -666,7 +666,7 @@ export const buildStorymapFromImport = (epics, projectName, buildUrlFn, opts = {
     let groupCards = 0;
 
     const fill = (card, source) => {
-        if (source.description) card.body = source.description;
+        if (source.description) card.details = source.description;
         if (source.status) card.status = source.status;
         if (source.points != null) card.points = source.points;
         const url = buildUrlFn(source.key);
@@ -682,7 +682,7 @@ export const buildStorymapFromImport = (epics, projectName, buildUrlFn, opts = {
             groupCards++;
         }
 
-        epic.stories.forEach(story => {
+        epic.cards.forEach(story => {
             if (!story._included) return;
             const card = { name: story.summary };
             // An import can also tag every issue in a group with what it is, such as subtask
@@ -716,8 +716,8 @@ export const buildStorymapFromImport = (epics, projectName, buildUrlFn, opts = {
         users,
         activities,
         slices: [
-            { name: '', stories: Array.from({ length: cols }, () => []) },
-            { name: 'Imported', stories: grid },
+            { name: '', cards: Array.from({ length: cols }, () => []) },
+            { name: 'Imported', cards: grid },
         ],
         ...(groupCards > 0 && { legend: [
             { color: GROUP_COLOR, label: capital(words.group[0]) },

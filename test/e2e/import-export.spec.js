@@ -34,7 +34,7 @@ test('Import from YAML replaces the map and saves it', async ({ page, createMap,
   const id = await createMap();
   await openMap(page, id);
   await openSubmenu(page, 'importSubmenuTrigger', 'importYamlMenuItem');
-  await page.locator('#importYamlText').fill('name: Imported\nsteps:\n  - Plan\n  - Build\nslices:\n  - name: MVP\n    stories:\n      Plan:\n        - name: Sketch\n');
+  await page.locator('#importYamlText').fill('name: Imported\nsteps:\n  - Plan\n  - Build\nslices:\n  - name: MVP\n    cards:\n      Plan:\n        - name: Sketch\n');
   await page.locator('#importYamlBtn').click();
   await acceptDialog(page);
 
@@ -103,7 +103,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse Menu:
         - name: Drink list
           status: done
@@ -370,7 +370,7 @@ test('an API export sends one issue per card and ticks each one off', async ({ p
 });
 
 // A file has no review step, so one with more than 1,000 cards is asked about first
-const bigYaml = (cards) => `name: Big file\nsteps:\n  - Plan\nslices:\n  - name: MVP\n    stories:\n      Plan:\n${Array.from({ length: cards }, (_, i) => `        - name: Card ${i + 1}`).join('\n')}\n`;
+const bigYaml = (cards) => `name: Big file\nsteps:\n  - Plan\nslices:\n  - name: MVP\n    cards:\n      Plan:\n${Array.from({ length: cards }, (_, i) => `        - name: Card ${i + 1}`).join('\n')}\n`;
 
 test('a file of more than 1,000 cards is asked about before it is imported', async ({ page, createMap }) => {
   await openMap(page, await createMap());

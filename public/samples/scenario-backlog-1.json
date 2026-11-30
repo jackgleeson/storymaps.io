@@ -61,7 +61,7 @@
   "slices": [
     {
       "name": "MVP",
-      "stories": [
+      "cards": [
         [],
         [],
         [],
@@ -74,7 +74,7 @@
     },
     {
       "name": "IMPORTED: Epics & stories",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Menu",

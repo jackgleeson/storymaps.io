@@ -116,8 +116,13 @@ export const parseCsv = (text) => {
 // ============================================================================
 
 // The notation is a trailing [...] that starts with a known field, so a name like "Support [beta]"
-// keeps its brackets, and brackets inside a body don't end the notation early
-const INLINE_NOTATION = /^(.*?)\s*\[((?:status|points|tags|color|url|body):[\s\S]*)\]$/;
+// keeps its brackets, and brackets inside the details don't end the notation early. "body" is the
+// older name for details, still read from a file written before the rename.
+const INLINE_NOTATION = /^(.*?)\s*\[((?:status|points|tags|color|url|details|body):[\s\S]*)\]$/;
+
+// A card in a slice is written as "card:Name". Files from before the rename say "story:Name",
+// and both are read.
+const withoutCardPrefix = (text) => (text.startsWith('card:') ? text.slice(5) : text.startsWith('story:') ? text.slice(6) : text);
 
 export const parseInlineNotation = (cellText) => {
     if (!cellText || typeof cellText !== 'string') return { name: cellText || '' };
@@ -130,12 +135,12 @@ export const parseInlineNotation = (cellText) => {
     const inner = match[2].trim();
     const result = { name };
 
-    // body: is always last and may contain commas — extract it first
-    const bodyMatch = inner.match(/,?\s*body:([\s\S]*)$/);
+    // details: is always last and may contain commas, so it is taken first
+    const bodyMatch = inner.match(/,?\s*(?:details|body):([\s\S]*)$/);
     const tokenStr = bodyMatch ? inner.slice(0, inner.length - bodyMatch[0].length) : inner;
     if (bodyMatch) {
         const bodyVal = bodyMatch[1].trim();
-        if (bodyVal) result.body = bodyVal;
+        if (bodyVal) result.details = bodyVal;
     }
 
     // Split remaining tokens on commas
@@ -174,7 +179,7 @@ export const formatInlineNotation = (card) => {
     if (card.tags?.length) parts.push(`tags:${card.tags.join(';')}`);
     if (card.color) parts.push(`color:${card.color}`);
     if (card.url) parts.push(`url:${card.url}`);
-    if (card.body) parts.push(`body:${card.body}`);
+    if (card.details) parts.push(`details:${card.details}`);
     if (parts.length === 0) return card.name || '';
     return `${card.name || ''} [${parts.join(', ')}]`;
 };
@@ -269,7 +274,7 @@ export function exportToCsv(jsonData) {
             if (step.points != null) meta.points = step.points;
             if (step.tags?.length) meta.tags = step.tags;
             if (step.url) meta.url = step.url;
-            if (step.body) meta.body = step.body;
+            if (step.details) meta.details = step.details;
             stepsRow.push(escapeCSV(formatInlineNotation({ name: step.name || '', ...meta })));
         }
     });
@@ -334,7 +339,7 @@ export function exportToCsv(jsonData) {
     // --- slice rows ---
     slices.forEach((slice, sliceIdx) => {
         const sliceName = slice.name || '';
-        const storiesArr = slice.stories || [];
+        const cardsArr = slice.cards || [];
 
         // The slice's goal, target date and collapsed state go on their own row, which older
         // imports skip
@@ -350,7 +355,7 @@ export function exportToCsv(jsonData) {
 
         // Find max cards per expanded column for this slice
         const maxPerCol = new Array(totalCols).fill(0);
-        storiesArr.forEach((cards, origIdx) => {
+        cardsArr.forEach((cards, origIdx) => {
             if (!cards?.length) return;
             const vi = stepToCol.get(origIdx);
             if (vi == null) return;
@@ -365,8 +370,8 @@ export function exportToCsv(jsonData) {
             }
         });
 
-        // Also handle partial map stories
-        const partialStories = {};
+        // Also handle partial map cards
+        const partialCards = {};
         visibleSteps.forEach((step, vi) => {
             if (!step.partialMapId) return;
             const pm = partialMaps.find(p => p.id === step.partialMapId);
@@ -375,11 +380,11 @@ export function exportToCsv(jsonData) {
             const expansion = refStepExpansion.get(vi);
             for (let j = 0; j < expansion.colCount; j++) {
                 const pmColIdx = expansion.startPmCol + j;
-                const cards = pm.stories?.[sliceIdx]?.[pmColIdx] || [];
+                const cards = pm.cards?.[sliceIdx]?.[pmColIdx] || [];
                 if (cards.length) {
                     const expandedCol = range.start + j;
                     maxPerCol[expandedCol] = Math.max(maxPerCol[expandedCol], cards.length);
-                    partialStories[expandedCol] = cards;
+                    partialCards[expandedCol] = cards;
                 }
             }
         });
@@ -390,8 +395,8 @@ export function exportToCsv(jsonData) {
             row[0] = escapeCSV(`slice:${sliceName}`);
             let hasContent = false;
 
-            // Main map stories
-            storiesArr.forEach((cards, origIdx) => {
+            // Main map cards
+            cardsArr.forEach((cards, origIdx) => {
                 if (!cards?.length) return;
                 const vi = stepToCol.get(origIdx);
                 if (vi == null) return;
@@ -407,14 +412,14 @@ export function exportToCsv(jsonData) {
                     if (card.points != null) meta.points = card.points;
                     if (card.tags?.length) meta.tags = card.tags;
                     if (card.url) meta.url = card.url;
-                    if (card.body) meta.body = card.body;
-                    row[range.start + 1] = escapeCSV('story:' + formatInlineNotation({ name: card.name, ...meta }));
+                    if (card.details) meta.details = card.details;
+                    row[range.start + 1] = escapeCSV('card:' + formatInlineNotation({ name: card.name, ...meta }));
                     hasContent = true;
                 }
             });
 
-            // Partial map stories
-            for (const [colStr, cards] of Object.entries(partialStories)) {
+            // Partial map cards
+            for (const [colStr, cards] of Object.entries(partialCards)) {
                 const col = Number(colStr);
                 const card = cards[r];
                 if (card && card.name) {
@@ -424,8 +429,8 @@ export function exportToCsv(jsonData) {
                     if (card.points != null) meta.points = card.points;
                     if (card.tags?.length) meta.tags = card.tags;
                     if (card.url) meta.url = card.url;
-                    if (card.body) meta.body = card.body;
-                    row[col + 1] = escapeCSV('story:' + formatInlineNotation({ name: card.name, ...meta }));
+                    if (card.details) meta.details = card.details;
+                    row[col + 1] = escapeCSV('card:' + formatInlineNotation({ name: card.name, ...meta }));
                     hasContent = true;
                 }
             }
@@ -593,7 +598,7 @@ export function importFromCsv(csvString) {
             if (parsed.points != null) step.points = parsed.points;
             if (parsed.tags?.length) step.tags = parsed.tags;
             if (parsed.url) step.url = parsed.url;
-            if (parsed.body) step.body = parsed.body;
+            if (parsed.details) step.details = parsed.details;
             jsonSteps.push(step);
             stepColMap.set(col, stepIdx);
         }
@@ -618,7 +623,7 @@ export function importFromCsv(csvString) {
                 if (parsed.points != null) card.points = parsed.points;
                 if (parsed.tags?.length) card.tags = parsed.tags;
                 if (parsed.url) card.url = parsed.url;
-                if (parsed.body) card.body = parsed.body;
+                if (parsed.details) card.details = parsed.details;
                 jsonUsers[stepIdx].push(card);
             }
         }
@@ -641,7 +646,7 @@ export function importFromCsv(csvString) {
                 if (parsed.points != null) card.points = parsed.points;
                 if (parsed.tags?.length) card.tags = parsed.tags;
                 if (parsed.url) card.url = parsed.url;
-                if (parsed.body) card.body = parsed.body;
+                if (parsed.details) card.details = parsed.details;
                 jsonActivities[stepIdx].push(card);
             }
         }
@@ -655,14 +660,14 @@ export function importFromCsv(csvString) {
     const partialCols = new Set(Object.values(partialDefs).flatMap(def => def.colIndices));
 
     const jsonSlices = sliceList.map(({ name: sliceName, rows: cellRows, details }) => {
-        const stories = Array.from({ length: n }, () => []);
+        const cards = Array.from({ length: n }, () => []);
         cellRows.forEach(cells => {
             for (let c = 1; c < cells.length; c++) {
                 if (partialCols.has(c)) continue;
                 const val = (cells[c] || '').trim();
                 if (!val) continue;
                 let cardText = val;
-                if (cardText.startsWith('story:')) cardText = cardText.slice(6);
+                cardText = withoutCardPrefix(cardText);
                 const parsed = parseInlineNotation(cardText);
                 if (!parsed.name) continue;
                 const stepIdx = stepColMap.get(c);
@@ -673,12 +678,12 @@ export function importFromCsv(csvString) {
                     if (parsed.points != null) card.points = parsed.points;
                     if (parsed.tags?.length) card.tags = parsed.tags;
                     if (parsed.url) card.url = parsed.url;
-                    if (parsed.body) card.body = parsed.body;
-                    stories[stepIdx].push(card);
+                    if (parsed.details) card.details = parsed.details;
+                    cards[stepIdx].push(card);
                 }
             }
         });
-        const slice = { name: sliceName, stories };
+        const slice = { name: sliceName, cards };
         if (details) {
             if (details.collapsed) slice.collapsed = true;
             if (VALID_CLOSED_REASONS.has(details.closedReason)) slice.closedReason = details.closedReason;
@@ -699,8 +704,8 @@ export function importFromCsv(csvString) {
         const pmColToIdx = new Map();
         def.colIndices.forEach((col, i) => { pmColToIdx.set(col, i); });
 
-        // Collect stories for each slice
-        const pmStories = jsonSlices.map((slice, si) => {
+        // Collect cards for each slice
+        const pmCards = jsonSlices.map((slice, si) => {
             const sliceCellRows = sliceList[si].rows;
             const perStep = Array.from({ length: pmN }, () => []);
             sliceCellRows.forEach(cells => {
@@ -708,7 +713,7 @@ export function importFromCsv(csvString) {
                     const val = (cells[col] || '').trim();
                     if (!val) continue;
                     let cardText = val;
-                    if (cardText.startsWith('story:')) cardText = cardText.slice(6);
+                    cardText = withoutCardPrefix(cardText);
                     const parsed = parseInlineNotation(cardText);
                     if (!parsed.name) continue;
                     const card = { name: parsed.name };
@@ -717,7 +722,7 @@ export function importFromCsv(csvString) {
                     if (parsed.points != null) card.points = parsed.points;
                     if (parsed.tags?.length) card.tags = parsed.tags;
                     if (parsed.url) card.url = parsed.url;
-                    if (parsed.body) card.body = parsed.body;
+                    if (parsed.details) card.details = parsed.details;
                     perStep[pmIdx].push(card);
                 }
             });
@@ -730,7 +735,7 @@ export function importFromCsv(csvString) {
             users: pmUsers,
             activities: pmActivities,
             steps: pmSteps,
-            stories: pmStories,
+            cards: pmCards,
         });
     }
 

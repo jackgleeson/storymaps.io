@@ -290,7 +290,7 @@ export const parsePhabricatorCsv = (csvText) => {
     const iUri = col('URI');
     const iMonogram = col('Monogram');
 
-    const stories = [];
+    const cards = [];
     let baseUrl = '';
 
     for (let r = 1; r < rows.length; r++) {
@@ -329,7 +329,7 @@ export const parsePhabricatorCsv = (csvText) => {
             if (!isNaN(p)) points = p;
         }
 
-        stories.push({
+        cards.push({
             key,
             summary: title,
             status: mapPhabStatus(status),
@@ -338,10 +338,10 @@ export const parsePhabricatorCsv = (csvText) => {
         });
     }
 
-    if (stories.length === 0) return { epics: [], projectKey: '', baseUrl: '' };
+    if (cards.length === 0) return { epics: [], projectKey: '', baseUrl: '' };
 
     // A CSV has no parent tasks: every task belongs to nothing, so there are no group cards
-    const epics = [{ key: null, summary: 'Tasks', stories }];
+    const epics = [{ key: null, summary: 'Tasks', cards }];
 
     return { epics, projectKey: 'Phabricator', baseUrl };
 };

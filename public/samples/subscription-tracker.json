@@ -59,11 +59,11 @@
       "name": "MVP",
       "goal": "See every subscription and never miss a renewal",
       "targetDate": "2026-11-17",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Enter name, cost, and billing cycle",
-            "body": "## Fields\n- Name\n- Cost\n- Billing cycle: `weekly`, `monthly` or `yearly`\n\nOnly the **name** and **cost** are required. The cycle starts as monthly.",
+            "details": "## Fields\n- Name\n- Cost\n- Billing cycle: `weekly`, `monthly` or `yearly`\n\nOnly the **name** and **cost** are required. The cycle starts as monthly.",
             "url": "https://linear.app/test-company/SUB-37",
             "status": "done",
             "points": 2,
@@ -83,7 +83,7 @@
         [
           {
             "name": "List all active subscriptions",
-            "body": "Name, cost and next renewal date for each subscription.\n\nWe discussed the order. **Soonest renewal first** won over alphabetical, as the next charge is what people open the app to check.\n\nAn empty list explains how to add the first one.",
+            "details": "Name, cost and next renewal date for each subscription.\n\nWe discussed the order. **Soonest renewal first** won over alphabetical, as the next charge is what people open the app to check.\n\nAn empty list explains how to add the first one.",
             "status": "done",
             "points": 3,
             "tags": [
@@ -95,7 +95,7 @@
         [
           {
             "name": "Email reminder 3 days before renewal",
-            "body": "**As a** subscriber\n**I want** an email before a subscription renews\n**So that** I can cancel in time\n\n## Acceptance criteria\n- [x] Sent 3 days before the renewal date\n- [x] Says the name, the cost and the date\n- [x] One email a day at most, however many renew",
+            "details": "**As a** subscriber\n**I want** an email before a subscription renews\n**So that** I can cancel in time\n\n## Acceptance criteria\n- [x] Sent 3 days before the renewal date\n- [x] Says the name, the cost and the date\n- [x] One email a day at most, however many renew",
             "status": "done",
             "points": 3,
             "tags": [
@@ -118,7 +118,7 @@
         [
           {
             "name": "Mark subscription as cancelled",
-            "body": "Cancelling here only stops the tracking. It does **not** cancel with the provider.\n\n> Testers assumed we had cancelled it for them. The screen has to say that the provider still needs telling.\n\n- [x] Ask for the date the subscription ends\n- [x] Stop reminders for it\n\nA link to the provider's cancel page comes in V2.",
+            "details": "Cancelling here only stops the tracking. It does **not** cancel with the provider.\n\n> Testers assumed we had cancelled it for them. The screen has to say that the provider still needs telling.\n\n- [x] Ask for the date the subscription ends\n- [x] Stop reminders for it\n\nA link to the provider's cancel page comes in V2.",
             "url": "https://linear.app/test-company/SUB-1",
             "status": "done",
             "points": 1,
@@ -140,11 +140,11 @@
       "name": "V1",
       "goal": "Understand spending by category and over time",
       "targetDate": "2026-12-15",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Pick category",
-            "body": "(streaming, music, fitness, etc.)",
+            "details": "(streaming, music, fitness, etc.)",
             "status": "done",
             "points": 2,
             "tags": [
@@ -212,7 +212,7 @@
           },
           {
             "name": "Chart.js vs D3 for charts",
-            "body": "Two options for the spending graphs:\n\n- [Chart.js](https://www.chartjs.org/): quick to set up, covers bar and line charts\n- [D3](https://d3js.org/): can draw anything, takes far longer\n\n**Decision:** Chart.js. We only need two kinds of chart.",
+            "details": "Two options for the spending graphs:\n\n- [Chart.js](https://www.chartjs.org/): quick to set up, covers bar and line charts\n- [D3](https://d3js.org/): can draw anything, takes far longer\n\n**Decision:** Chart.js. We only need two kinds of chart.",
             "color": "#d8b4fe"
           }
         ],
@@ -228,7 +228,7 @@
           },
           {
             "name": "Keep cancelled subs in history or delete?",
-            "body": "> If it disappears, people lose the record of what they used to pay.\n\nLeaning towards keeping them in a **Cancelled** list, with a delete button for anyone who wants it gone.",
+            "details": "> If it disappears, people lose the record of what they used to pay.\n\nLeaning towards keeping them in a **Cancelled** list, with a delete button for anyone who wants it gone.",
             "color": "#bef264"
           }
         ],
@@ -248,7 +248,7 @@
       "name": "V2",
       "goal": "Spend less time entering subscriptions by importing them",
       "targetDate": "2027-01-12",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Detect subscriptions from email receipts",
@@ -318,7 +318,7 @@
           },
           {
             "name": "Free trial expiry alerts",
-            "body": "A free trial is the renewal people most often forget.\n\n1. Mark a subscription as a *free trial* with an end date\n2. Remind 3 days and 1 day before it ends\n3. Say what it will cost after the trial",
+            "details": "A free trial is the renewal people most often forget.\n\n1. Mark a subscription as a *free trial* with an end date\n2. Remind 3 days and 1 day before it ends\n3. Say what it will cost after the trial",
             "status": "planned",
             "tags": [
               "backend",
@@ -380,11 +380,11 @@
       "name": "V3",
       "goal": "Help people cut the subscriptions they don't use",
       "targetDate": "2027-04-13",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Bank account sync via Plaid",
-            "body": "Find subscriptions from bank transactions, with no typing.\n\n- [ ] Connect an account through [Plaid Link](https://plaid.com/docs/link/)\n- [ ] Spot payments that repeat\n- [ ] Ask before adding each one\n\nSee the card on cost: Plaid charges for every connected account.",
+            "details": "Find subscriptions from bank transactions, with no typing.\n\n- [ ] Connect an account through [Plaid Link](https://plaid.com/docs/link/)\n- [ ] Spot payments that repeat\n- [ ] Ask before adding each one\n\nSee the card on cost: Plaid charges for every connected account.",
             "url": "https://linear.app/test-company/SUB-47",
             "status": "planned",
             "tags": [
@@ -394,7 +394,7 @@
           },
           {
             "name": "Plaid costs per-connection",
-            "body": "Need pricing model",
+            "details": "Need pricing model",
             "color": "#d8b4fe"
           }
         ],
@@ -418,7 +418,7 @@
           },
           {
             "name": "How to define 'unused' subscriptions?",
-            "body": "Without app usage data, defining 'unused' is unclear",
+            "details": "Without app usage data, defining 'unused' is unclear",
             "color": "#bef264"
           }
         ],
@@ -443,7 +443,7 @@
           },
           {
             "name": "Compare similar services",
-            "body": "e.g. Spotify vs Apple Music",
+            "details": "e.g. Spotify vs Apple Music",
             "url": "https://linear.app/test-company/SUB-70",
             "status": "planned",
             "tags": [
@@ -464,7 +464,7 @@
           },
           {
             "name": "Provider APIs are inconsistent",
-            "body": "May need per-provider adapters",
+            "details": "May need per-provider adapters",
             "color": "#fecdd3"
           }
         ],

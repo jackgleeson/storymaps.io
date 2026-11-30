@@ -157,3 +157,55 @@ export const el = (tag, className, attrs = {}) => {
     });
     return element;
 };
+
+// Inside a saved story map, the cards of a slice and of a partial sit under an older name. The
+// format, the app and the server all call them cards; this name is only ever used where a saved
+// story map is read or written, so it never shows in a file or anywhere else in the code.
+// Renaming it in storage would mean rewriting every saved story map while tabs on older code
+// are still open and writing the old name.
+export const STORED_CARDS = 'stories';
+const renamedKey = (item, from, to) => (item && typeof item === 'object' && from in item
+    ? Object.fromEntries(Object.entries(item).map(([key, value]) => [key === from ? to : key, value]))
+    : item);
+// The details of a card are saved under an older name too
+export const STORED_DETAILS = 'body';
+const STORED_NAMES = [[STORED_CARDS, 'cards'], [STORED_DETAILS, 'details']];
+const renamedDeep = (value, pairs) => {
+    if (Array.isArray(value)) return value.map(v => renamedDeep(v, pairs));
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [pairs.get(key) ?? key, renamedDeep(v, pairs)]));
+};
+const TO_CURRENT = new Map(STORED_NAMES);
+const TO_STORED = new Map(STORED_NAMES.map(([stored, current]) => [current, stored]));
+// Anything read out of a saved story map (steps, rows, slices, partials), with every key under the
+// name the code uses. Inside one, cards sit under the IDs of steps and slices, which are never
+// one of these names, so every level can be renamed.
+export const storedToCurrent = (value) => renamedDeep(value, TO_CURRENT);
+// And back, for the partials, which are saved whole as text
+export const currentToStored = (value) => renamedDeep(value, TO_STORED);
+
+// Slices as they are saved, with their cards under the name the code uses. The cards themselves
+// are left as saved: the browser reads their fields one by one (cardFromYjs)
+export const fromStored = (items) => (Array.isArray(items) ? items.map(item => renamedKey(item, STORED_CARDS, 'cards')) : items);
+// A story map as JSON written before two keys were renamed still opens: "stories" is read as
+// "cards" and "body" as "details", wherever they are. Gives the story map with today's keys. One
+// that has both the old key and the new one in the same place is refused, as it is not clear
+// which was meant. The JSON holds its steps, rows and cards in lists, never under names someone
+// typed, so every level can be checked.
+export class OldKeyClash extends Error {}
+const currentAt = (value, where) => {
+    if (Array.isArray(value)) return value.map((v, i) => currentAt(v, `${where}[${i}]`));
+    if (!value || typeof value !== 'object') return value;
+    for (const [old, current] of STORED_NAMES) {
+        if (old in value && current in value) throw new OldKeyClash(`${where || 'The story map'} has both "${current}" and "${old}". Keep "${current}" and remove "${old}".`);
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [TO_CURRENT.get(key) ?? key, currentAt(v, where ? `${where}.${key}` : key)]));
+};
+export const currentKeys = (data) => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+    const { notes, legend, ...rest } = data;
+    const out = currentAt(rest, '');
+    if ('legend' in data) out.legend = legend;
+    if ('notes' in data) out.notes = notes;
+    return out;
+};

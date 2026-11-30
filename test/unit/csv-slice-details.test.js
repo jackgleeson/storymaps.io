@@ -10,7 +10,7 @@ const map = (slices) => ({
   slices,
 });
 
-const slice = (name, details = {}) => ({ name, stories: [[{ name: `${name} card` }], []], ...details });
+const slice = (name, details = {}) => ({ name, cards: [[{ name: `${name} card` }], []], ...details });
 
 const roundTrip = (slices) => importFromCsv(exportToCsv(map(slices))).slices;
 
@@ -39,7 +39,7 @@ describe('CSV slice details', () => {
     assert.equal(r2.targetDate, '2026-12-12');
     assert.equal(backlog.goal, undefined);
     assert.equal(backlog.targetDate, undefined);
-    assert.equal(mvp.stories[0][0].name, 'MVP card');
+    assert.equal(mvp.cards[0][0].name, 'MVP card');
   });
 
   test('goals with commas, quotes and line breaks survive', () => {
@@ -59,7 +59,7 @@ describe('CSV slice details', () => {
     const [mvp] = importFromCsv(csv).slices;
     assert.equal(mvp.name, 'MVP');
     assert.equal(mvp.goal, undefined);
-    assert.equal(mvp.stories[0][0].name, 'Card');
+    assert.equal(mvp.cards[0][0].name, 'Card');
   });
 
   test('completed and collapsed slices survive a round trip', () => {

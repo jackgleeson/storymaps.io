@@ -5,10 +5,10 @@ steps:
   - Search
 slices:
   - name: MVP
-    stories:
+    cards:
       Search:
         - name: Search the menu
-          body: |-
+          details: |-
             ## Problem
             A customer has **no quick way** to find a drink (see [COF-120](https://example.com/COF-120)).
             - [ ] Show a search box
@@ -87,13 +87,13 @@ test('ticking a task box saves it, and a link pasted over words makes them a lin
   await openMap(page, id, 1);
   await open(page);
   await description(page).locator('.cm-md-task').click();
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].body).toContain('- [x] Show a search box');
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].details).toContain('- [x] Show a search box');
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate(() => navigator.clipboard.writeText('https://example.com/esc'));
   await description(page).locator('.cm-md-code').dblclick();
   await page.keyboard.press('Control+v');
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].body).toContain('[Esc](https://example.com/esc)');
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].details).toContain('[Esc](https://example.com/esc)');
 });
 
 test('copying from a description puts the Markdown and a formatted copy on the clipboard', async ({ page, createMap, context }) => {
@@ -119,7 +119,7 @@ test('Ctrl+B and the strike shortcut wrap the selection, taking in the whole of 
   const id = await createMap(MAP);
   await openMap(page, id, 1);
   await open(page);
-  const body = async () => (await pullMap(id)).slices[0].stories[0][0].body;
+  const body = async () => (await pullMap(id)).slices[0].cards[0][0].details;
 
   // Select just the words of the link: the strike goes round its address too
   await description(page).locator('.cm-md-edit').click();
@@ -145,7 +145,7 @@ test('strike symbols typed round the words of a link go round the whole link', a
   await page.keyboard.type('~~');
   for (let i = 0; i < 'COF-120]'.length + 1; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.type('~~');
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].body)
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].details)
     .toContain('(see ~~[COF-120](https://example.com/COF-120)~~).');
   await expect(description(page).locator('.cm-md-strike')).toHaveText(/COF-120/);
 });
@@ -185,7 +185,7 @@ test('a web address pasted on its own becomes a link waiting for its words', asy
   const id = await createMap(MAP);
   await openMap(page, id, 1);
   await open(page);
-  const body = async () => (await pullMap(id)).slices[0].stories[0][0].body;
+  const body = async () => (await pullMap(id)).slices[0].cards[0][0].details;
   await page.evaluate(() => navigator.clipboard.writeText('https://example.com/spec'));
 
   // The cursor lands between the square brackets, so typing names the link

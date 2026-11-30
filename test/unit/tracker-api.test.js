@@ -69,8 +69,8 @@ describe('Jira import', () => {
     const [checkout, other] = done.epics;
     assert.equal(checkout.description, 'Paying\n\nfor things');
     assert.equal(checkout.status, 'in-progress');
-    assert.deepEqual(checkout.stories.map(s => [s.key, s.type, s.status, s.points, s.labels]), [['SHOP-2', 'Story', 'done', 3, ['pay']]]);
-    assert.deepEqual([other.key, other.summary, other.stories.map(s => [s.key, s.type])], [null, 'No epic', [['SHOP-3', 'Bug']]]);
+    assert.deepEqual(checkout.cards.map(s => [s.key, s.type, s.status, s.points, s.labels]), [['SHOP-2', 'Story', 'done', 3, ['pay']]]);
+    assert.deepEqual([other.key, other.summary, other.cards.map(s => [s.key, s.type])], [null, 'No epic', [['SHOP-3', 'Bug']]]);
   });
 
   test('a description keeps its paragraphs, line breaks, links and mentions', async () => {
@@ -91,7 +91,7 @@ describe('Jira import', () => {
       ? [200, { issues: [] }]
       : [200, { issues: [issue('SHOP-2', { summary: 'Choose size', issuetype: { name: 'Story' }, description })] }]);
     const { done } = await call('/api/import/jira', body);
-    assert.equal(done.epics[0].stories[0].description,
+    assert.equal(done.epics[0].cards[0].description,
       'Pick a size.\n\nSlice: MVP\nStep: Customize Drink\nStory map: https://storymaps.io/abc#card-1\n\nSee https://example.com/spec from @Sam');
   });
 
@@ -218,7 +218,7 @@ describe('Asana import', () => {
     assert.deepEqual(done.sections, [{ gid: 's1', name: 'Doing' }]);
     const [checkout, search] = done.epics;
     assert.equal(checkout.sectionName, 'Doing');
-    assert.deepEqual(checkout.stories, [{ key: '111', summary: 'Card', description: 'Visa', status: 'done' }]);
+    assert.deepEqual(checkout.cards, [{ key: '111', summary: 'Card', description: 'Visa', status: 'done' }]);
     assert.equal(search.status, 'done');
     assert.equal(search.description, 'Find things');
     assert.ok(!requests.some(r => r.url.includes('/tasks/12/subtasks')), 'no subtask call for a task without subtasks');

@@ -27,7 +27,7 @@ export const backboneNeeds = (map) => {
         user: !Object.values(map.users).some(named),
         activity: !Object.values(map.activities).some(named),
         steps: steps.length > 0 && !steps.some(column => (column.name || '').trim()),
-        cards: pile ? Object.values(pile.stories).reduce((n, cards) => n + cards.filter(card => (card.name || '').trim()).length, 0) : 0,
+        cards: pile ? Object.values(pile.cards).reduce((n, cards) => n + cards.filter(card => (card.name || '').trim()).length, 0) : 0,
     };
 };
 
@@ -52,7 +52,7 @@ export const addStep = (map) => {
     map.columns.push(column);
     map.users[column.id] = [];
     map.activities[column.id] = [];
-    map.slices.forEach(slice => { slice.stories[column.id] = []; });
+    map.slices.forEach(slice => { slice.cards[column.id] = []; });
     return column;
 };
 
@@ -71,12 +71,12 @@ export const fitBackbone = (map) => {
     // The pile, read as it was dealt: along each row from the left, then the next row down
     const pile = map.slices.find(slice => slice.name === IMPORTED_SLICE);
     if (pile) {
-        const cells = steps.map(step => pile.stories[step.id] || []);
+        const cells = steps.map(step => pile.cards[step.id] || []);
         const rows = Math.max(0, ...cells.map(cell => cell.length));
         const cards = [];
         for (let row = 0; row < rows; row++) cells.forEach(cell => { if (cell[row]) cards.push(cell[row]); });
-        steps.forEach(step => { pile.stories[step.id] = []; });
-        cards.forEach((card, i) => pile.stories[named[i % named.length].id].push(card));
+        steps.forEach(step => { pile.cards[step.id] = []; });
+        cards.forEach((card, i) => pile.cards[named[i % named.length].id].push(card));
     }
 
     spare.forEach(step => {
@@ -86,8 +86,8 @@ export const fitBackbone = (map) => {
             delete row[step.id];
         });
         map.slices.forEach(slice => {
-            (slice.stories[step.id] || []).filter(hasName).forEach(card => slice.stories[first.id].push(card));
-            delete slice.stories[step.id];
+            (slice.cards[step.id] || []).filter(hasName).forEach(card => slice.cards[first.id].push(card));
+            delete slice.cards[step.id];
         });
     });
     map.columns = map.columns.filter(column => !spare.includes(column));
@@ -135,7 +135,7 @@ export const guideSteps = (needs) => {
                 _renderAndSave?.();
             },
             title: 'What steps do they take?',
-            body: 'Name the green cards from left to right, in the order the user takes them, such as <strong>Browse menu</strong>, <strong>Pay</strong>, <strong>Collect order</strong>. Enter moves to the next one, and adds another after the last. Steps you leave blank are taken away when you move on.',
+            body: 'Name the green cards from left to right, in the order the user takes them, such as <strong>Browse menu</strong>, <strong>Pay</strong>, <strong>Pick up order</strong>. Enter moves to the next one, and adds another after the last. Steps you leave blank are taken away when you move on.',
             icon: '\u{1F9ED}',
         },
     ].filter(Boolean);

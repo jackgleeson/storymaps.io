@@ -80,7 +80,7 @@
   "slices": [
     {
       "name": "MVP",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Drink list with prices"
@@ -169,7 +169,7 @@
     },
     {
       "name": "Later",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Recommend popular combos"

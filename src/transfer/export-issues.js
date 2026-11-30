@@ -25,7 +25,7 @@ export const collectCards = (state, { sliceIds = null, statuses = null, tasksOnl
     state.slices.forEach(slice => {
         if (sliceIds && !sliceIds.has(slice.id)) return;
         state.columns.forEach(column => {
-            (slice.stories[column.id] || []).forEach(story => {
+            (slice.cards[column.id] || []).forEach(story => {
                 if (!story.name.trim()) return;
                 const status = story.status || 'none';
                 if (statuses && !statuses.has(status)) return;
@@ -33,7 +33,7 @@ export const collectCards = (state, { sliceIds = null, statuses = null, tasksOnl
                 cards.push({
                     id: story.id,
                     name: story.name.trim(),
-                    body: story.body || '',
+                    details: story.details || '',
                     status,
                     points: story.points ?? null,
                     color: story.color || null,
@@ -69,7 +69,7 @@ export const descriptionLines = (card, { link = '', tagsLine = false } = {}) => 
 };
 
 export const issueDescription = (card, opts = {}) =>
-    [card.body.trim(), descriptionLines(card, opts).join('\n')].filter(Boolean).join('\n\n');
+    [card.details.trim(), descriptionLines(card, opts).join('\n')].filter(Boolean).join('\n\n');
 
 // One issue for the issue trackers' APIs. `labelOptions: null` sends no labels at all.
 export const toIssue = (card, { link = '', labelOptions = {}, tagsLine = false } = {}) => {

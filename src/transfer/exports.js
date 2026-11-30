@@ -215,7 +215,7 @@ const buildChoose = (kind) => {
     const container = part(kind, 'choose');
     container.innerHTML = '';
 
-    const namedCards = (slice) => state.columns.reduce((n, column) => n + (slice.stories[column.id] || []).filter(s => s.name.trim()).length, 0);
+    const namedCards = (slice) => state.columns.reduce((n, column) => n + (slice.cards[column.id] || []).filter(s => s.name.trim()).length, 0);
     const sliceChips = state.slices.map(slice => chip(slice.name || 'Unnamed Release', true, (on) => {
         toggleIn(session.sliceIds, slice.id)(on);
         refresh(kind);
@@ -318,7 +318,7 @@ const renderExample = (kind) => {
     else labels.append(el('span', 'export-example-none', { text: k.labels ? 'None' : 'Only the ones you type in the next step' }));
     issue.append(labels);
     const description = el('div', 'export-example-description');
-    if (card.body.trim()) description.append(el('p', 'export-example-body', { text: card.body.trim() }));
+    if (card.details.trim()) description.append(el('p', 'export-example-body', { text: card.details.trim() }));
     const link = cardLink(card);
     descriptionLines(card, { tagsLine: !k.labels }).forEach(line => description.append(el('p', null, { text: line })));
     const linkLine = el('p', null, { text: 'Story map: ' });

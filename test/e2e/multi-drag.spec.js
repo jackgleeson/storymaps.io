@@ -138,7 +138,7 @@ test('a selection dropped low in a slice where the dragged card\'s column is emp
   // The sample has cards under every step, so the fifth column of V1 is emptied for this test
   await page.route('**/samples/coffee-ordering.json', async (route) => {
     const sample = await (await route.fetch()).json();
-    sample.slices[1].stories[4] = [];
+    sample.slices[1].cards[4] = [];
     await route.fulfill({ json: sample });
   });
   await page.goto('/sample/coffee-ordering');

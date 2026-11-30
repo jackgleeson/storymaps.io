@@ -80,18 +80,18 @@ export default function register(ctx) {
     );
     if (!epics) { res.end(); return; }
 
-    // Phase 2: Fetch every other issue: stories, tasks, bugs and the rest. Subtasks are left
+    // Phase 2: Fetch every other issue: cards, tasks, bugs and the rest. Subtasks are left
     // out; they belong to an issue, not to an epic.
-    sendSSE(res, 'progress', { phase: 'stories', fetched: 0 });
+    sendSSE(res, 'progress', { phase: 'cards', fetched: 0 });
     const others = await fetchAllIssues(
       `project = "${safeKey}" AND issuetype != Epic ORDER BY rank ASC`,
       'summary,description,status,parent,labels,priority,issuetype,story_points,customfield_10016',
-      'stories'
+      'cards'
     );
     if (!others) { res.end(); return; }
-    const stories = others.filter(issue => !issue.fields.issuetype?.subtask);
+    const cards = others.filter(issue => !issue.fields.issuetype?.subtask);
 
-    // Phase 3: Group stories under epics
+    // Phase 3: Group cards under epics
     const epicMap = new Map();
     const epicList = [];
     for (const epic of epics) {
@@ -101,14 +101,14 @@ export default function register(ctx) {
         description: adfToMarkdown(epic.fields.description),
         status: jiraStatusToStorymaps(epic.fields.status?.statusCategory?.key),
         labels: epic.fields.labels || [],
-        stories: []
+        cards: []
       };
       epicMap.set(epic.key, epicObj);
       epicList.push(epicObj);
     }
 
-    const orphanStories = [];
-    for (const story of stories) {
+    const orphanCards = [];
+    for (const story of cards) {
       const parentKey = story.fields.parent?.key;
       const storyObj = {
         key: story.key,
@@ -120,24 +120,24 @@ export default function register(ctx) {
         points: ((v) => v != null ? Number(v) : null)(story.fields.story_points ?? story.fields.customfield_10016 ?? null)
       };
       if (parentKey && epicMap.has(parentKey)) {
-        epicMap.get(parentKey).stories.push(storyObj);
+        epicMap.get(parentKey).cards.push(storyObj);
       } else {
-        orphanStories.push(storyObj);
+        orphanCards.push(storyObj);
       }
     }
 
-    if (orphanStories.length > 0) {
+    if (orphanCards.length > 0) {
       epicList.push({
         key: null,
         summary: 'No epic',
         description: '',
         status: 'planned',
         labels: [],
-        stories: orphanStories
+        cards: orphanCards
       });
     }
 
-    sendSSE(res, 'done', { projectKey: safeKey, epics: epicList, epicCount: epicList.length, storyCount: stories.length });
+    sendSSE(res, 'done', { projectKey: safeKey, epics: epicList, epicCount: epicList.length, storyCount: cards.length });
     res.end();
   });
 }

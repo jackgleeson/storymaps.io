@@ -39,8 +39,8 @@ describe('hasContent', () => {
       'map name': () => { state.name = 'Mine'; },
       'named step': () => { initState(); },
       'user card': () => { state.users = { a: [createStory('Guest')] }; },
-      'story card': () => { state.slices = [{ id: 's', name: '', stories: { a: [createStory('')] } }]; },
-      'named slice': () => { state.slices = [{ id: 's', name: 'MVP', stories: {} }]; },
+      'story card': () => { state.slices = [{ id: 's', name: '', cards: { a: [createStory('')] } }]; },
+      'named slice': () => { state.slices = [{ id: 's', name: 'MVP', cards: {} }]; },
       'partial map': () => { state.partialMaps = [{ id: 'p' }]; },
     };
     for (const [label, setup] of Object.entries(cases)) {
@@ -61,7 +61,7 @@ describe('initState', () => {
     assert.equal(state.users[col.id].length, 1);
     assert.equal(state.activities[col.id].length, 1);
     assert.equal(state.slices.length, 1);
-    assert.equal(state.slices[0].stories[col.id].length, 1);
+    assert.equal(state.slices[0].cards[col.id].length, 1);
     assert.deepEqual(state.legend.map(e => e.label), ['Tasks', 'Notes', 'Questions', 'Edge cases']);
   });
 });
@@ -73,8 +73,8 @@ describe('createSlice', () => {
     const slice = createSlice('Release 2');
     assert.equal(slice.name, 'Release 2');
     assert.equal(slice.collapsed, false);
-    assert.deepEqual(Object.keys(slice.stories), [state.columns[0].id, 'second']);
-    assert.ok(Object.values(slice.stories).every(cards => cards.length === 0));
+    assert.deepEqual(Object.keys(slice.cards), [state.columns[0].id, 'second']);
+    assert.ok(Object.values(slice.cards).every(cards => cards.length === 0));
   });
 });
 
@@ -101,16 +101,16 @@ describe('undo and redo', () => {
     state.name = 'Before';
     pushUndo();
     state.name = 'After';
-    state.slices[0].stories[state.columns[0].id].push(createStory('Added'));
+    state.slices[0].cards[state.columns[0].id].push(createStory('Added'));
 
     undo();
     assert.equal(state.name, 'Before');
-    assert.equal(state.slices[0].stories[state.columns[0].id].length, 1);
+    assert.equal(state.slices[0].cards[state.columns[0].id].length, 1);
     assert.equal(elements.boardName.value, 'Before');
 
     redo();
     assert.equal(state.name, 'After');
-    assert.equal(state.slices[0].stories[state.columns[0].id].length, 2);
+    assert.equal(state.slices[0].cards[state.columns[0].id].length, 2);
     assert.equal(elements.boardName.value, 'After');
   });
 

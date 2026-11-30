@@ -113,7 +113,7 @@ export default function register(ctx) {
         status: task.completed ? 'done' : 'planned',
         sectionGid: membership?.section?.gid || '',
         sectionName: membership?.section?.name || '',
-        stories: []
+        cards: []
       };
 
       if (task.num_subtasks > 0 && /^\d+$/.test(task.gid) && subtaskTotal < MAX_SUBTASKS) {
@@ -129,7 +129,7 @@ export default function register(ctx) {
             const data = await safeJson(r);
             if (data.errors?.length) break;
             for (const sub of (data.data || [])) {
-              epic.stories.push({
+              epic.cards.push({
                 key: sub.gid || '',
                 summary: sub.name || '',
                 description: asanaNotes(sub) || undefined,
@@ -137,10 +137,10 @@ export default function register(ctx) {
               });
             }
             subOffset = data.next_page?.offset || null;
-          } while (subOffset && subtaskTotal + epic.stories.length < MAX_SUBTASKS);
-          subtaskTotal += epic.stories.length;
+          } while (subOffset && subtaskTotal + epic.cards.length < MAX_SUBTASKS);
+          subtaskTotal += epic.cards.length;
           sendSSE(res, 'progress', { phase: 'subtasks', fetched: subtaskTotal });
-        } catch { /* skip subtask fetch errors, keep task with empty stories */ }
+        } catch { /* skip subtask fetch errors, keep task with empty cards */ }
       }
 
       epicList.push(epic);

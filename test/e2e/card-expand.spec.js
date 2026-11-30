@@ -74,13 +74,13 @@ test('the expanded card says which step and slice it is in', async ({ page, crea
 });
 
 test('a card in a slice with no name says so', async ({ page, createMap }) => {
-  await openMap(page, await createMap('name: Blank\nsteps:\n  - Browse\nslices:\n  - name: \"\"\n    stories:\n      Browse:\n        - name: One\n'), 1);
+  await openMap(page, await createMap('name: Blank\nsteps:\n  - Browse\nslices:\n  - name: \"\"\n    cards:\n      Browse:\n        - name: One\n'), 1);
   await openCard(page.locator('.slice-container .story-card').first());
   await expect(placeParts(page)).toHaveText(['Browse', 'Unnamed slice']);
 });
 
 test('a card in the users row shows no place, and keeps the close button', async ({ page, createMap }) => {
-  await openMap(page, await createMap('name: Users\nsteps:\n  - Browse\nusers:\n  - name: Home cook\n    step: Browse\nslices:\n  - name: MVP\n    stories:\n      Browse:\n        - name: One\n'), 1);
+  await openMap(page, await createMap('name: Users\nsteps:\n  - Browse\nusers:\n  - name: Home cook\n    step: Browse\nslices:\n  - name: MVP\n    cards:\n      Browse:\n        - name: One\n'), 1);
   await openCard(page.locator('.users-row .story-card').first());
   await expect(page.locator('#cardExpandModal')).toHaveClass(/visible/);
   await expect(placeParts(page)).toHaveCount(0);
@@ -91,11 +91,11 @@ test('a card inside a partial shows the name of the partial', async ({ page, req
   const map = {
     name: 'Partial map',
     steps: [{ partialMapId: 'pm000001', partialMapOrigin: true }, { name: 'Pay' }],
-    slices: [{ name: 'Phase 1', stories: [[], [{ name: 'Card' }]] }],
+    slices: [{ name: 'Phase 1', cards: [[], [{ name: 'Card' }]] }],
     partialMaps: [{
       id: 'pm000001', name: 'Checkout', users: [[]], activities: [[]],
       steps: [{ name: 'Basket' }],
-      stories: [[[{ name: 'Edit basket', body: 'Change quantities' }]]],
+      cards: [[[{ name: 'Edit basket', details: 'Change quantities' }]]],
     }],
   };
   const id = (await (await request.post('/api/maps', { data: map })).json()).id;
@@ -107,7 +107,7 @@ test('a card inside a partial shows the name of the partial', async ({ page, req
 
 test('long step and slice names stay on one line and leave the buttons in place', async ({ page, createMap }) => {
   const long = 'A very long name that goes on and on and on, well past the width of the expanded card itself';
-  await openMap(page, await createMap(`name: Long\nsteps:\n  - ${long} step\nslices:\n  - name: ${long} slice\n    stories:\n      ${long} step:\n        - name: One\n`), 1);
+  await openMap(page, await createMap(`name: Long\nsteps:\n  - ${long} step\nslices:\n  - name: ${long} slice\n    cards:\n      ${long} step:\n        - name: One\n`), 1);
   await openCard(page.locator('.slice-container .story-card').first());
   const header = await page.locator('.card-expand-modal .modal-header').boundingBox();
   expect(header.height).toBeLessThanOrEqual(35);
@@ -121,7 +121,7 @@ test('long step and slice names stay on one line and leave the buttons in place'
 const closedSliceMap = (slice, step = 'Pay') => ({
   name: 'Closed',
   steps: [{ name: step }],
-  slices: [{ collapsed: true, stories: [[{ name: 'Card', body: 'Details' }]], ...slice }, { name: 'Next', stories: [[]] }],
+  slices: [{ collapsed: true, cards: [[{ name: 'Card', details: 'Details' }]], ...slice }, { name: 'Next', cards: [[]] }],
 });
 const openPeekedCard = async (page, request, map) => {
   const id = (await (await request.post('/api/maps', { data: map })).json()).id;
@@ -184,7 +184,7 @@ const BACKDROP = 'rgba(0, 0, 0, 0.35)';
 const NEAR_BLACK = 'rgb(26, 26, 26)';
 
 test('the expanded card keeps its colour, with near-black text', async ({ page, createMap }) => {
-  await openMap(page, await createMap('name: Users\nsteps:\n  - Browse\nusers:\n  - name: Home cook\n    step: Browse\n    color: "#fca5a5"\nslices:\n  - name: MVP\n    stories:\n      Browse:\n        - name: One\n'), 1);
+  await openMap(page, await createMap('name: Users\nsteps:\n  - Browse\nusers:\n  - name: Home cook\n    step: Browse\n    color: "#fca5a5"\nslices:\n  - name: MVP\n    cards:\n      Browse:\n        - name: One\n'), 1);
   await openCard(page.locator('.users-row .story-card').first());
   expect(await colours(page)).toEqual({ backdrop: BACKDROP, card: 'rgb(252, 165, 165)', title: NEAR_BLACK, body: NEAR_BLACK });
 });
@@ -198,7 +198,7 @@ test('changing the colour of an open card changes the card and keeps the text ne
 });
 
 test('a user card holds a colour only when it is given one other than the colour of its row', async ({ page, createMap, pullMap }) => {
-  const id = await createMap('name: Users\nsteps:\n  - Browse\nusers:\n  - name: Home cook\n    step: Browse\nslices:\n  - name: MVP\n    stories:\n      Browse:\n        - name: One\n');
+  const id = await createMap('name: Users\nsteps:\n  - Browse\nusers:\n  - name: Home cook\n    step: Browse\nslices:\n  - name: MVP\n    cards:\n      Browse:\n        - name: One\n');
   await openMap(page, id, 1);
   const card = page.locator('.users-row .story-card').first();
   await expect(card).toHaveCSS('background-color', 'rgb(252, 165, 165)');
@@ -226,7 +226,7 @@ test('placeholder text is clearly fainter than real text', async ({ page, create
 });
 
 test('a link in the closed footer is blue, and underlined only on hover', async ({ page, createMap }) => {
-  await openMap(page, await createMap('name: Links\nsteps:\n  - Browse\nslices:\n  - name: MVP\n    stories:\n      Browse:\n        - name: One\n          url: https://example.com/a\n'), 1);
+  await openMap(page, await createMap('name: Links\nsteps:\n  - Browse\nslices:\n  - name: MVP\n    cards:\n      Browse:\n        - name: One\n          url: https://example.com/a\n'), 1);
   await openCard(page.locator('.slice-container .story-card').first());
   const link = page.locator('.card-expand-summary-link');
   const style = () => link.evaluate(a => ({ color: getComputedStyle(a).color, line: getComputedStyle(a).textDecorationLine }));

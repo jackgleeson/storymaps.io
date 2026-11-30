@@ -6,7 +6,7 @@ steps:
   - Second
 slices:
   - name: MVP
-    stories:
+    cards:
       First:
         - name: ${name} card
 `;

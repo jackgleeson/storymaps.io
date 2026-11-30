@@ -10,8 +10,8 @@ const imported = ({ user = '', activity = '', steps = ['', '', ''], pile = ['One
     users: { c0: [{ name: user }] },
     activities: { c0: [{ name: activity }] },
     slices: [
-      { id: 's1', name: 'MVP', stories: Object.fromEntries(columns.map(c => [c.id, []])) },
-      ...(pile ? [{ id: 's2', name: 'Imported', stories: { c0: pile.map(name => ({ name })), c1: [{ name: '  ' }] } }] : []),
+      { id: 's1', name: 'MVP', cards: Object.fromEntries(columns.map(c => [c.id, []])) },
+      ...(pile ? [{ id: 's2', name: 'Imported', cards: { c0: pile.map(name => ({ name })), c1: [{ name: '  ' }] } }] : []),
     ],
   };
 };
@@ -69,26 +69,26 @@ describe('the guide after a tracker import', () => {
     const pileMap = (names) => {
       const columns = names.map((name, i) => ({ id: `c${i}`, name }));
       const deal = 'ABCDEFGHIJ'.split('');
-      const stories = Object.fromEntries(columns.map(c => [c.id, []]));
-      deal.forEach((name, i) => stories[columns[i % columns.length].id].push({ name }));
+      const cards = Object.fromEntries(columns.map(c => [c.id, []]));
+      deal.forEach((name, i) => cards[columns[i % columns.length].id].push({ name }));
       return {
         columns,
         users: Object.fromEntries(columns.map((c, i) => [c.id, i === 0 ? [{ name: 'Customer' }] : []])),
         activities: Object.fromEntries(columns.map((c, i) => [c.id, i === 0 ? [{ name: 'Order' }] : []])),
         slices: [
-          { id: 's1', name: 'MVP', stories: Object.fromEntries(columns.map(c => [c.id, []])) },
-          { id: 's2', name: 'Imported', stories },
+          { id: 's1', name: 'MVP', cards: Object.fromEntries(columns.map(c => [c.id, []])) },
+          { id: 's2', name: 'Imported', cards },
         ],
       };
     };
-    const cells = (map, slice = 1) => map.columns.map(c => map.slices[slice].stories[c.id].map(card => card.name).join(''));
+    const cells = (map, slice = 1) => map.columns.map(c => map.slices[slice].cards[c.id].map(card => card.name).join(''));
 
     test('unnamed steps go, and the pile is dealt again under the named ones in the same order', () => {
       const map = pileMap(['Browse', 'Customise', 'Pay', '', '', '', '', '']);
       assert.equal(fitBackbone(map), true);
       assert.deepEqual(map.columns.map(c => c.name), ['Browse', 'Customise', 'Pay']);
       assert.deepEqual(cells(map), ['ADGJ', 'BEH', 'CFI']);
-      assert.deepEqual(Object.keys(map.slices[0].stories), ['c0', 'c1', 'c2']);
+      assert.deepEqual(Object.keys(map.slices[0].cards), ['c0', 'c1', 'c2']);
       assert.deepEqual(Object.keys(map.users), ['c0', 'c1', 'c2']);
     });
 
@@ -108,7 +108,7 @@ describe('the guide after a tracker import', () => {
 
     test('a card already placed under a spare step moves to the first named step of its slice', () => {
       const map = pileMap(['Browse', '', '', '', '', '', '', '']);
-      map.slices[0].stories.c5.push({ name: 'Placed early' });
+      map.slices[0].cards.c5.push({ name: 'Placed early' });
       fitBackbone(map);
       assert.deepEqual(cells(map, 0), ['Placed early']);
       assert.deepEqual(cells(map), ['ABCDEFGHIJ']);
@@ -127,7 +127,7 @@ describe('the guide after a tracker import', () => {
       map.columns[1].hidden = true;
       assert.equal(fitBackbone(map), true);
       assert.deepEqual(map.columns.map(c => c.id), ['c0', 'c1']);
-      assert.deepEqual(map.slices[1].stories.c1.map(card => card.name), ['B', 'E', 'H']);
+      assert.deepEqual(map.slices[1].cards.c1.map(card => card.name), ['B', 'E', 'H']);
     });
 
     test('a step can be added at the end, with a place for cards in every row', () => {
@@ -135,7 +135,7 @@ describe('the guide after a tracker import', () => {
       const added = addStep(map);
       assert.equal(map.columns.at(-1), added);
       assert.equal(added.name, '');
-      assert.deepEqual([map.users[added.id], map.activities[added.id], map.slices[0].stories[added.id], map.slices[1].stories[added.id]], [[], [], [], []]);
+      assert.deepEqual([map.users[added.id], map.activities[added.id], map.slices[0].cards[added.id], map.slices[1].cards[added.id]], [[], [], [], []]);
     });
   });
 });

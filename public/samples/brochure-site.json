@@ -53,11 +53,11 @@
       "name": "MVP",
       "goal": "Launch a simple site that explains who we are and what we offer",
       "targetDate": "2027-01-04",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Hero banner with headline",
-            "body": "Agreed with the client on the kickoff call: the headline has to say what they do in **under 10 words**.\n\n> If my mum can't tell what we sell from the first line, start again.\n\nOne button only, leading to **Get in Touch**. The client asked for a second button to the blog. We said no for now, as it splits the click.",
+            "details": "Agreed with the client on the kickoff call: the headline has to say what they do in **under 10 words**.\n\n> If my mum can't tell what we sell from the first line, start again.\n\nOne button only, leading to **Get in Touch**. The client asked for a second button to the blog. We said no for now, as it splits the click.",
             "status": "done",
             "points": 2,
             "tags": [
@@ -79,7 +79,7 @@
         [
           {
             "name": "Service list",
-            "body": "One card per service, in the order sales pitch them.\n\nSales asked for a detail page behind each card. That is V2, so for now a card is a title and one sentence, with no link.\n\n- [x] Copy for all six services, from the client\n- [x] Icons from the brand pack\n- [ ] Check the order with sales before launch",
+            "details": "One card per service, in the order sales pitch them.\n\nSales asked for a detail page behind each card. That is V2, so for now a card is a title and one sentence, with no link.\n\n- [x] Copy for all six services, from the client\n- [x] Icons from the brand pack\n- [ ] Check the order with sales before launch",
             "url": "https://asana.com/test-company/WEB-36",
             "status": "done",
             "points": 2,
@@ -102,7 +102,7 @@
         [
           {
             "name": "Contact form",
-            "body": "## Fields\n- Name\n- Email\n- Message\n\nWe talked about a phone number field and left it out: every extra field loses enquiries.\n\nEnquiries go to the `hello@` inbox. Spam is caught with a hidden field, not a puzzle, after the client said puzzles put their own customers off.",
+            "details": "## Fields\n- Name\n- Email\n- Message\n\nWe talked about a phone number field and left it out: every extra field loses enquiries.\n\nEnquiries go to the `hello@` inbox. Spam is caught with a hidden field, not a puzzle, after the client said puzzles put their own customers off.",
             "url": "https://asana.com/test-company/WEB-28",
             "status": "done",
             "points": 2,
@@ -117,7 +117,7 @@
       "name": "V1",
       "goal": "Round out each page and help people find the site",
       "targetDate": "2027-02-01",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Navigation menu",
@@ -158,7 +158,7 @@
           },
           {
             "name": "Add SEO meta tags",
-            "body": "Each page needs:\n\n1. A `title` under 60 characters\n2. A `meta description` under 160\n3. Open Graph tags for sharing\n\nCheck each page with [Google's rich results test](https://search.google.com/test/rich-results) before launch.",
+            "details": "Each page needs:\n\n1. A `title` under 60 characters\n2. A `meta description` under 160\n3. Open Graph tags for sharing\n\nCheck each page with [Google's rich results test](https://search.google.com/test/rich-results) before launch.",
             "status": "done",
             "points": 2,
             "tags": [
@@ -191,7 +191,7 @@
       "name": "V2",
       "goal": "Turn visitors into enquiries with proof, pricing and clear calls to action",
       "targetDate": "2027-03-01",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Animated hero",
@@ -204,7 +204,7 @@
           },
           {
             "name": "Need brand guidelines from client",
-            "body": "Waiting on the client for:\n\n- [x] Logo files\n- [ ] Colour palette\n- [ ] Fonts\n\n*Chased on Monday.* The animated hero can't finish without these.",
+            "details": "Waiting on the client for:\n\n- [x] Logo files\n- [ ] Colour palette\n- [ ] Fonts\n\n*Chased on Monday.* The animated hero can't finish without these.",
             "color": "#a5f3fc"
           },
           {
@@ -246,7 +246,7 @@
           },
           {
             "name": "Pricing info",
-            "body": "Three plans side by side, with the middle one marked **most popular**.\n\n> Do we show prices, or *from* prices with a call to action? Sales prefer the second.",
+            "details": "Three plans side by side, with the middle one marked **most popular**.\n\n> Do we show prices, or *from* prices with a call to action? Sales prefer the second.",
             "url": "https://asana.com/test-company/WEB-1",
             "status": "planned",
             "tags": [
@@ -294,7 +294,7 @@
           },
           {
             "name": "Form queues if connection drops",
-            "body": "If the visitor goes offline while sending:\n\n1. Keep what they typed\n2. Say the message is **not sent yet**\n3. Send it when the connection is back",
+            "details": "If the visitor goes offline while sending:\n\n1. Keep what they typed\n2. Say the message is **not sent yet**\n3. Send it when the connection is back",
             "color": "#fecdd3"
           }
         ]
@@ -304,7 +304,7 @@
       "name": "V3",
       "goal": "Keep people coming back with fresh content and live support",
       "targetDate": "2027-05-31",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Video background",
@@ -356,7 +356,7 @@
           },
           {
             "name": "FAQ section",
-            "body": "Start with the questions sales hear most:\n\n- How long does a project take?\n- What does it cost?\n- Do you work with our tools?\n\nMark up the page with [FAQ structured data](https://schema.org/FAQPage).",
+            "details": "Start with the questions sales hear most:\n\n- How long does a project take?\n- What does it cost?\n- Do you work with our tools?\n\nMark up the page with [FAQ structured data](https://schema.org/FAQPage).",
             "url": "https://asana.com/test-company/WEB-24",
             "status": "planned",
             "tags": [

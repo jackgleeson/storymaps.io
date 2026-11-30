@@ -7,12 +7,12 @@ import { deserialize } from '/src/core/serialization.js';
 
 const buildUrl = (key) => `https://jira.example.com/browse/${key}`;
 
-const epic = (key, summary, stories, extra = {}) => ({ key, summary, _included: true, stories, ...extra });
+const epic = (key, summary, cards, extra = {}) => ({ key, summary, _included: true, cards, ...extra });
 const story = (key, summary, extra = {}) => ({ key, summary, _included: true, ...extra });
-const loose = (stories) => ({ key: null, summary: 'No epic', _included: true, stories });
+const loose = (cards) => ({ key: null, summary: 'No epic', _included: true, cards });
 
 // Every card in the Imported slice, by column, then read left to right
-const columns = (map) => map.slices[1].stories;
+const columns = (map) => map.slices[1].cards;
 const cards = (map) => {
   const cols = columns(map);
   const rows = Math.max(...cols.map(col => col.length));
@@ -27,11 +27,11 @@ describe('buildStorymapFromImport', () => {
     ], 'Shop', buildUrl);
     const [epicCard, storyCard] = cards(map);
     assert.deepEqual(epicCard, {
-      name: 'Checkout', color: CARD_COLORS.lime, tags: ['ABC-1'], body: 'Pay for an order',
+      name: 'Checkout', color: CARD_COLORS.lime, tags: ['ABC-1'], details: 'Pay for an order',
       status: 'in-progress', points: 8, url: 'https://jira.example.com/browse/ABC-1',
     });
     assert.deepEqual(storyCard, {
-      name: 'Card payment', tags: ['ABC-1', 'payments'], body: 'Visa and Mastercard',
+      name: 'Card payment', tags: ['ABC-1', 'payments'], details: 'Visa and Mastercard',
       status: 'done', points: 3, url: 'https://jira.example.com/browse/ABC-2',
     });
   });
@@ -60,8 +60,8 @@ describe('buildStorymapFromImport', () => {
   test('a prefix says what the key is, and an item tag marks every issue in a group', () => {
     const groups = [epic('T123', 'Parent', [story('T124', 'Child')]), epic(null, 'Other', [story('T125', 'Loose')])];
     assert.deepEqual([...groupTags(groups, 'parent', 'epic').values()], ['epic-T123']);
-    groups.forEach(g => { g._included = true; g.stories.forEach(s => { s._included = true; }); });
-    groups[0].stories[0].labels = ['frontend'];
+    groups.forEach(g => { g._included = true; g.cards.forEach(s => { s._included = true; }); });
+    groups[0].cards[0].labels = ['frontend'];
     const map = buildStorymapFromImport(groups, 'Phab', () => '', { entityName: 'parent', tagPrefix: 'epic', itemTag: 'subtask' });
     assert.deepEqual(cards(map).map(c => c.tags), [['epic-T123'], ['epic-T123', 'subtask', 'frontend'], undefined]);
   });
@@ -80,8 +80,8 @@ describe('buildStorymapFromImport', () => {
   });
 
   test('spreads the cards across at most 8 columns, left to right', () => {
-    const stories = Array.from({ length: 10 }, (_, i) => story(`A-${i + 2}`, `S${i + 1}`));
-    const map = buildStorymapFromImport([epic('A-1', 'E', stories)], 'Shop', buildUrl);
+    const cards = Array.from({ length: 10 }, (_, i) => story(`A-${i + 2}`, `S${i + 1}`));
+    const map = buildStorymapFromImport([epic('A-1', 'E', cards)], 'Shop', buildUrl);
     assert.equal(map.steps.length, 8);
     assert.deepEqual(columns(map).map(col => col.map(c => c.name)), [['E', 'S8'], ['S1', 'S9'], ['S2', 'S10'], ['S3'], ['S4'], ['S5'], ['S6'], ['S7']]);
   });
@@ -95,7 +95,7 @@ describe('buildStorymapFromImport', () => {
     const map = buildStorymapFromImport([epic('A-1', 'E', [story('A-2', 'S')])], 'Shop', buildUrl);
     assert.equal(map.name, 'Shop Import');
     assert.deepEqual(map.slices.map(s => s.name), ['', 'Imported']);
-    assert.deepEqual(map.slices[0].stories, [[], []]);
+    assert.deepEqual(map.slices[0].cards, [[], []]);
     assert.equal(map.users[0].length, 1);
     assert.equal(map.activities[0].length, 1);
     assert.deepEqual(map.legend, [{ color: CARD_COLORS.lime, label: 'Epic' }, { color: CARD_COLORS.yellow, label: 'Issue' }]);

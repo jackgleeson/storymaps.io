@@ -76,11 +76,11 @@
       "name": "MVP",
       "goal": "Find a recipe and cook it step by step",
       "targetDate": "2026-11-17",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Recipe cards with photo",
-            "body": "The first thing a cook sees, so the photo does the work.\n\n- Photo, title and cook time on each card\n- Two cards across on a phone, four on a tablet\n\nA recipe with no photo gets a plain placeholder. We thought about hiding those recipes and decided against it: a good recipe shouldn't vanish for want of a picture.",
+            "details": "The first thing a cook sees, so the photo does the work.\n\n- Photo, title and cook time on each card\n- Two cards across on a phone, four on a tablet\n\nA recipe with no photo gets a plain placeholder. We thought about hiding those recipes and decided against it: a good recipe shouldn't vanish for want of a picture.",
             "status": "done",
             "points": 3,
             "tags": [
@@ -100,7 +100,7 @@
           },
           {
             "name": "Step-by-step instructions",
-            "body": "**As a** home cook\n**I want** one step on screen at a time\n**So that** I can follow along with messy hands\n\n- [x] Large text that reads from across the kitchen\n- [x] Swipe or tap to move on\n- [x] The ingredients for the step are shown with it",
+            "details": "**As a** home cook\n**I want** one step on screen at a time\n**So that** I can follow along with messy hands\n\n- [x] Large text that reads from across the kitchen\n- [x] Swipe or tap to move on\n- [x] The ingredients for the step are shown with it",
             "url": "https://asana.com/test-company/REC-45",
             "status": "done",
             "points": 3,
@@ -151,7 +151,7 @@
           },
           {
             "name": "Add ingredients",
-            "body": "**As a** cook sharing a recipe\n**I want** to list the ingredients one per line\n**So that** others can shop for them\n\n## Acceptance criteria\n- [x] Each ingredient has an amount, a unit and a name\n- [x] Ingredients can be dragged into a new order\n- [x] A recipe can't be saved with no ingredients",
+            "details": "**As a** cook sharing a recipe\n**I want** to list the ingredients one per line\n**So that** others can shop for them\n\n## Acceptance criteria\n- [x] Each ingredient has an amount, a unit and a name\n- [x] Ingredients can be dragged into a new order\n- [x] A recipe can't be saved with no ingredients",
             "url": "https://asana.com/test-company/REC-36",
             "status": "done",
             "points": 3,
@@ -171,7 +171,7 @@
           },
           {
             "name": "Recipe URLs need to work without login",
-            "body": "A shared link must open the recipe for **anyone**, signed in or not.\n\n> Most people will arrive from a link a friend sent them.",
+            "details": "A shared link must open the recipe for **anyone**, signed in or not.\n\n> Most people will arrive from a link a friend sent them.",
             "color": "#a5f3fc"
           }
         ]
@@ -181,7 +181,7 @@
       "name": "V1",
       "goal": "Search and filter recipes, and add recipes of your own",
       "targetDate": "2026-12-15",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Search by name",
@@ -217,14 +217,14 @@
           },
           {
             "name": "Metric vs imperial units?",
-            "body": "Which units do we show?\n\n1. Follow the phone's region\n2. Let the cook switch on any recipe\n3. Remember the choice\n\nCups and spoons don't convert cleanly to grams, so keep the author's units as written and show the other *beside* them.",
+            "details": "Which units do we show?\n\n1. Follow the phone's region\n2. Let the cook switch on any recipe\n3. Remember the choice\n\nCups and spoons don't convert cleanly to grams, so keep the author's units as written and show the other *beside* them.",
             "color": "#bef264"
           }
         ],
         [
           {
             "name": "Timer button per step",
-            "body": "A step such as *simmer for 10 minutes* gets a timer button.\n\n- Works out the time from the step text\n- Keeps running if the cook moves to another step\n- Rings even when the phone is on silent",
+            "details": "A step such as *simmer for 10 minutes* gets a timer button.\n\n- Works out the time from the step text\n- Keeps running if the cook moves to another step\n- Rings even when the phone is on silent",
             "status": "done",
             "points": 3,
             "tags": [
@@ -261,7 +261,7 @@
       "name": "V2",
       "goal": "Suit different diets and make cooking hands-free",
       "targetDate": "2027-01-12",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Filter by dietary needs",
@@ -352,7 +352,7 @@
         [
           {
             "name": "Import from URL",
-            "body": "Paste a link and we fill in the recipe.\n\n- [x] Reads [Recipe structured data](https://schema.org/Recipe) where the page has it\n- [ ] Falls back to reading the page text\n- [ ] Always shows the result for the cook to **check before saving**",
+            "details": "Paste a link and we fill in the recipe.\n\n- [x] Reads [Recipe structured data](https://schema.org/Recipe) where the page has it\n- [ ] Falls back to reading the page text\n- [ ] Always shows the result for the cook to **check before saving**",
             "status": "in-progress",
             "tags": [
               "backend",
@@ -391,7 +391,7 @@
       "name": "V3",
       "goal": "Shop for a recipe, follow it on video, and create recipes together",
       "targetDate": "2027-04-13",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Personalised recommendations",
@@ -439,7 +439,7 @@
           },
           {
             "name": "Nearby store availability",
-            "body": "**Blocked:** no supermarket has agreed to share stock data yet.\n\nTalks so far:\n- ~~FreshMart~~ said no\n- GreenGrocer, waiting for a reply",
+            "details": "**Blocked:** no supermarket has agreed to share stock data yet.\n\nTalks so far:\n- ~~FreshMart~~ said no\n- GreenGrocer, waiting for a reply",
             "status": "blocked",
             "tags": [
               "api",

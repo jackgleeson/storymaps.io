@@ -20,7 +20,7 @@ export const findBadValues = (data) => {
   columns('activities', data.activities);
   (data.slices || []).forEach((slice, i) => {
     if (slice.name != null && typeof slice.name !== 'string') found.push(`slices[${i}].name`);
-    columns(`slices[${i}].stories`, slice.stories);
+    columns(`slices[${i}].cards`, slice.cards);
   });
   (data.legend || []).forEach((entry, i) => {
     if (entry?.color != null && typeof entry.color !== 'string') found.push(`legend[${i}].color`);
@@ -31,7 +31,7 @@ export const findBadValues = (data) => {
     (pm.steps || []).forEach((step, j) => card(`${where}.steps[${j}]`, step));
     columns(`${where}.users`, pm.users);
     columns(`${where}.activities`, pm.activities);
-    (pm.stories || []).forEach((slice, j) => columns(`${where}.stories[${j}]`, slice));
+    (pm.cards || []).forEach((slice, j) => columns(`${where}.cards[${j}]`, slice));
   });
   return found;
 };

@@ -99,13 +99,13 @@
                     <label for="bwa-view-map">What you see</label>
                     <label for="bwa-view-yaml">What the AI sees</label>
                 </div>
-                <div class="bwa-view-panel bwa-map" role="img" aria-label="A story map of a coffee ordering app. At the top left, the user, Customer, and the activity, Order Coffee. Across, five steps in the order a customer takes them. Below each step, its tasks, most important first, divided into two releases: MVP and V1.">
+                <div class="bwa-view-panel bwa-map" role="img" aria-label="A story map of a coffee ordering app. At the top left, the user, Customer. Under it, two activities: Order Coffee over the first four steps and Collect Coffee over the last. Across, five steps in the order a customer takes them. Below each step, its tasks, most important first, divided into two releases: MVP and V1.">
                     <div class="bwa-map-across" aria-hidden="true"><span>The user journey</span><i></i></div>
                     <div class="bwa-map-down" aria-hidden="true"><span>The priority</span><i></i></div>
                     <div class="bwa-map-board" aria-hidden="true">
                         <div class="bwa-map-row"><b class="bwa-map-user">Customer</b><u></u><u></u><u></u><u></u></div>
-                        <div class="bwa-map-row"><b class="bwa-map-activity">Order Coffee</b><u></u><u></u><u></u><u></u></div>
-                        <div class="bwa-map-row"><b class="bwa-map-step">Browse Menu</b><b class="bwa-map-step">Customize Drink</b><b class="bwa-map-step">Add To Cart</b><b class="bwa-map-step">Pay</b><b class="bwa-map-step">Track Order</b></div>
+                        <div class="bwa-map-row"><b class="bwa-map-activity">Order Coffee</b><u></u><u></u><u></u><b class="bwa-map-activity">Collect Coffee</b></div>
+                        <div class="bwa-map-row"><b class="bwa-map-step">Browse Menu</b><b class="bwa-map-step">Customize Drink</b><b class="bwa-map-step">Add To Cart</b><b class="bwa-map-step">Pay</b><b class="bwa-map-step">Pick Up Order</b></div>
                     <div class="bwa-map-slice bwa-map-first"><span>MVP</span><i></i><em>Build this first</em></div>
                         <div class="bwa-map-row"><b>Drink list with prices</b><b>Choose size</b><b>Order summary</b><b>Apple Pay</b><b>Ready notification</b></div>
                     <div class="bwa-map-slice"><span>V1</span><i></i></div>
@@ -121,15 +121,17 @@
 <span>activities</span>:
   - <span>name</span>: Order Coffee
     <span>step</span>: Browse Menu
+  - <span>name</span>: Collect Coffee
+    <span>step</span>: Pick Up Order
 <span>steps</span>:
   - Browse Menu
   - Customize Drink
   - Add To Cart
   - Pay
-  - Track Order
+  - Pick Up Order
 <span>slices</span>:
   - <span>name</span>: MVP
-    <span>stories</span>:
+    <span>cards</span>:
       <span>Browse Menu</span>:
         - <span>name</span>: Drink list with prices
       <span>Customize Drink</span>:
@@ -138,10 +140,10 @@
         - <span>name</span>: Order summary
       <span>Pay</span>:
         - <span>name</span>: Apple Pay
-      <span>Track Order</span>:
+      <span>Pick Up Order</span>:
         - <span>name</span>: Ready notification
   - <span>name</span>: V1
-    <span>stories</span>:
+    <span>cards</span>:
       <span>Browse Menu</span>:
         - <span>name</span>: Search by name
       <span>Customize Drink</span>:
@@ -150,7 +152,7 @@
         - <span>name</span>: Edit or remove items
       <span>Pay</span>:
         - <span>name</span>: Credit card
-      <span>Track Order</span>:
+      <span>Pick Up Order</span>:
         - <span>name</span>: Estimated wait time</code></pre>
                 </div>
             </div>

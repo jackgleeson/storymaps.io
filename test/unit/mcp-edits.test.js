@@ -13,13 +13,13 @@ const library = () => ({
   activities: [[{ name: 'Find a book' }], [], []],
   legend: [{ color: '#fef08a', label: 'Tasks' }, { color: '#bef264', label: 'Questions' }],
   slices: [
-    { name: 'First release', stories: [[{ name: 'Search by title', status: 'done', points: 3 }], [{ name: 'Reserve a book', status: 'planned', tags: ['design'] }, { name: 'Send a reminder' }], []] },
-    { name: 'Later', stories: [[{ name: 'Send a reminder', body: 'By text message' }], [{ name: 'How long is a book held?', color: '#bef264' }], []] },
+    { name: 'First release', cards: [[{ name: 'Search by title', status: 'done', points: 3 }], [{ name: 'Reserve a book', status: 'planned', tags: ['design'] }, { name: 'Send a reminder' }], []] },
+    { name: 'Later', cards: [[{ name: 'Send a reminder', details: 'By text message' }], [{ name: 'How long is a book held?', color: '#bef264' }], []] },
   ],
 });
 // IDs in the shape readIds gives them
 const ids = { cards: [[['c1'], ['c2', 'c3'], []], [['c4'], ['c5'], []]] };
-const names = (map, si, ci) => map.slices[si].stories[ci].map(card => card.name);
+const names = (map, si, ci) => map.slices[si].cards[ci].map(card => card.name);
 const says = (fn, pattern) => assert.throws(fn, (err) => err instanceof EditError && pattern.test(err.message));
 
 describe('finding steps, slices and cards', () => {
@@ -96,9 +96,9 @@ describe('finding steps, slices and cards', () => {
 describe('the fields of a card', () => {
   test('only the fields given change, and an empty value clears one', () => {
     const map = library();
-    const card = { name: 'Reserve a book', body: 'Old', status: 'planned', points: 2, tags: ['a'], url: 'https://example.com', color: '#bef264' };
+    const card = { name: 'Reserve a book', details: 'Old', status: 'planned', points: 2, tags: ['a'], url: 'https://example.com', color: '#bef264' };
     applyFields(map, card, { details: 'New', points: 5 });
-    assert.deepEqual(card, { name: 'Reserve a book', body: 'New', status: 'planned', points: 5, tags: ['a'], url: 'https://example.com', color: '#bef264' });
+    assert.deepEqual(card, { name: 'Reserve a book', details: 'New', status: 'planned', points: 5, tags: ['a'], url: 'https://example.com', color: '#bef264' });
     applyFields(map, card, { details: '', status: 'none', points: null, tags: [], url: '', legend: '' });
     assert.deepEqual(card, { name: 'Reserve a book' });
   });
@@ -145,8 +145,8 @@ describe('changing cards', () => {
   test('fields change on the cards named, and a problem with one leaves all alone', () => {
     const map = library();
     updateCards(map, cardsOf(map, ids), [{ id: 'c1', set: { name: 'Search by title or author' } }, { name: 'Reserve a book', set: { status: 'in-progress', points: 5 } }]);
-    assert.deepEqual(map.slices[0].stories[0][0], { name: 'Search by title or author', status: 'done', points: 3 });
-    assert.deepEqual(map.slices[0].stories[1][0], { name: 'Reserve a book', status: 'in-progress', tags: ['design'], points: 5 });
+    assert.deepEqual(map.slices[0].cards[0][0], { name: 'Search by title or author', status: 'done', points: 3 });
+    assert.deepEqual(map.slices[0].cards[1][0], { name: 'Reserve a book', status: 'in-progress', tags: ['design'], points: 5 });
     const before = structuredClone(map);
     says(() => updateCards(map, cardsOf(map, ids), [{ id: 'c1', set: { name: 'Changed' } }, { id: 'c2', set: { status: 'finished' } }]), /The status is one of/);
     assert.deepEqual(map, before);
@@ -156,10 +156,10 @@ describe('changing cards', () => {
   test('a status is set on many cards at once, and none clears it', () => {
     const map = library();
     setStatus(map, cardsOf(map, ids), [{ id: 'c2' }, { id: 'c5' }], 'done');
-    assert.equal(map.slices[0].stories[1][0].status, 'done');
-    assert.equal(map.slices[1].stories[1][0].status, 'done');
+    assert.equal(map.slices[0].cards[1][0].status, 'done');
+    assert.equal(map.slices[1].cards[1][0].status, 'done');
     setStatus(map, cardsOf(map, ids), [{ id: 'c1' }], 'none');
-    assert.equal('status' in map.slices[0].stories[0][0], false);
+    assert.equal('status' in map.slices[0].cards[0][0], false);
     says(() => setStatus(map, cardsOf(map, ids), [{ id: 'c1' }], 'finished'), /The status is one of/);
   });
 
@@ -193,7 +193,7 @@ describe('steps, slices, notes and the name', () => {
     assert.deepEqual(map.steps.map(step => step.name), ['Search', 'Reserve', 'Collect', 'Return', 'Renew']);
     assert.equal(map.users.length, 5);
     assert.equal(map.activities.length, 5);
-    assert.deepEqual(map.slices.map(slice => slice.stories.length), [5, 5]);
+    assert.deepEqual(map.slices.map(slice => slice.cards.length), [5, 5]);
     // The cards that were under Return are still under Return
     assert.deepEqual(names(map, 0, 1), ['Reserve a book', 'Send a reminder']);
     assert.deepEqual(names(map, 0, 2), []);
@@ -203,12 +203,12 @@ describe('steps, slices, notes and the name', () => {
 
   test('a slice is added at the bottom or after another, and each partial gets a row for it', () => {
     const map = library();
-    map.partialMaps = [{ id: 'p1', name: 'Sign in', steps: [{ name: 'Enter email' }], stories: [[[{ name: 'In first' }]], [[{ name: 'In later' }]]] }];
+    map.partialMaps = [{ id: 'p1', name: 'Sign in', steps: [{ name: 'Enter email' }], cards: [[[{ name: 'In first' }]], [[{ name: 'In later' }]]] }];
     assert.equal(addSlice(map, { name: 'Second release', after: 'First release' }), 1);
     assert.equal(addSlice(map, { name: 'Someday' }), 3);
     assert.deepEqual(map.slices.map(slice => slice.name), ['First release', 'Second release', 'Later', 'Someday']);
-    assert.deepEqual(map.slices[1].stories, [[], [], []]);
-    assert.deepEqual(map.partialMaps[0].stories, [[[{ name: 'In first' }]], [[]], [[{ name: 'In later' }]], [[]]]);
+    assert.deepEqual(map.slices[1].cards, [[], [], []]);
+    assert.deepEqual(map.partialMaps[0].cards, [[[{ name: 'In first' }]], [[]], [[{ name: 'In later' }]], [[]]]);
     says(() => addSlice(map, { name: 'later' }), /already a slice named "later"/);
   });
 

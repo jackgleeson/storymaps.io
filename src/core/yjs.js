@@ -1,7 +1,7 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
 // Yjs document management, CRDT helpers, sync
 
-import { CARD_COLORS, copySliceDetails, ownColor } from '/src/core/constants.js';
+import { CARD_COLORS, copySliceDetails, ownColor, STORED_CARDS, STORED_DETAILS, fromStored, storedToCurrent, currentToStored } from '/src/core/constants.js';
 import { heldObjects, keepHeldObjects } from '/src/core/keep-objects.js';
 
 let _state = null;
@@ -91,10 +91,11 @@ export const getYmap = () => ymap;
 // Yjs Nested CRDT Helpers
 // =============================================================================
 
-// Field definitions for cards (columns and stories share the same fields)
+// Field definitions for cards (columns and cards share the same fields). "stored" is the name a
+// field is saved under, where that differs from its name in the code.
 const CARD_FIELDS = {
     name:   { default: '' },
-    body:   { default: '' },
+    details: { default: '', stored: STORED_DETAILS },
     color:  { default: null },
     url:    { default: null },
     hidden: { default: false },
@@ -107,11 +108,11 @@ const CARD_FIELDS = {
 const createYCard = (obj) => {
     const yMap = new Y.Map();
     yMap.set('id', obj.id);
-    for (const [field, { default: defaultVal }] of Object.entries(CARD_FIELDS)) {
+    for (const [field, { default: defaultVal, stored = field }] of Object.entries(CARD_FIELDS)) {
         const value = obj[field];
         // != null rather than truthiness, so 0 points are kept
         if (field === 'name' || (value != null && value !== defaultVal && value !== '')) {
-            yMap.set(field, value ?? defaultVal);
+            yMap.set(stored, value ?? defaultVal);
         }
     }
     if (obj.tags?.length) yMap.set('tags', JSON.stringify(obj.tags));
@@ -119,16 +120,16 @@ const createYCard = (obj) => {
 };
 
 const updateYCard = (yMap, obj) => {
-    for (const [field, { default: defaultVal }] of Object.entries(CARD_FIELDS)) {
+    for (const [field, { default: defaultVal, stored = field }] of Object.entries(CARD_FIELDS)) {
         const newValue = field === 'name' ? (obj[field] || '') : obj[field];
-        const currentValue = yMap.get(field);
+        const currentValue = yMap.get(stored);
         if (currentValue !== newValue) {
             if (newValue != null && newValue !== defaultVal && newValue !== '') {
-                yMap.set(field, newValue);
+                yMap.set(stored, newValue);
             } else if (field === 'name') {
-                yMap.set(field, '');
+                yMap.set(stored, '');
             } else {
-                yMap.delete(field);
+                yMap.delete(stored);
             }
         }
     }
@@ -148,7 +149,7 @@ const cardFromYjs = (data) => {
     return {
         id: data.id,
         name: data.name || '',
-        body: data.body || '',
+        details: data[STORED_DETAILS] || '',
         color: data.color || null,
         url: data.url || null,
         hidden: data.hidden || false,
@@ -187,16 +188,16 @@ const createYSlice = (slice, columns) => {
     if (slice.goal) ySlice.set('goal', slice.goal);
     if (slice.targetDate) ySlice.set('targetDate', slice.targetDate);
 
-    const yStories = new Y.Map();
+    const yCards = new Y.Map();
     columns.forEach(col => {
         const yStoryArray = new Y.Array();
-        const stories = slice.stories[col.id] || [];
-        stories.forEach(story => {
+        const cards = slice.cards[col.id] || [];
+        cards.forEach(story => {
             yStoryArray.push([createYStory(story)]);
         });
-        yStories.set(col.id, yStoryArray);
+        yCards.set(col.id, yStoryArray);
     });
-    ySlice.set('stories', yStories);
+    ySlice.set(STORED_CARDS, yCards);
 
     return ySlice;
 };
@@ -286,7 +287,7 @@ export const syncFromYjs = () => {
 
     const ySlices = ymap.get('slices');
     if (ySlices) {
-        const allSlicesData = typeof ySlices.toJSON === 'function' ? ySlices.toJSON() : ySlices;
+        const allSlicesData = fromStored(typeof ySlices.toJSON === 'function' ? ySlices.toJSON() : ySlices);
         if (Array.isArray(allSlicesData)) {
             const slicesData = uniqueById(allSlicesData);
             // Check if old format (slices contain rowType) - migrate on the fly
@@ -296,16 +297,16 @@ export const syncFromYjs = () => {
                 // Migrate: extract Users/Activities into state.users/state.activities
                 const releaseSlices = [];
                 slicesData.forEach(sliceData => {
-                    const storiesData = sliceData.stories || {};
+                    const cardsData = sliceData.cards || {};
                     if (sliceData.rowType === 'Users') {
                         _state.columns.forEach(col => {
-                            const columnStories = storiesData[col.id];
-                            _state.users[col.id] = withoutRowColor(readCardsFromYjs(columnStories), 'users');
+                            const columnCards = cardsData[col.id];
+                            _state.users[col.id] = withoutRowColor(readCardsFromYjs(columnCards), 'users');
                         });
                     } else if (sliceData.rowType === 'Activities') {
                         _state.columns.forEach(col => {
-                            const columnStories = storiesData[col.id];
-                            _state.activities[col.id] = withoutRowColor(readCardsFromYjs(columnStories), 'activities');
+                            const columnCards = cardsData[col.id];
+                            _state.activities[col.id] = withoutRowColor(readCardsFromYjs(columnCards), 'activities');
                         });
                     } else {
                         releaseSlices.push(sliceData);
@@ -316,14 +317,14 @@ export const syncFromYjs = () => {
                         id: sliceData.id,
                         name: sliceData.name || '',
                         collapsed: sliceData.collapsed || false,
-                        stories: {}
+                        cards: {}
                     };
                     if (sliceData.closedReason) slice.closedReason = sliceData.closedReason;
                     copySliceDetails(sliceData, slice);
-                    const storiesData = sliceData.stories || {};
+                    const cardsData = sliceData.cards || {};
                     _state.columns.forEach(col => {
-                        const columnStories = storiesData[col.id];
-                        slice.stories[col.id] = readCardsFromYjs(columnStories);
+                        const columnCards = cardsData[col.id];
+                        slice.cards[col.id] = readCardsFromYjs(columnCards);
                     });
                     return slice;
                 });
@@ -337,14 +338,14 @@ export const syncFromYjs = () => {
                         id: sliceData.id,
                         name: sliceData.name || '',
                         collapsed: sliceData.collapsed || false,
-                        stories: {}
+                        cards: {}
                     };
                     if (sliceData.closedReason) slice.closedReason = sliceData.closedReason;
                     copySliceDetails(sliceData, slice);
-                    const storiesData = sliceData.stories || {};
+                    const cardsData = sliceData.cards || {};
                     _state.columns.forEach(col => {
-                        const columnStories = storiesData[col.id];
-                        slice.stories[col.id] = readCardsFromYjs(columnStories);
+                        const columnCards = cardsData[col.id];
+                        slice.cards[col.id] = readCardsFromYjs(columnCards);
                     });
                     return slice;
                 });
@@ -368,7 +369,7 @@ export const syncFromYjs = () => {
     const yPartialMaps = ymap.get('partialMaps');
     if (yPartialMaps) {
         try {
-            const pmData = typeof yPartialMaps === 'string' ? JSON.parse(yPartialMaps) : yPartialMaps;
+            const pmData = storedToCurrent(typeof yPartialMaps === 'string' ? JSON.parse(yPartialMaps) : yPartialMaps);
             if (Array.isArray(pmData)) {
                 pmData.forEach(pm => {
                     withoutRowColor(pm?.columns, 'step');
@@ -441,19 +442,19 @@ const syncYArray = (yArray, items, getId, createFn, updateFn) => {
     });
 };
 
-const syncSliceStories = (yStories, slice, columns) => {
+const syncSliceCards = (yCards, slice, columns) => {
     columns.forEach(col => {
-        const stories = slice.stories[col.id] || [];
-        let yStoryArray = yStories.get(col.id);
+        const cards = slice.cards[col.id] || [];
+        let yStoryArray = yCards.get(col.id);
 
         if (!yStoryArray || typeof yStoryArray.toArray !== 'function') {
             yStoryArray = new Y.Array();
-            yStories.set(col.id, yStoryArray);
+            yCards.set(col.id, yStoryArray);
         }
 
         syncYArray(
             yStoryArray,
-            stories,
+            cards,
             story => story.id,
             createYStory,
             updateYStory
@@ -462,10 +463,10 @@ const syncSliceStories = (yStories, slice, columns) => {
 
     const columnIds = new Set(columns.map(c => c.id));
     const keysToDelete = [];
-    yStories.forEach((_, key) => {
+    yCards.forEach((_, key) => {
         if (!columnIds.has(key)) keysToDelete.push(key);
     });
-    keysToDelete.forEach(key => yStories.delete(key));
+    keysToDelete.forEach(key => yCards.delete(key));
 };
 
 const updateYSlice = (ySlice, slice, columns) => {
@@ -488,12 +489,12 @@ const updateYSlice = (ySlice, slice, columns) => {
         }
     }
 
-    let yStories = ySlice.get('stories');
-    if (!yStories || typeof yStories.forEach !== 'function') {
-        yStories = new Y.Map();
-        ySlice.set('stories', yStories);
+    let yCards = ySlice.get(STORED_CARDS);
+    if (!yCards || typeof yCards.forEach !== 'function') {
+        yCards = new Y.Map();
+        ySlice.set(STORED_CARDS, yCards);
     }
-    syncSliceStories(yStories, slice, columns);
+    syncSliceCards(yCards, slice, columns);
 };
 
 const syncBackboneRow = (yRow, cardMap, columns) => {
@@ -592,7 +593,7 @@ export const syncToYjs = () => {
             updateYLegendEntry
         );
         // Sync partial maps as JSON string
-        const pmJson = JSON.stringify(_state.partialMaps);
+        const pmJson = JSON.stringify(currentToStored(_state.partialMaps));
         const currentPm = ymap.get('partialMaps');
         if (currentPm !== pmJson) {
             ymap.set('partialMaps', pmJson);

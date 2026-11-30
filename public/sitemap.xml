@@ -2,15 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://storymaps.io/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/tour</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/privacy.html</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/terms.html</loc>
@@ -38,7 +38,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/prioritise-work-in-a-story-map</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/slice-an-mvp-with-a-story-map</loc>
@@ -66,7 +66,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/create-a-user-story-map</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/run-a-user-story-mapping-session</loc>
@@ -90,15 +90,15 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/define-the-story-map-backbone</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/add-tasks-to-a-story-map</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/write-user-stories-on-a-story-map</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/format-card-details-with-markdown</loc>
@@ -106,7 +106,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/customise-story-map-cards</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/plan-releases-with-story-map-slices</loc>
@@ -162,7 +162,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/change-the-story-map-view</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/search-and-filter-a-story-map</loc>
@@ -174,7 +174,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/edit-a-story-map-together</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/track-changes-to-a-story-map</loc>
@@ -238,7 +238,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/user-story-mapping-for-azure-devops</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/import-a-big-backlog</loc>
@@ -246,7 +246,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/story-map-glossary</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli</loc>
@@ -258,7 +258,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/create-a-story-map-from-the-terminal</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/open-a-story-map-in-the-browser</loc>
@@ -270,7 +270,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/edit-the-story-map-yaml</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/see-what-changed-in-a-story-map</loc>
@@ -294,11 +294,11 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/lock-and-unlock-a-project</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/check-story-map-progress</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/read-the-activity-log</loc>
@@ -314,7 +314,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/validate-and-convert-story-map-files</loc>
-    <lastmod>2026-11-15</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/hand-a-story-map-to-an-ai-coding-agent</loc>
@@ -338,30 +338,30 @@
   </url>
   <url>
     <loc>https://storymaps.io/developers</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/build-with-ai</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/build-with-ai/lovable</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/build-with-ai/v0</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/build-with-ai/replit</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/build-with-ai/base44</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/build-with-ai/bolt</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
 </urlset>

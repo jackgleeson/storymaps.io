@@ -26,7 +26,12 @@
     [],
     [],
     [],
-    []
+    [
+      {
+        "name": "Collect Coffee",
+        "color": "#93c5fd"
+      }
+    ]
   ],
   "steps": [
     {
@@ -50,14 +55,14 @@
       "color": "#86efac"
     },
     {
-      "name": "Collect Order",
+      "name": "Pick Up Order",
       "color": "#86efac"
     }
   ],
   "slices": [
     {
       "name": "",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Drink list with prices"

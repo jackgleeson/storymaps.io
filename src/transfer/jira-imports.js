@@ -151,7 +151,7 @@ export const fetchFromJira = async () => {
             // progress event
             if (data.phase === 'epics') {
                 addLine(`Fetching epics... ${data.fetched}`);
-            } else if (data.phase === 'stories') {
+            } else if (data.phase === 'cards') {
                 addLine(`Fetching issues... ${data.fetched}`);
             }
         },
@@ -310,12 +310,12 @@ export const parseJiraCsv = (csvText) => {
         };
 
         if (type === 'epic') {
-            epicMap.set(key, { key, summary, status: item.status, description: item.description, stories: [] });
+            epicMap.set(key, { key, summary, status: item.status, description: item.description, cards: [] });
         }
         storyRows.push(item);
     }
 
-    // Second pass: group stories under epics
+    // Second pass: group cards under epics
     const orphans = [];
     for (const item of storyRows) {
         if (item.type === 'epic') continue;
@@ -330,7 +330,7 @@ export const parseJiraCsv = (csvText) => {
         };
         const epic = item.parentKey ? epicMap.get(item.parentKey) : null;
         if (epic) {
-            epic.stories.push(story);
+            epic.cards.push(story);
         } else {
             orphans.push(story);
         }
@@ -340,7 +340,7 @@ export const parseJiraCsv = (csvText) => {
 
     // Issues with no epic go in a group of their own, with no key
     if (orphans.length > 0) {
-        epics.push({ key: null, summary: 'No epic', stories: orphans });
+        epics.push({ key: null, summary: 'No epic', cards: orphans });
     }
 
     return { epics, projectKey };

@@ -15,7 +15,7 @@ let _ctxMenuCleanup = null;
 let _mvpSnapshot = null;
 
 // The tour runs on the coffee app the docs and courses use (public/samples/tour.json):
-// Browse Menu, Customise Drink, Add To Cart, Pay, Confirm and Collect Order, with an MVP slice.
+// Browse Menu, Customise Drink, Add To Cart, Pay, Confirm and Pick Up Order, with an MVP slice.
 // Partway through it adds a Later slice, then takes it away again.
 const ensureDemoSlice = () => {
     if (_demoSliceId || !_addSlice || !_getState || !_createStory) return;
@@ -31,7 +31,7 @@ const ensureDemoSlice = () => {
     };
     for (const [i, cards] of Object.entries(demoCards)) {
         const col = cols[Number(i)];
-        if (col) slice.stories[col.id] = cards;
+        if (col) slice.cards[col.id] = cards;
     }
     _renderAndSave();
     // addSlice uses rAF internally to scroll to the new slice.
@@ -73,7 +73,7 @@ const STEPS = [
     {
         target: '.activities-row',
         title: 'Activities',
-        body: 'Activities say <strong>what</strong> each user is trying to do. The customer wants to <strong>Order Coffee</strong>.',
+        body: 'Activities say <strong>what</strong> each user is trying to do. The customer wants to <strong>Order Coffee</strong>, then <strong>Collect Coffee</strong>.',
         icon: '\u{1F3AF}',
     },
     {
@@ -117,7 +117,7 @@ const STEPS = [
             document.body.classList.add('tour-v1-done');
             const state = _getState?.();
             if (state?.slices?.[0]) {
-                _mvpSnapshot = JSON.parse(JSON.stringify(state.slices[0].stories));
+                _mvpSnapshot = JSON.parse(JSON.stringify(state.slices[0].cards));
             }
             const block = e => { if (e.button === 2) e.stopPropagation(); };
             document.addEventListener('mouseup', block, true);
@@ -128,7 +128,7 @@ const STEPS = [
             _ctxMenuCleanup?.();
             const state = _getState?.();
             if (_mvpSnapshot && state?.slices?.[0]) {
-                state.slices[0].stories = _mvpSnapshot;
+                state.slices[0].cards = _mvpSnapshot;
                 _mvpSnapshot = null;
                 _renderAndSave?.();
             }

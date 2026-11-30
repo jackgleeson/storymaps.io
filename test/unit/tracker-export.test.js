@@ -502,7 +502,7 @@ process.stdout.write(JSON.stringify(reply) + '\\n200');
       });
       const { done } = await call('/api/import/phabricator', creds);
       assert.equal(done.taskCount, 3);
-      assert.deepEqual(done.epics.map(e => [e.key, e.summary, e.status, e.stories.map(s => `${s.key} ${s.status} ${s.points}`)]), [
+      assert.deepEqual(done.epics.map(e => [e.key, e.summary, e.status, e.cards.map(s => `${s.key} ${s.status} ${s.points}`)]), [
         ['T1', 'Checkout', 'in-progress', ['T2 done 3']],
         [null, 'Other', undefined, ['T3 planned undefined']],
       ]);
@@ -518,9 +518,9 @@ process.stdout.write(JSON.stringify(reply) + '\\n200');
         ] } }],
       });
       const { done } = await call('/api/import/phabricator', creds);
-      const keys = done.epics.flatMap(e => [e.key, ...e.stories.map(s => s.key)]).filter(Boolean);
+      const keys = done.epics.flatMap(e => [e.key, ...e.cards.map(s => s.key)]).filter(Boolean);
       assert.deepEqual([...keys].sort(), ['T1', 'T2', 'T3']);
-      assert.deepEqual(done.epics.map(e => [e.key, e.stories.map(s => s.key)]), [['T1', ['T2', 'T3']]], 'deeper tasks go under the top-level task');
+      assert.deepEqual(done.epics.map(e => [e.key, e.cards.map(s => s.key)]), [['T1', ['T2', 'T3']]], 'deeper tasks go under the top-level task');
     });
 
     test('a loop of parent links does not hang the import', async () => {
@@ -533,7 +533,7 @@ process.stdout.write(JSON.stringify(reply) + '\\n200');
         ] } }],
       });
       const { done } = await call('/api/import/phabricator', creds);
-      const keys = done.epics.flatMap(e => [e.key, ...e.stories.map(s => s.key)]).filter(Boolean);
+      const keys = done.epics.flatMap(e => [e.key, ...e.cards.map(s => s.key)]).filter(Boolean);
       assert.deepEqual([...keys].sort(), ['T1', 'T2']);
     });
 

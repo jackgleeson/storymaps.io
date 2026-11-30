@@ -26,7 +26,12 @@
     [],
     [],
     [],
-    []
+    [
+      {
+        "name": "Collect Coffee",
+        "color": "#93c5fd"
+      }
+    ]
   ],
   "steps": [
     {
@@ -50,7 +55,7 @@
       "color": "#86efac"
     },
     {
-      "name": "Collect Order",
+      "name": "Pick Up Order",
       "color": "#86efac"
     }
   ],
@@ -58,7 +63,7 @@
     {
       "name": "MVP",
       "goal": "Order and pay ahead, then pick up",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Drink list with prices"
@@ -93,7 +98,7 @@
     },
     {
       "name": "Next",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Search by name"
@@ -129,7 +134,7 @@
     },
     {
       "name": "Later",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Recommend popular combos"

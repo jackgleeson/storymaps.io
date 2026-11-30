@@ -7,7 +7,7 @@ steps:
   - Third
 slices:
   - name: MVP
-    stories:
+    cards:
       First:
         - name: Card one
       Second:

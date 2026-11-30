@@ -21,7 +21,7 @@ export const materializePhantomColumn = (phantomIndex = 0) => {
         state.columns.push(column);
         state.users[column.id] = [];
         state.activities[column.id] = [];
-        state.slices.forEach(slice => slice.stories[column.id] = []);
+        state.slices.forEach(slice => slice.cards[column.id] = []);
         if (!hidden) targetColumn = column;
     }
     _deps.renderAndSave();
@@ -43,16 +43,16 @@ export const createPartialMap = (name, columnIds) => {
         tags: [...(c.tags || [])]
     }));
 
-    // Move stories from slices into the partial
-    const pmStories = {};
+    // Move cards from slices into the partial
+    const pmCards = {};
     state.slices.forEach(slice => {
-        pmStories[slice.id] = {};
+        pmCards[slice.id] = {};
         selectedCols.forEach(col => {
-            pmStories[slice.id][col.id] = (slice.stories[col.id] || []).map(s => ({
+            pmCards[slice.id][col.id] = (slice.cards[col.id] || []).map(s => ({
                 ...s,
                 tags: [...(s.tags || [])]
             }));
-            delete slice.stories[col.id];
+            delete slice.cards[col.id];
         });
     });
 
@@ -72,7 +72,7 @@ export const createPartialMap = (name, columnIds) => {
         columns: pmColumns,
         users: pmUsers,
         activities: pmActivities,
-        stories: pmStories
+        cards: pmCards
     });
 
     // Replace selected columns with a single reference column at the first selected position
@@ -86,7 +86,7 @@ export const createPartialMap = (name, columnIds) => {
     state.users[refCol.id] = [];
     state.activities[refCol.id] = [];
     state.slices.forEach(slice => {
-        slice.stories[refCol.id] = [];
+        slice.cards[refCol.id] = [];
     });
 
     clearSelection();
@@ -99,7 +99,7 @@ const isColumnEmpty = (col) => {
     if (col.name && col.name.trim() !== '') return false;
     if ((state.users[col.id] || []).length > 0) return false;
     if ((state.activities[col.id] || []).length > 0) return false;
-    return !state.slices.some(s => (s.stories[col.id] || []).length > 0);
+    return !state.slices.some(s => (s.cards[col.id] || []).length > 0);
 };
 
 export const ensurePartialBlankCol = () => {
@@ -127,7 +127,7 @@ export const ensurePartialBlankCol = () => {
     state.columns.splice(endIdx, 0, blankCol);
     state.users[blankCol.id] = [];
     state.activities[blankCol.id] = [];
-    state.slices.forEach(slice => { slice.stories[blankCol.id] = []; });
+    state.slices.forEach(slice => { slice.cards[blankCol.id] = []; });
     partialMapEditState.editingColIds.add(blankCol.id);
 };
 
@@ -150,11 +150,11 @@ export const startEditingPartial = (partialMapId) => {
     // Splice partial's columns into state.columns after the ref
     state.columns.splice(refIdx + 1, 0, ...pm.columns);
 
-    // Inject partial's stories into slices
+    // Inject partial's cards into slices
     state.slices.forEach(slice => {
-        const pmSliceStories = pm.stories[slice.id] || {};
+        const pmSliceCards = pm.cards[slice.id] || {};
         pm.columns.forEach(col => {
-            slice.stories[col.id] = pmSliceStories[col.id] || [];
+            slice.cards[col.id] = pmSliceCards[col.id] || [];
         });
     });
 
@@ -207,19 +207,19 @@ export const stopEditingPartial = () => {
         return { ...rest, tags: [...(c.tags || [])] };
     });
 
-    // Update partial stories from slices
-    pm.stories = {};
+    // Update partial cards from slices
+    pm.cards = {};
     state.slices.forEach(slice => {
-        pm.stories[slice.id] = {};
+        pm.cards[slice.id] = {};
         pm.columns.forEach(col => {
-            pm.stories[slice.id][col.id] = (slice.stories[col.id] || []).map(s => ({
+            pm.cards[slice.id][col.id] = (slice.cards[col.id] || []).map(s => ({
                 ...s,
                 tags: [...(s.tags || [])]
             }));
         });
-        // Clean up all range columns from slice stories
+        // Clean up all range columns from slice cards
         for (const colId of allRangeColIds) {
-            delete slice.stories[colId];
+            delete slice.cards[colId];
         }
     });
 
@@ -253,11 +253,11 @@ export const deletePartialMap = (partialMapId) => {
     // Remove all reference columns pointing to this partial
     state.columns = state.columns.filter(c => c.partialMapId !== partialMapId);
 
-    // Clean up stories/users/activities for removed ref columns
+    // Clean up cards/users/activities for removed ref columns
     const colIds = new Set(state.columns.map(c => c.id));
     state.slices.forEach(slice => {
-        for (const colId of Object.keys(slice.stories)) {
-            if (!colIds.has(colId)) delete slice.stories[colId];
+        for (const colId of Object.keys(slice.cards)) {
+            if (!colIds.has(colId)) delete slice.cards[colId];
         }
     });
     for (const colId of Object.keys(state.users)) {
@@ -279,7 +279,7 @@ export const deletePartialMap = (partialMapId) => {
         state.columns.push(col);
         state.users[col.id] = [];
         state.activities[col.id] = [];
-        state.slices.forEach(slice => slice.stories[col.id] = []);
+        state.slices.forEach(slice => slice.cards[col.id] = []);
     }
 
     _deps.renderAndSave();
@@ -307,7 +307,7 @@ export const restorePartialMap = (partialMapId) => {
         delete state.activities[colId];
     });
     state.slices.forEach(slice => {
-        refColIds.forEach(colId => { delete slice.stories[colId]; });
+        refColIds.forEach(colId => { delete slice.cards[colId]; });
     });
 
     const adjustedIdx = Math.min(insertIdx - refsBefore, state.columns.length);
@@ -315,11 +315,11 @@ export const restorePartialMap = (partialMapId) => {
     // Splice partial's columns back into state.columns
     state.columns.splice(adjustedIdx, 0, ...pm.columns);
 
-    // Restore stories into slices
+    // Restore cards into slices
     state.slices.forEach(slice => {
-        const pmSliceStories = pm.stories[slice.id] || {};
+        const pmSliceCards = pm.cards[slice.id] || {};
         pm.columns.forEach(col => {
-            slice.stories[col.id] = pmSliceStories[col.id] || [];
+            slice.cards[col.id] = pmSliceCards[col.id] || [];
         });
     });
 
@@ -355,7 +355,7 @@ export const replaceWithPartial = (partialMapId, columnIds) => {
     });
     state.slices.forEach(slice => {
         columnIds.forEach(colId => {
-            delete slice.stories[colId];
+            delete slice.cards[colId];
         });
     });
 
@@ -365,7 +365,7 @@ export const replaceWithPartial = (partialMapId, columnIds) => {
     state.users[refCol.id] = [];
     state.activities[refCol.id] = [];
     state.slices.forEach(slice => {
-        slice.stories[refCol.id] = [];
+        slice.cards[refCol.id] = [];
     });
 
     clearSelection();
@@ -380,7 +380,7 @@ export const insertPartialMapRef = (partialMapId, afterColumnIndex) => {
     state.users[refCol.id] = [];
     state.activities[refCol.id] = [];
     state.slices.forEach(slice => {
-        slice.stories[refCol.id] = [];
+        slice.cards[refCol.id] = [];
     });
     _deps.renderAndSave();
 };

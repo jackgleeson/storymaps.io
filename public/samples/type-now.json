@@ -13,6 +13,7 @@
     [],
     [],
     [],
+    [],
     [
       {
         "name": "Barista",
@@ -29,6 +30,7 @@
         "color": "#93c5fd"
       }
     ],
+    [],
     [],
     [],
     [],
@@ -64,6 +66,11 @@
       "color": "#86efac"
     },
     {
+      "name": "",
+      "color": "#e5e7eb",
+      "hidden": true
+    },
+    {
       "name": "Write the order on a cup",
       "color": "#86efac"
     },
@@ -80,7 +87,7 @@
     {
       "name": "How it works today",
       "goal": "See where the morning rush goes wrong",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Queue at the counter"
@@ -164,6 +171,7 @@
             "color": "#bef264"
           }
         ],
+        [],
         [
           {
             "name": "Drink and name in marker pen"

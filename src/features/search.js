@@ -69,10 +69,10 @@ export const getItemForStoryCard = (card) => {
         return undefined;
     }
     const slice = state.slices.find(s => s.id === sliceId);
-    const mainStory = slice?.stories[colId]?.find(s => s.id === storyId);
+    const mainStory = slice?.cards[colId]?.find(s => s.id === storyId);
     if (mainStory) return mainStory;
     for (const pm of state.partialMaps) {
-        const found = pm.stories?.[sliceId]?.[colId]?.find(s => s.id === storyId);
+        const found = pm.cards?.[sliceId]?.[colId]?.find(s => s.id === storyId);
         if (found) return found;
     }
     return undefined;
@@ -138,14 +138,14 @@ const getUsedStatusesAndColors = () => {
     Object.values(state.users || {}).forEach(cards => addFromCards(cards, 'users'));
     Object.values(state.activities || {}).forEach(cards => addFromCards(cards, 'activities'));
     state.slices.forEach(slice => {
-        Object.values(slice.stories || {}).forEach(cards => addFromCards(cards));
+        Object.values(slice.cards || {}).forEach(cards => addFromCards(cards));
     });
     (state.partialMaps || []).forEach(pm => {
         pm.columns.forEach(addStep);
         Object.values(pm.users || {}).forEach(cards => addFromCards(cards, 'users'));
         Object.values(pm.activities || {}).forEach(cards => addFromCards(cards, 'activities'));
-        Object.values(pm.stories || {}).forEach(sliceStories => {
-            Object.values(sliceStories).forEach(cards => addFromCards(cards));
+        Object.values(pm.cards || {}).forEach(sliceCards => {
+            Object.values(sliceCards).forEach(cards => addFromCards(cards));
         });
     });
     return { statuses, colors };

@@ -55,7 +55,7 @@ const regroupAsanaData = () => {
             epics.push({
                 key: s.gid,
                 summary: s.name,
-                stories: bucket.tasks.map(t => ({
+                cards: bucket.tasks.map(t => ({
                     key: t.key,
                     summary: t.summary,
                     description: t.description,
@@ -67,7 +67,7 @@ const regroupAsanaData = () => {
             epics.push({
                 key: null,
                 summary: 'No section',
-                stories: unsectioned.map(t => ({
+                cards: unsectioned.map(t => ({
                     key: t.key,
                     summary: t.summary,
                     description: t.description,
@@ -79,10 +79,10 @@ const regroupAsanaData = () => {
     } else {
         // Default: a task with subtasks is a group; a task with none belongs to nothing
         const asStory = (t) => ({ key: t.key, summary: t.summary, description: t.description, status: t.status });
-        const loose = rawTasks.filter(t => !t.stories.length);
+        const loose = rawTasks.filter(t => !t.cards.length);
         asanaImportState.epics = [
-            ...rawTasks.filter(t => t.stories.length),
-            ...(loose.length ? [{ key: null, summary: 'No parent task', stories: loose.map(asStory) }] : []),
+            ...rawTasks.filter(t => t.cards.length),
+            ...(loose.length ? [{ key: null, summary: 'No parent task', cards: loose.map(asStory) }] : []),
         ];
     }
 };
@@ -381,7 +381,7 @@ export const parseAsanaCsv = (csvText) => {
                 status,
                 sectionGid: sectionName, // use name as gid for CSV
                 sectionName,
-                stories: []
+                cards: []
             };
             tasks.push(task);
             if (!taskByName.has(name)) taskByName.set(name, task);
@@ -392,7 +392,7 @@ export const parseAsanaCsv = (csvText) => {
     for (const sub of subtaskRows) {
         const parent = taskByName.get(sub.parentTask);
         if (parent) {
-            parent.stories.push({
+            parent.cards.push({
                 key: sub.taskId || '',
                 summary: sub.name,
                 status: sub.status,

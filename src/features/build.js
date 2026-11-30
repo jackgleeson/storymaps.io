@@ -53,7 +53,7 @@ const syncBuildModes = (isAgent) => {
 // The cards of a slice that a prompt can name, each with its step, in the order of the steps.
 // Cards with no name are left out, and so are the steps of a partial, whose cards live in the partial.
 const sliceCards = (slice) => _deps.state.columns.flatMap(step => step.partialMapId ? []
-    : (slice.stories?.[step.id] || []).filter(card => oneLine(card.name)).map(card => ({ card, step })));
+    : (slice.cards?.[step.id] || []).filter(card => oneLine(card.name)).map(card => ({ card, step })));
 
 const oneLine = (text) => (text || '').replace(/\s+/g, ' ').trim();
 

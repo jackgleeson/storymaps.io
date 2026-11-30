@@ -6,7 +6,7 @@ steps:
   - Browse
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Search by ingredient
           status: planned
@@ -74,7 +74,7 @@ test('Edit opens the rows, Show less folds them into an updated line, and the ne
   await expect(toggle(page)).toBeFocused();
   await expect(summary(page).locator('.card-expand-summary-item').nth(0)).toHaveText('Done');
   await expect(summary(page).locator('.card-expand-summary-item').nth(1)).toHaveText('5 pts');
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0]).toMatchObject({ status: 'done', points: 5 });
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0]).toMatchObject({ status: 'done', points: 5 });
 
   await page.keyboard.press('Escape');
   await expandCard(page, 0);

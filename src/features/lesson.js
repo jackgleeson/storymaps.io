@@ -71,10 +71,10 @@ const summary = (state) => {
             goal: slice.goal || '',
             targetDate: slice.targetDate || '',
             closed: slice.collapsed ? (slice.closedReason || 'closed') : '',
-            tasks: steps.flatMap(col => (slice.stories[col.id] || []).map(card => ({
+            tasks: steps.flatMap(col => (slice.cards[col.id] || []).map(card => ({
                 step: (col.name || '').trim(),
                 name: (card.name || '').trim(),
-                body: card.body || '',
+                details: card.details || '',
                 color: card.color || '',
                 tags: card.tags || [],
                 status: card.status || null,
@@ -103,7 +103,7 @@ const addCardSet = async (state, renderAndSave, name) => {
     if (!loaded()) return;
     await new Promise(r => setTimeout(r, 300));
     const norm = (s) => String(s || '').trim().toLowerCase();
-    const have = new Set(state.slices.flatMap(sl => Object.values(sl.stories).flat().map(c => norm(c.name))));
+    const have = new Set(state.slices.flatMap(sl => Object.values(sl.cards).flat().map(c => norm(c.name))));
     if (!set.cards.some(c => have.has(norm(c)))) {
         pushUndo();
         const column = createColumn(set.step);
@@ -111,7 +111,7 @@ const addCardSet = async (state, renderAndSave, name) => {
         state.users[column.id] = [];
         state.activities[column.id] = [];
         state.slices.forEach((slice, i) => {
-            slice.stories[column.id] = i === 0 ? set.cards.map(c => createStory(c, DEFAULT_CARD_COLORS.story)) : [];
+            slice.cards[column.id] = i === 0 ? set.cards.map(c => createStory(c, DEFAULT_CARD_COLORS.story)) : [];
         });
         renderAndSave();
     }

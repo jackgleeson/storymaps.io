@@ -23,8 +23,8 @@ const map = () => ({
   users: [[{ name: 'Guest' }], [], [], []],
   activities: [[{ name: 'Find' }], [{ name: 'Log in' }], [], [{ name: 'Checkout' }]],
   slices: [
-    { name: 'MVP', stories: [[{ name: 'List' }], [{ name: 'Email' }], [{ name: 'Code' }], [{ name: 'Card' }]] },
-    { name: 'Later', stories: [[], [{ name: 'Google' }], [], []] },
+    { name: 'MVP', cards: [[{ name: 'List' }], [{ name: 'Email' }], [{ name: 'Code' }], [{ name: 'Card' }]] },
+    { name: 'Later', cards: [[], [{ name: 'Google' }], [], []] },
   ],
 });
 
@@ -53,10 +53,10 @@ describe('creating a partial map', () => {
     const [pm] = state.partialMaps;
     assert.deepEqual(pm.columns.map(c => c.name), ['Sign in', 'Verify']);
     assert.deepEqual(pm.activities[pm.columns[0].id].map(c => c.name), ['Log in']);
-    assert.deepEqual(pm.stories[state.slices[1].id][pm.columns[0].id].map(c => c.name), ['Google']);
+    assert.deepEqual(pm.cards[state.slices[1].id][pm.columns[0].id].map(c => c.name), ['Google']);
     const ref = state.columns[1];
     assert.equal(ref.partialMapOrigin, true);
-    assert.ok(state.slices.every(s => Array.isArray(s.stories[ref.id])));
+    assert.ok(state.slices.every(s => Array.isArray(s.cards[ref.id])));
     assert.deepEqual(panelTabs, ['partials']);
   });
 
@@ -104,11 +104,11 @@ describe('editing a partial map', () => {
   test('cards added while editing are saved into the partial', () => {
     const pm = makePartial();
     partials.startEditingPartial(pm.id);
-    state.slices[0].stories[colByName('Verify').id].push({ id: 'newcard1', name: 'SMS', tags: [] });
+    state.slices[0].cards[colByName('Verify').id].push({ id: 'newcard1', name: 'SMS', tags: [] });
     partials.stopEditingPartial();
     assert.deepEqual(stepNames(), ['Browse', '[Login]', 'Pay']);
     const verify = state.partialMaps[0].columns[1];
-    assert.deepEqual(state.partialMaps[0].stories[state.slices[0].id][verify.id].map(c => c.name), ['Code', 'SMS']);
+    assert.deepEqual(state.partialMaps[0].cards[state.slices[0].id][verify.id].map(c => c.name), ['Code', 'SMS']);
   });
 
   test('a step added in the blank column is kept; an untouched blank column is dropped', () => {
@@ -133,7 +133,7 @@ describe('removing a partial map', () => {
     assert.equal(state.partialMaps.length, 0);
     const colIds = new Set(state.columns.map(c => c.id));
     assert.ok(Object.keys(state.users).every(id => colIds.has(id)));
-    assert.ok(state.slices.every(s => Object.keys(s.stories).every(id => colIds.has(id))));
+    assert.ok(state.slices.every(s => Object.keys(s.cards).every(id => colIds.has(id))));
   });
 
   test('restorePartialMap puts the steps and cards back where the partial was', () => {
@@ -168,7 +168,7 @@ describe('using a partial map elsewhere', () => {
     partials.replaceWithPartial(pmId, [payId]);
     assert.deepEqual(stepNames(), ['Browse', '[Login]', 'Verify', '[Login]']);
     assert.equal(state.activities[payId], undefined);
-    assert.ok(state.slices.every(s => !(payId in s.stories)));
+    assert.ok(state.slices.every(s => !(payId in s.cards)));
   });
 
   test('materializePhantomColumn adds hidden spacers up to the clicked position', () => {

@@ -7,7 +7,7 @@ steps:
   - ${b}
 slices:
   - name: MVP
-    stories:
+    cards:
       ${a}:
         - name: ${name} card
 `;
@@ -377,7 +377,7 @@ test('Copy this map puts the copy in the project, next to the original', async (
   expect(copy).not.toBe(a);
   await expect(tabs(page)).toHaveText(['Ordering', 'Ordering (Copy)', 'Loyalty']);
   await expect(tabs(page).nth(1)).toHaveAttribute('aria-current', 'page');
-  await expect.poll(async () => (await pullMap(copy)).slices?.[0]?.stories).toEqual((await pullMap(a)).slices[0].stories);
+  await expect.poll(async () => (await pullMap(copy)).slices?.[0]?.cards).toEqual((await pullMap(a)).slices[0].cards);
 
   // The other maps list it too, and back returns to the original
   await tabs(page).last().click();

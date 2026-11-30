@@ -11,7 +11,7 @@ test('a card added in the browser is saved', async ({ page, createMap, pullMap }
   const id = await createMap();
   await openMap(page, id);
   await addCard(page, 'Oat milk', 1);
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[1].map(c => c.name)).toEqual(['Pick size', 'Oat milk']);
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[1].map(c => c.name)).toEqual(['Pick size', 'Oat milk']);
 
   await page.reload();
   await expect.poll(() => cardNames(page, 1)).toEqual(['Pick size', 'Oat milk']);
@@ -43,7 +43,7 @@ steps:
   - Two
 slices:
 ${Array.from({ length: count }, (_, i) => `  - name: Slice ${i}
-    stories:
+    cards:
       One:
         - name: Card A${i}
         - name: Card B${i}

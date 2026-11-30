@@ -38,10 +38,10 @@ const findCard = (id) => {
     const inMap = (cardMap) => Object.values(cardMap || {}).flat().find(card => card?.id === id);
     const find = (map) => map.columns?.find(c => c.id === id) || inMap(map.users) || inMap(map.activities);
     let card = find(state);
-    for (const slice of state.slices) card ||= inMap(slice.stories);
+    for (const slice of state.slices) card ||= inMap(slice.cards);
     for (const pm of state.partialMaps) {
         card ||= find(pm);
-        for (const stories of Object.values(pm.stories || {})) card ||= inMap(stories);
+        for (const cards of Object.values(pm.cards || {})) card ||= inMap(cards);
     }
     return card || null;
 };
@@ -61,20 +61,20 @@ const autoResizeExpandName = () => {
 // Story line chips are for cards in slices, not the user, activity and step rows above them
 const inCards = (cardMap, item) => Object.values(cardMap || {}).some(cards => cards.includes(item));
 const isSliceCard = (item) =>
-    state.slices.some(slice => inCards(slice.stories, item))
-    || state.partialMaps.some(pm => Object.values(pm.stories || {}).some(stories => inCards(stories, item)));
+    state.slices.some(slice => inCards(slice.cards, item))
+    || state.partialMaps.some(pm => Object.values(pm.cards || {}).some(cards => inCards(cards, item)));
 
 // Where a card sits on the map: its step and slice, with the slice closed or complete if it is, or
 // the partial it's in. Cards in the user and activity rows have no place to show.
 const cardPlace = (item) => {
     for (const slice of state.slices) {
-        const columnId = Object.keys(slice.stories || {}).find(id => slice.stories[id].includes(item));
+        const columnId = Object.keys(slice.cards || {}).find(id => slice.cards[id].includes(item));
         if (columnId) {
             const step = state.columns.find(c => c.id === columnId);
             return { step: step?.name, name: slice.name || 'Unnamed slice', status: sliceClosedLabel(slice)?.toLowerCase() };
         }
     }
-    const partial = state.partialMaps.find(pm => Object.values(pm.stories || {}).some(stories => inCards(stories, item)));
+    const partial = state.partialMaps.find(pm => Object.values(pm.cards || {}).some(cards => inCards(cards, item)));
     return partial ? { name: partial.name || 'Untitled partial' } : null;
 };
 
@@ -360,7 +360,7 @@ export const refreshFromRemote = () => {
     }
     _expandedItem = card;
     showText(dom.cardExpandName, card.name, autoResizeExpandName);
-    body.show(card.body || '');
+    body.show(card.details || '');
     setModalColour(shownColorOf(card));
     dom.cardExpandChips.hidden = !_editable || !isSliceCard(card);
     renderPlace(card);
@@ -371,7 +371,7 @@ export const refreshFromRemote = () => {
 // sees who it is and can't type in that box. Who is in which box travels with presence, between
 // the browsers on the map, and isn't stored.
 const TEXT_FIELDS = {
-    name: { box: () => dom.cardExpandName, label: 'title' },
+    name: { box: () => dom.cardExpandName, label: 'name' },
     body: { box: () => body, label: 'details' }
 };
 const IDLE_MS = 30_000;
@@ -504,7 +504,7 @@ export const openExpandModal = (item, { readOnly = false, focus = true } = {}) =
     const editable = !readOnly && isMapEditable();
     _editable = editable;
     dom.cardExpandName.value = item.name || '';
-    body.open(item.body || '');
+    body.open(item.details || '');
     body.load();
     dom.cardExpandName.readOnly = !editable;
     body.readOnly = !editable;
@@ -565,7 +565,7 @@ export const initListeners = () => {
     dom.cardExpandName.addEventListener('input', () => {
         if (!_expandedItem) return;
         _expandedItem.name = dom.cardExpandName.value;
-        log.logTextEdit('card title', _expandedItem.id);
+        log.logTextEdit('card name', _expandedItem.id);
         autoResizeExpandName();
         _deps.saveToStorage();
     });
@@ -573,8 +573,8 @@ export const initListeners = () => {
     body = createBodyBox(dom.cardExpandBody, {
         onInput: () => {
             if (!_expandedItem) return;
-            _expandedItem.body = body.value;
-            log.logTextEdit('card body', _expandedItem.id);
+            _expandedItem.details = body.value;
+            log.logTextEdit('card details', _expandedItem.id);
             body.resize();
             _deps.saveToStorage();
             claim('body');

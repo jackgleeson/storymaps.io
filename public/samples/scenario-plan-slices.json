@@ -26,7 +26,12 @@
     [],
     [],
     [],
-    []
+    [
+      {
+        "name": "Collect Coffee",
+        "color": "#93c5fd"
+      }
+    ]
   ],
   "steps": [
     {
@@ -50,7 +55,7 @@
       "color": "#86efac"
     },
     {
-      "name": "Collect Order",
+      "name": "Pick Up Order",
       "color": "#86efac"
     }
   ],
@@ -59,7 +64,7 @@
       "name": "MVP",
       "goal": "Customers can order and pay ahead, then pick up their coffee",
       "targetDate": "2027-01-04",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Drink list with prices"
@@ -96,7 +101,7 @@
       "name": "V1",
       "goal": "More choice and more ways to pay",
       "targetDate": "2027-03-01",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Search by name"
@@ -134,7 +139,7 @@
       "name": "V2",
       "goal": "Make repeat and group orders quicker",
       "targetDate": "2027-05-31",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Recommend popular combos"

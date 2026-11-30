@@ -55,14 +55,14 @@ export const init = (deps) => {
 
             if (isAppend) {
                 // A story map that is already open has its own slices: it needs no empty one for a first release
-                const isEmpty = (slice) => !slice.name && slice.stories.every(cards => !cards.length);
+                const isEmpty = (slice) => !slice.name && slice.cards.every(cards => !cards.length);
                 const slices = data.slices.filter(slice => !isEmpty(slice));
                 // With a backbone already there, the cards go under its steps. The import lays
                 // them out in columns, top to bottom, so reading it row by row gives back the
                 // order they came in. Without one, they go to the right with blank steps of
                 // their own, as on a new story map.
-                const rows = Math.max(0, ...slices.flatMap(slice => slice.stories.map(cards => cards.length)));
-                const cards = Array.from({ length: rows }, (_, row) => slices.flatMap(slice => slice.stories.map(col => col[row]).filter(Boolean))).flat();
+                const rows = Math.max(0, ...slices.flatMap(slice => slice.cards.map(cards => cards.length)));
+                const cards = Array.from({ length: rows }, (_, row) => slices.flatMap(slice => slice.cards.map(col => col[row]).filter(Boolean))).flat();
                 if (!backboneSteps().length || !appendCardsUnderBackbone(cards)) appendImport({ ...data, slices });
                 // Legend entries are saved by ID, like cards
                 state.legend.push(...legendToAdd(data.legend, state.legend).map(entry => ({ id: generateId(), ...entry })));
@@ -155,7 +155,7 @@ export const cardsInFile = (data) => {
         if (value && typeof value === 'object') return Object.values(value).reduce((n, item) => n + count(item), 0);
         return 0;
     };
-    return (Array.isArray(data?.slices) ? data.slices : []).reduce((n, slice) => n + count(slice?.stories), 0);
+    return (Array.isArray(data?.slices) ? data.slices : []).reduce((n, slice) => n + count(slice?.cards), 0);
 };
 
 // A file has no review step to untick cards in, so a big one is asked about before it is imported

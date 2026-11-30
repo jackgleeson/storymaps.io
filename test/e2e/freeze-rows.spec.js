@@ -12,7 +12,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
 ${Array.from({ length: 24 }, (_, i) => `        - name: Card ${i + 1}`).join('\n')}
 `;
@@ -203,7 +203,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Tagged card
           tags: [frontend, backend, payments, mobile]
@@ -284,7 +284,7 @@ test('changing a card while the pointer is on its tags does not leave the card b
   // A change of colour draws the tags again under the pointer. The old tags can't say it left.
   await page.evaluate(async () => {
     const [{ state }, ui] = await Promise.all([import('/src/core/state.js'), import('/src/ui/ui.js')]);
-    const item = Object.values(state.slices[0].stories).flat().find(c => c.name === 'Tagged card');
+    const item = Object.values(state.slices[0].cards).flat().find(c => c.name === 'Tagged card');
     item.color = '#bbf7d0';
     ui.patchCardForItem(item);
   });

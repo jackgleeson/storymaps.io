@@ -7,7 +7,7 @@ steps:
   - Browse
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Search
         - name: Search by ingredient, by cuisine and by how long the cooking takes

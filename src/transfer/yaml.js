@@ -58,7 +58,7 @@ export function jsonToYamlObj(data) {
 
     // Classify each step. A hidden step with a name or cards is written as a normal step so its
     // cards survive (only empty, unnamed hidden steps are spacers).
-    const hasCards = (i) => !!(usersArr[i]?.length || activitiesArr[i]?.length || slices.some(s => s.stories?.[i]?.length));
+    const hasCards = (i) => !!(usersArr[i]?.length || activitiesArr[i]?.length || slices.some(s => s.cards?.[i]?.length));
     const stepTypes = steps.map((step, i) => {
         if (step.partialMapId) return 'partial';
         if (step.hidden && !step.name && !hasCards(i)) return 'spacer';
@@ -116,28 +116,28 @@ export function jsonToYamlObj(data) {
             const pmA = backboneToYaml(pm.activities || [], pmStepNames, DEFAULT_ACTIVITY_COLOR);
             if (pmA.length) pmObj.activities = pmA;
 
-            // Stories — pm.stories is [sliceIdx][colIdx] = [cards]
-            const storiesArr = pm.stories || [];
-            let hasStories = false;
+            // Stories — pm.cards is [sliceIdx][colIdx] = [cards]
+            const cardsArr = pm.cards || [];
+            let hasCards = false;
             let allSame = true;
-            const first = JSON.stringify(storiesArr[0] || []);
+            const first = JSON.stringify(cardsArr[0] || []);
             for (let si = 0; si < slices.length; si++) {
-                const ss = storiesArr[si] || [];
-                if (ss.some(col => col?.length)) hasStories = true;
+                const ss = cardsArr[si] || [];
+                if (ss.some(col => col?.length)) hasCards = true;
                 if (si > 0 && JSON.stringify(ss) !== first) allSame = false;
             }
 
-            if (hasStories) {
+            if (hasCards) {
                 if (allSame && slices.length > 0) {
                     const flat = {};
-                    (storiesArr[0] || []).forEach((cards, ci) => {
+                    (cardsArr[0] || []).forEach((cards, ci) => {
                         if (cards?.length) flat[pmStepNames[ci]] = cards.map(cardToYaml);
                     });
-                    if (Object.keys(flat).length) pmObj.stories = flat;
+                    if (Object.keys(flat).length) pmObj.cards = flat;
                 } else {
                     const perSlice = {};
                     slices.forEach((slice, si) => {
-                        const ss = storiesArr[si] || [];
+                        const ss = cardsArr[si] || [];
                         const obj = {};
                         ss.forEach((cards, ci) => {
                             if (cards?.length) obj[pmStepNames[ci]] = cards.map(cardToYaml);
@@ -158,11 +158,11 @@ export function jsonToYamlObj(data) {
         if (stepTypes[i] === 'partial') return { partial: partialSlugMap[step.partialMapId] };
         const name = resolvedNames[i];
         const hasExtra = (step.color && step.color !== DEFAULT_STEP_COLOR)
-            || step.body || step.url || step.status || step.points != null || step.tags?.length;
+            || step.details || step.url || step.status || step.points != null || step.tags?.length;
         if (!hasExtra) return name;
         const s = { name };
         if (step.color && step.color !== DEFAULT_STEP_COLOR) s.color = step.color;
-        if (step.body) s.body = step.body;
+        if (step.details) s.details = step.details;
         if (step.url) s.url = step.url;
         if (step.status) s.status = step.status;
         if (step.points != null) s.points = step.points;
@@ -180,14 +180,14 @@ export function jsonToYamlObj(data) {
             if (slice.collapsed) obj.collapsed = true;
             if (slice.closedReason) obj.closedReason = slice.closedReason;
             copySliceDetails(slice, obj);
-            const stories = {};
-            (slice.stories || []).forEach((cards, i) => {
+            const byStep = {};
+            (slice.cards || []).forEach((cards, i) => {
                 if (!cards?.length) return;
                 const stepName = resolvedNames[i];
                 if (stepName == null) return;
-                stories[stepName] = cards.map(cardToYaml);
+                byStep[stepName] = cards.map(cardToYaml);
             });
-            if (Object.keys(stories).length) obj.stories = stories;
+            if (Object.keys(byStep).length) obj.cards = byStep;
             return obj;
         });
     }
@@ -225,8 +225,8 @@ const checkYamlSize = (root) => {
 // - a # followed by a space is left as the comment it most likely is, and noted as a warning,
 //   with its line, so whoever wrote it can add quotes if they meant it as text
 // Only the lines of text values are touched: the fields below, and plain list items such as
-// steps and tags. The lines of a longer value (a body written over several lines) are left alone.
-const TEXT_KEYS = new Set(['name', 'body', 'goal', 'label', 'note', 'step', 'color']);
+// steps and tags. The lines of a longer value (details written over several lines) are left alone.
+const TEXT_KEYS = new Set(['name', 'details', 'body', 'goal', 'label', 'note', 'step', 'color']);
 // A value that is already quoted, a block (| or >), a list or map on one line, or another YAML form
 const NOT_PLAIN = /^["'|>\[\]{}&*!%@`]/;
 
@@ -296,9 +296,58 @@ export function importFromYaml(yamlString) {
     return yamlObjToJson(obj);
 }
 
-export function validateYaml(obj) {
+// Files written before two keys were renamed still open: "stories" is read as "cards", in a slice
+// and in a partial, and "body" as "details", on a card, a step, a user or an activity. A file is
+// given back with today's keys, and a list of the places that have both the old key and the
+// new one, where it is not clear which was meant. Cards sit under step names someone typed, so
+// only the places a key can be are looked at, never a step that happens to be named "body".
+const isPlainMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const withKey = (item, old, current, where, clashes) => {
+    if (!isPlainMap(item) || !(old in item)) return item;
+    if (current in item) { clashes.push(`${where} has both "${current}" and "${old}". Keep "${current}" and remove "${old}"`); return item; }
+    return Object.fromEntries(Object.entries(item).map(([key, value]) => [key === old ? current : key, value]));
+};
+export const currentKeys = (obj) => {
+    const clashes = [];
+    if (!isPlainMap(obj)) return { obj, clashes };
+    const card = (item, where) => withKey(item, 'body', 'details', where, clashes);
+    const list = (items, where) => (Array.isArray(items) ? items.map((item, i) => card(item, `${where}[${i}]`)) : items);
+    // Cards under step names: { 'Step name': [cards] }
+    const byStep = (steps, where) => (isPlainMap(steps)
+        ? Object.fromEntries(Object.entries(steps).map(([name, cards]) => [name, list(cards, `${where}.${name}`)]))
+        : steps);
+    const rows = (holder, where) => {
+        const out = { ...holder };
+        for (const key of ['users', 'activities', 'steps']) if (key in holder) out[key] = list(holder[key], where ? `${where}.${key}` : key);
+        return out;
+    };
+    const out = rows(obj, '');
+    if (Array.isArray(obj.slices)) {
+        out.slices = obj.slices.map((given, i) => {
+            const slice = withKey(given, 'stories', 'cards', `slices[${i}]`, clashes);
+            return isPlainMap(slice) && 'cards' in slice ? { ...slice, cards: byStep(slice.cards, `slices[${i}].cards`) } : slice;
+        });
+    }
+    if (isPlainMap(obj.partials)) {
+        out.partials = Object.fromEntries(Object.entries(obj.partials).map(([slug, given]) => {
+            const where = `partials.${slug}`;
+            let def = withKey(given, 'stories', 'cards', where, clashes);
+            if (!isPlainMap(def)) return [slug, def];
+            def = rows(def, where);
+            if ('cards' in def) def.cards = byStep(def.cards, `${where}.cards`);
+            // A partial with different cards in each slice: { 'Slice name': { 'Step name': [cards] } }
+            if (isPlainMap(def.slices)) def.slices = Object.fromEntries(Object.entries(def.slices).map(([name, steps]) => [name, byStep(steps, `${where}.slices.${name}`)]));
+            return [slug, def];
+        }));
+    }
+    return { obj: out, clashes };
+};
+
+export function validateYaml(given) {
     const errors = [];
     const warnings = [];
+    const { obj, clashes } = currentKeys(given);
+    errors.push(...clashes);
 
     if (!Array.isArray(obj.steps) || obj.steps.length === 0) {
         errors.push('Missing or empty "steps" list');
@@ -347,11 +396,11 @@ export function validateYaml(obj) {
         });
     }
     if (Array.isArray(obj.slices)) obj.slices.forEach((slice, i) => {
-        if (!isMap(slice)) return shape.push(`slices[${i}] must be a slice with a name and stories`);
+        if (!isMap(slice)) return shape.push(`slices[${i}] must be a slice with a name and cards`);
         mustBeText(`slices[${i}]`, 'name', slice.name);
-        if (slice.stories == null) return;
-        if (!isMap(slice.stories)) return shape.push(`slices[${i}]: "stories" must list cards under step names`);
-        for (const [stepName, cards] of Object.entries(slice.stories)) {
+        if (slice.cards == null) return;
+        if (!isMap(slice.cards)) return shape.push(`slices[${i}]: "cards" must list cards under step names`);
+        for (const [stepName, cards] of Object.entries(slice.cards)) {
             if (cards == null) continue;
             if (!Array.isArray(cards)) shape.push(`slices[${i}]: the cards under "${stepName}" must be a list`);
             else cards.forEach((card, ci) => {
@@ -395,8 +444,8 @@ export function validateYaml(obj) {
     // Story step references + status checks
     (obj.slices || []).forEach((slice, si) => {
         const label = slice.name || `#${si}`;
-        if (slice.stories) {
-            for (const [stepName, cards] of Object.entries(slice.stories)) {
+        if (slice.cards) {
+            for (const [stepName, cards] of Object.entries(slice.cards)) {
                 if (!stepName) continue;
                 if (!stepNameSet.has(stepName)) {
                     errors.push(`Slice "${label}" references unknown step "${stepName}"`);
@@ -421,7 +470,8 @@ export function validateYaml(obj) {
     return { valid: errors.length === 0, errors, warnings };
 }
 
-export function yamlObjToJson(obj) {
+export function yamlObjToJson(given) {
+    const { obj } = currentKeys(given);
     const yamlSteps = obj.steps || [];
     const yamlPartials = obj.partials || {};
 
@@ -459,7 +509,7 @@ export function yamlObjToJson(obj) {
         const s = { name: displayName };
         if (color && String(color).toLowerCase() !== DEFAULT_STEP_COLOR) s.color = color;
         if (typeof step === 'object' && step !== null) {
-            if (step.body) s.body = step.body;
+            if (step.details) s.details = step.details;
             if (step.url) s.url = step.url;
             if (step.status) s.status = step.status;
             if (step.points != null) s.points = step.points;
@@ -485,14 +535,14 @@ export function yamlObjToJson(obj) {
 
     // Slices
     const jsonSlices = (obj.slices || []).map(slice => {
-        const stories = Array.from({ length: n }, () => []);
-        if (slice.stories) {
-            for (const [stepName, cards] of Object.entries(slice.stories)) {
+        const columns = Array.from({ length: n }, () => []);
+        if (slice.cards) {
+            for (const [stepName, cards] of Object.entries(slice.cards)) {
                 const idx = stepNameToIndex[stepName];
-                if (idx != null) stories[idx] = (cards || []).map(c => cardToJson(c));
+                if (idx != null) columns[idx] = (cards || []).map(c => cardToJson(c));
             }
         }
-        const s = { name: slice.name || '', stories };
+        const s = { name: slice.name || '', cards: columns };
         if (slice.collapsed) s.collapsed = true;
         if (slice.closedReason) s.closedReason = slice.closedReason;
         copySliceDetails(slice, s);
@@ -520,17 +570,17 @@ export function yamlObjToJson(obj) {
             if (i != null) pmActivities[i].push(cardToJson(card, DEFAULT_ACTIVITY_COLOR));
         });
 
-        let pmStories;
+        let pmCards;
         if (def.slices) {
-            pmStories = jsonSlices.map(slice => {
+            pmCards = jsonSlices.map(slice => {
                 const sliceData = def.slices[slice.name] || {};
                 return pmNames.map(name => (sliceData[name] || []).map(c => cardToJson(c)));
             });
-        } else if (def.stories) {
-            const base = pmNames.map(name => (def.stories[name] || []).map(c => cardToJson(c)));
-            pmStories = jsonSlices.map(() => base.map(col => col.map(c => ({ ...c }))));
+        } else if (def.cards) {
+            const base = pmNames.map(name => (def.cards[name] || []).map(c => cardToJson(c)));
+            pmCards = jsonSlices.map(() => base.map(col => col.map(c => ({ ...c }))));
         } else {
-            pmStories = jsonSlices.map(() => Array.from({ length: pmN }, () => []));
+            pmCards = jsonSlices.map(() => Array.from({ length: pmN }, () => []));
         }
 
         jsonPartialMaps.push({
@@ -539,7 +589,7 @@ export function yamlObjToJson(obj) {
             users: pmUsers,
             activities: pmActivities,
             steps: pmSteps,
-            stories: pmStories,
+            cards: pmCards,
         });
     }
 
@@ -574,7 +624,7 @@ function backboneToYaml(positionalArr, namesByIndex, defaultColor) {
         if (stepName == null) return;
         cards.forEach(card => {
             const obj = { name: card.name };
-            if (card.body) obj.body = card.body;
+            if (card.details) obj.details = card.details;
             if (card.color && card.color.toLowerCase() !== defaultColor) obj.color = card.color;
             if (card.status) obj.status = card.status;
             if (card.points != null) obj.points = card.points;
@@ -589,7 +639,7 @@ function backboneToYaml(positionalArr, namesByIndex, defaultColor) {
 
 function cardToYaml(card) {
     const obj = { name: card.name };
-    if (card.body) obj.body = card.body;
+    if (card.details) obj.details = card.details;
     if (card.color && card.color !== DEFAULT_STORY_COLOR) obj.color = card.color;
     if (card.status) obj.status = card.status;
     if (card.points != null) obj.points = card.points;
@@ -601,7 +651,7 @@ function cardToYaml(card) {
 // A user or activity card takes the colour of its row, so that colour is never written
 function cardToJson(card, rowColor = null) {
     const obj = { name: card.name || '' };
-    if (card.body) obj.body = card.body;
+    if (card.details) obj.details = card.details;
     if (card.color && String(card.color).toLowerCase() !== rowColor) obj.color = card.color;
     if (card.url) obj.url = card.url;
     if (card.status) obj.status = card.status;

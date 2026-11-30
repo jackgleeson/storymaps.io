@@ -28,13 +28,13 @@ beforeEach(() => { state.mapId = null; });
 
 describe('serialize and deserialize', () => {
   test('users, activities and steps hold no colour unless it differs from the colour of their row', () => {
-    deserialize(asFile({ name: 'x', steps: [{ name: 'Browse', color: '#86EFAC' }, { name: 'Pay', color: '#fecdd3' }], users: [[{ name: 'Customer', color: '#fca5a5' }, { name: 'Barista', color: '#bef264' }]], activities: [[{ name: 'Order', color: '#93c5fd' }]], slices: [{ name: 'MVP', stories: [[{ name: 'List' }]] }] }));
+    deserialize(asFile({ name: 'x', steps: [{ name: 'Browse', color: '#86EFAC' }, { name: 'Pay', color: '#fecdd3' }], users: [[{ name: 'Customer', color: '#fca5a5' }, { name: 'Barista', color: '#bef264' }]], activities: [[{ name: 'Order', color: '#93c5fd' }]], slices: [{ name: 'MVP', cards: [[{ name: 'List' }]] }] }));
     const [col] = state.columns;
     assert.deepEqual(state.columns.map(c => c.color), [null, '#fecdd3']);
     assert.deepEqual(state.users[col.id].map(c => c.color), [null, '#bef264']);
     assert.equal(state.activities[col.id][0].color, null);
     assert.deepEqual(content().steps, [{ name: 'Browse' }, { name: 'Pay', color: '#fecdd3' }]);
-    assert.equal(state.slices[0].stories[col.id][0].color, null);
+    assert.equal(state.slices[0].cards[col.id][0].color, null);
     assert.deepEqual(content().users, [[{ name: 'Customer' }, { name: 'Barista', color: '#bef264' }], []]);
     assert.deepEqual(content().activities, [[{ name: 'Order' }], []]);
   });
@@ -108,7 +108,7 @@ describe('serialize and deserialize', () => {
       slices: [{
         name: 'MVP',
         collapsed: true,
-        stories: [[{ name: 'Filter by price', body: 'Slider', color: '#fef08a', url: 'https://example.com/f', hidden: true, status: 'done', points: 3, tags: ['search'] }], []],
+        cards: [[{ name: 'Filter by price', details: 'Slider', color: '#fef08a', url: 'https://example.com/f', hidden: true, status: 'done', points: 3, tags: ['search'] }], []],
       }],
       legend: [{ color: '#fecdd3', label: 'Risks' }],
       notes: 'Legacy notes',
@@ -119,11 +119,11 @@ describe('serialize and deserialize', () => {
     deserialize(asFile({
       name: 'x',
       steps: [{ name: 'A', url: 'javascript:alert(1)' }, { name: 'B', url: 'ftp://files.example' }, { name: 'C', url: 'https://ok.example/' }],
-      slices: [{ name: 'S', stories: [[{ name: 'Card', url: 'data:text/html,hi' }], [], []] }],
+      slices: [{ name: 'S', cards: [[{ name: 'Card', url: 'data:text/html,hi' }], [], []] }],
     }));
     const out = content();
     assert.deepEqual(out.steps.map(s => s.url), [undefined, undefined, 'https://ok.example/']);
-    assert.equal(out.slices[0].stories[0][0].url, undefined);
+    assert.equal(out.slices[0].cards[0][0].url, undefined);
   });
 
   test('turns points written as text into numbers', () => {
@@ -141,12 +141,12 @@ describe('serialize and deserialize', () => {
     assert.equal(content().steps[0].tags, undefined);
   });
 
-  test('fills in empty card lists when users, activities or stories are missing', () => {
+  test('fills in empty card lists when users, activities or cards are missing', () => {
     deserialize(asFile({ name: 'x', steps: [{ name: 'A' }, { name: 'B' }], slices: [{ name: 'S' }] }));
     const out = content();
     assert.deepEqual(out.users, [[], []]);
     assert.deepEqual(out.activities, [[], []]);
-    assert.deepEqual(out.slices[0].stories, [[], []]);
+    assert.deepEqual(out.slices[0].cards, [[], []]);
   });
 });
 
@@ -163,8 +163,8 @@ describe('a story map nobody has worked on', () => {
       () => { state.notes = 'Ask about refunds'; },
       () => { state.columns[0].name = 'Browse Menu'; },
       () => { Object.values(state.users)[0][0].name = 'Customer'; },
-      () => { Object.values(state.slices[0].stories)[0][0].body = 'As a customer'; },
-      () => { Object.values(state.slices[0].stories)[0].push({ name: 'New Task' }); },
+      () => { Object.values(state.slices[0].cards)[0][0].details = 'As a customer'; },
+      () => { Object.values(state.slices[0].cards)[0].push({ name: 'New Task' }); },
       () => { state.slices[0].name = 'MVP'; },
       () => { state.columns.push({ id: 'second', name: 'New Step' }); },
     ];
@@ -190,7 +190,7 @@ describe('a story map nobody has worked on', () => {
 
 describe('appendCardsUnderBackbone', () => {
   const cards = (...names) => names.map(name => ({ name }));
-  const imported = () => content().slices.find(slice => slice.name === 'Imported')?.stories.map(col => col.map(card => card.name));
+  const imported = () => content().slices.find(slice => slice.name === 'Imported')?.cards.map(col => col.map(card => card.name));
 
   test('deals the cards out under the steps that are there, and adds no step', () => {
     deserialize(asFile(smallMap()));
@@ -212,14 +212,14 @@ describe('appendCardsUnderBackbone', () => {
   });
 
   test('steps with no name and hidden spacers are not part of the backbone', () => {
-    deserialize(asFile({ name: 'x', steps: [{ name: 'Browse' }, { name: '', hidden: true }, { name: '' }, { name: 'Pay' }], slices: [{ name: 'MVP', stories: [[], [], [], []] }] }));
+    deserialize(asFile({ name: 'x', steps: [{ name: 'Browse' }, { name: '', hidden: true }, { name: '' }, { name: 'Pay' }], slices: [{ name: 'MVP', cards: [[], [], [], []] }] }));
     assert.deepEqual(backboneSteps().map(step => step.name), ['Browse', 'Pay']);
     appendCardsUnderBackbone(cards('A', 'B', 'C'));
     assert.deepEqual(imported(), [['A', 'C'], [], [], ['B']]);
   });
 
   test('with no named step, or no cards, nothing changes', () => {
-    deserialize(asFile({ name: 'x', steps: [{ name: '' }], slices: [{ name: '', stories: [[]] }] }));
+    deserialize(asFile({ name: 'x', steps: [{ name: '' }], slices: [{ name: '', cards: [[]] }] }));
     assert.equal(appendCardsUnderBackbone(cards('A')), false);
     deserialize(asFile(smallMap()));
     assert.equal(appendCardsUnderBackbone([]), false);
@@ -234,8 +234,8 @@ describe('appendImport', () => {
     users: [[{ name: 'Staff' }]],
     activities: [[{ name: 'Manage' }]],
     slices: [
-      { name: 'MVP', stories: [[{ name: 'Login' }]] },
-      { name: 'Phase 2', stories: [[{ name: 'Reports' }]], goal: 'Self-serve reporting', targetDate: '2027-01-15' },
+      { name: 'MVP', cards: [[{ name: 'Login' }]] },
+      { name: 'Phase 2', cards: [[{ name: 'Reports' }]], goal: 'Self-serve reporting', targetDate: '2027-01-15' },
     ],
     legend: [{ color: '#a5f3fc', label: 'Ignored' }],
     notes: 'Ignored notes',
@@ -249,8 +249,8 @@ describe('appendImport', () => {
     assert.deepEqual(out.users, [[{ name: 'Visitor' }], [], [], [{ name: 'Staff' }]]);
     assert.deepEqual(out.activities, [[{ name: 'Join' }], [], [], [{ name: 'Manage' }]]);
     assert.deepEqual(out.slices.map(s => s.name), ['MVP', 'Phase 2']);
-    assert.deepEqual(out.slices[0].stories, [[{ name: 'Email form' }], [], [], [{ name: 'Login' }]]);
-    assert.deepEqual(out.slices[1].stories, [[], [], [], [{ name: 'Reports' }]]);
+    assert.deepEqual(out.slices[0].cards, [[{ name: 'Email form' }], [], [], [{ name: 'Login' }]]);
+    assert.deepEqual(out.slices[1].cards, [[], [], [], [{ name: 'Reports' }]]);
   });
 
   test('keeps the current name, legend and notes', () => {
@@ -278,15 +278,15 @@ describe('appendImport', () => {
 
   test('a new slice keeps being collapsed and completed', () => {
     deserialize(asFile(smallMap()));
-    appendImport(asFile({ name: 'x', steps: [{ name: 'A' }], slices: [{ name: 'Done', stories: [[]], collapsed: true, closedReason: 'complete' }] }));
+    appendImport(asFile({ name: 'x', steps: [{ name: 'A' }], slices: [{ name: 'Done', cards: [[]], collapsed: true, closedReason: 'complete' }] }));
     const done = content().slices[1];
     assert.equal(done.collapsed, true);
     assert.equal(done.closedReason, 'complete');
   });
 
   test('a merged slice keeps its own details', () => {
-    deserialize(asFile({ ...smallMap(), slices: [{ name: 'MVP', stories: [[], []], goal: 'Mine' }] }));
-    appendImport(asFile({ name: 'x', steps: [{ name: 'A' }], slices: [{ name: 'MVP', stories: [[]], goal: 'Theirs', collapsed: true }] }));
+    deserialize(asFile({ ...smallMap(), slices: [{ name: 'MVP', cards: [[], []], goal: 'Mine' }] }));
+    appendImport(asFile({ name: 'x', steps: [{ name: 'A' }], slices: [{ name: 'MVP', cards: [[]], goal: 'Theirs', collapsed: true }] }));
     const [mvp] = content().slices;
     assert.equal(mvp.goal, 'Mine');
     assert.equal(mvp.collapsed, undefined);

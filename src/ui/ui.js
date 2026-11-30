@@ -110,8 +110,8 @@ export const getAllTagsInMap = () => {
         cards.forEach(s => (s.tags || []).forEach(t => tags.add(t)));
     });
     _state.slices.forEach(slice => {
-        Object.values(slice.stories || {}).forEach(stories => {
-            stories.forEach(s => (s.tags || []).forEach(t => tags.add(t)));
+        Object.values(slice.cards || {}).forEach(cards => {
+            cards.forEach(s => (s.tags || []).forEach(t => tags.add(t)));
         });
     });
     (_state.partialMaps || []).forEach(pm => {
@@ -122,8 +122,8 @@ export const getAllTagsInMap = () => {
         Object.values(pm.activities || {}).forEach(cards => {
             cards.forEach(s => (s.tags || []).forEach(t => tags.add(t)));
         });
-        Object.values(pm.stories || {}).forEach(sliceStories => {
-            Object.values(sliceStories).forEach(cards => {
+        Object.values(pm.cards || {}).forEach(sliceCards => {
+            Object.values(sliceCards).forEach(cards => {
                 cards.forEach(s => (s.tags || []).forEach(t => tags.add(t)));
             });
         });
@@ -160,7 +160,7 @@ export const getSliceActions = (slice, anchor) => {
         actions.push({
             key: 'delete', label: 'Delete', editOnly: true, destructive: true,
             run: async () => {
-                if (await showConfirm(`Delete "${slice.name || 'this slice'}" and all its stories?`)) _deleteSlice(slice.id);
+                if (await showConfirm(`Delete "${slice.name || 'this slice'}" and all its cards?`)) _deleteSlice(slice.id);
             }
         });
     }
@@ -249,8 +249,8 @@ const placedPartials = () => {
 const sliceCardLists = (slice) => [
     ..._state.columns
         .filter(col => !col.partialMapId && !col._editingHidden)
-        .map(col => ({ cards: slice.stories[col.id] || [], colId: col.id })),
-    ...placedPartials().flatMap(pm => pm.columns.map(pmCol => ({ cards: pm.stories[slice.id]?.[pmCol.id] || [], colId: pmCol.id, pm }))),
+        .map(col => ({ cards: slice.cards[col.id] || [], colId: col.id })),
+    ...placedPartials().flatMap(pm => pm.columns.map(pmCol => ({ cards: pm.cards[slice.id]?.[pmCol.id] || [], colId: pmCol.id, pm }))),
 ];
 
 const cardsInSlice = (slice) => sliceCardLists(slice).flatMap(l => l.cards);
@@ -269,12 +269,12 @@ const moveCardsToSlice = (items, from, to) => {
     lists.forEach(({ colId, pm, cards }) => {
         const moving = new Set(cards);
         if (pm) {
-            pm.stories[from.id][colId] = pm.stories[from.id][colId].filter(c => !moving.has(c));
-            pm.stories[to.id] ??= {};
-            pm.stories[to.id][colId] = [...cards, ...(pm.stories[to.id][colId] || [])];
+            pm.cards[from.id][colId] = pm.cards[from.id][colId].filter(c => !moving.has(c));
+            pm.cards[to.id] ??= {};
+            pm.cards[to.id][colId] = [...cards, ...(pm.cards[to.id][colId] || [])];
         } else {
-            from.stories[colId] = from.stories[colId].filter(c => !moving.has(c));
-            to.stories[colId] = [...cards, ...(to.stories[colId] || [])];
+            from.cards[colId] = from.cards[colId].filter(c => !moving.has(c));
+            to.cards[colId] = [...cards, ...(to.cards[colId] || [])];
         }
     });
 };
@@ -634,7 +634,7 @@ export const createOptionsMenu = (item, colors, onDelete, deleteMessage, onColor
             deleteColumnOption.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 menu.classList.remove('visible');
-                if (await showConfirm('Delete this column and all its stories?')) {
+                if (await showConfirm('Delete this column and all its cards?')) {
                     onDeleteColumn();
                 }
             });
@@ -1020,13 +1020,13 @@ export const createPartialMapRefCell = (refColumn) => {
     });
 };
 
-export const createPreviewStoryColumn = (pmCol, stories, sliceId, rowTypeKey = null) => {
+export const createPreviewStoryColumn = (pmCol, cards, sliceId, rowTypeKey = null) => {
     const columnEl = el('div', 'story-column partial-map-preview-col', {
         dataColumnId: pmCol.id,
         dataSliceId: sliceId
     });
 
-    (stories || []).forEach(story => {
+    (cards || []).forEach(story => {
         const cardAttrs = {
             dataStoryId: story.id,
             dataColumnId: pmCol.id,
@@ -1038,12 +1038,12 @@ export const createPreviewStoryColumn = (pmCol, stories, sliceId, rowTypeKey = n
         }
         const card = el('div', 'story-card', cardAttrs);
         if (story.color) card.style.backgroundColor = story.color;
-        if (story.body) card.classList.add('has-body');
+        if (story.details) card.classList.add('has-details');
 
         const nameSpan = el('span', 'story-text-preview', { text: story.name || '' });
         card.appendChild(nameSpan);
 
-        if (story.body) {
+        if (story.details) {
             card.appendChild(createExpandButton(story, { readOnly: true }));
         }
 
@@ -1148,7 +1148,7 @@ export const createStoryCard = (story, columnId, sliceId, isBackboneRow = false,
     }
     const card = signed(el('div', 'story-card', attrs), 'card', story, place);
     if (story.color) card.style.backgroundColor = story.color;
-    if (story.body) card.classList.add('has-body');
+    if (story.details) card.classList.add('has-details');
 
     let placeholderText = 'Task...';
     if (rowType === 'Users') {
@@ -1160,7 +1160,7 @@ export const createStoryCard = (story, columnId, sliceId, isBackboneRow = false,
     }
     const textarea = createTextarea('story-text', placeholderText, story.name,
         (val) => { story.name = val; resign(card); },
-        () => _logTextEdit?.('card title', story.id));
+        () => _logTextEdit?.('card name', story.id));
 
     const onDelete = () => _deleteStory(columnId, sliceId, story.id, rowTypeKey);
     // Worked out when asked for, since the title can change while the card stays
@@ -1228,8 +1228,8 @@ export const createStoryColumn = (col, slice, rowType = null) => {
     } else if (rowType === 'activities') {
         cards = _state.activities[col.id] || [];
     } else {
-        if (!slice.stories[col.id]) slice.stories[col.id] = [];
-        cards = slice.stories[col.id];
+        if (!slice.cards[col.id]) slice.cards[col.id] = [];
+        cards = slice.cards[col.id];
     }
 
     cards.forEach(story => {
@@ -1273,8 +1273,8 @@ export const createEmptyBackboneRow = (rowType) => {
     labelContainer.appendChild(label);
     container.appendChild(labelContainer);
 
-    const storiesArea = keyed(el('div', 'slice-stories-area'), 'area');
-    const storiesRow = keyed(el('div', 'stories-row'), 'stories');
+    const cardsArea = keyed(el('div', 'slice-cards-area'), 'area');
+    const cardsRow = keyed(el('div', 'cards-row'), 'cards');
 
     const editingColIdsBR = _getEditingPartialColIds();
     const expandedIdsBR = partialMapEditState.expandedIds;
@@ -1298,35 +1298,35 @@ export const createEmptyBackboneRow = (rowType) => {
                                 addBtn.disabled = true;
                                 colEl.appendChild(addBtn);
                             }
-                            storiesRow.appendChild(colEl);
+                            cardsRow.appendChild(colEl);
                         } else {
                             const emptyPreview = el('div', 'story-column partial-map-preview-col empty-backbone-column', {
                                 dataColumnId: pmCol.id
                             });
-                            storiesRow.appendChild(emptyPreview);
+                            cardsRow.appendChild(emptyPreview);
                         }
                     });
                 } else {
-                    storiesRow.appendChild(createPartialMapRefCell(col));
+                    cardsRow.appendChild(createPartialMapRefCell(col));
                 }
             } else {
-                storiesRow.appendChild(createPartialMapRefCell(col));
+                cardsRow.appendChild(createPartialMapRefCell(col));
             }
             return;
         }
         // The same cell a row with cards has, so it can stay when the row gets its first card
         const columnEl = createStoryColumn(col, null, rowTypeKey);
         if (editingColIdsBR?.has(col.id)) columnEl.classList.add('partial-map-editing-col');
-        storiesRow.appendChild(columnEl);
+        cardsRow.appendChild(columnEl);
     });
 
     for (let i = 0; i < PHANTOM_BUFFER; i++) {
         const phantom = createPhantomStoryColumn(i, null, null, rowTypeKey);
-        storiesRow.appendChild(phantom);
+        cardsRow.appendChild(phantom);
     }
 
-    storiesArea.appendChild(storiesRow);
-    container.appendChild(storiesArea);
+    cardsArea.appendChild(cardsRow);
+    container.appendChild(cardsArea);
 
     return container;
 };
@@ -1343,8 +1343,8 @@ export const createBackboneRow = (rowType, cardMap) => {
     labelContainer.appendChild(label);
     container.appendChild(labelContainer);
 
-    const storiesArea = keyed(el('div', 'slice-stories-area'), 'area');
-    const storiesRow = keyed(el('div', 'stories-row'), 'stories');
+    const cardsArea = keyed(el('div', 'slice-cards-area'), 'area');
+    const cardsRow = keyed(el('div', 'cards-row'), 'cards');
 
     const editingColIdsBK = _getEditingPartialColIds();
     const expandedIdsBK = partialMapEditState.expandedIds;
@@ -1368,33 +1368,33 @@ export const createBackboneRow = (rowType, cardMap) => {
                                 addBtn.disabled = true;
                                 colEl.appendChild(addBtn);
                             }
-                            storiesRow.appendChild(colEl);
+                            cardsRow.appendChild(colEl);
                         } else {
                             const emptyPreview = el('div', 'story-column partial-map-preview-col empty-backbone-column', {
                                 dataColumnId: pmCol.id
                             });
-                            storiesRow.appendChild(emptyPreview);
+                            cardsRow.appendChild(emptyPreview);
                         }
                     });
                 } else {
-                    storiesRow.appendChild(createPartialMapRefCell(col));
+                    cardsRow.appendChild(createPartialMapRefCell(col));
                 }
             } else {
-                storiesRow.appendChild(createPartialMapRefCell(col));
+                cardsRow.appendChild(createPartialMapRefCell(col));
             }
             return;
         }
         const colEl = createStoryColumn(col, null, rowTypeKey);
         if (editingColIdsBK?.has(col.id)) colEl.classList.add('partial-map-editing-col');
-        storiesRow.appendChild(colEl);
+        cardsRow.appendChild(colEl);
     });
 
     for (let i = 0; i < PHANTOM_BUFFER; i++) {
-        storiesRow.appendChild(createPhantomStoryColumn(i, null, null, rowTypeKey));
+        cardsRow.appendChild(createPhantomStoryColumn(i, null, null, rowTypeKey));
     }
 
-    storiesArea.appendChild(storiesRow);
-    container.appendChild(storiesArea);
+    cardsArea.appendChild(cardsRow);
+    container.appendChild(cardsArea);
 
     return container;
 };
@@ -1419,8 +1419,8 @@ const getSliceProgress = (slice) => {
 
 const getSlicePoints = (slice) => {
     let total = 0, hasAny = false;
-    Object.values(slice.stories || {}).forEach(stories => {
-        stories.forEach(story => {
+    Object.values(slice.cards || {}).forEach(cards => {
+        cards.forEach(story => {
             if (story.points != null && story.points > 0) {
                 total += Number(story.points);
                 hasAny = true;
@@ -1487,7 +1487,7 @@ const togglePeek = (sliceId) => {
 const createPartialSliceCell = (col, slice) => {
     const cell = createPartialMapRefCell(col);
     const pm = _state.partialMaps.find(p => p.id === col.partialMapId);
-    const total = (pm?.columns || []).reduce((n, pmCol) => n + (pm.stories[slice.id]?.[pmCol.id]?.length || 0), 0);
+    const total = (pm?.columns || []).reduce((n, pmCol) => n + (pm.cards[slice.id]?.[pmCol.id]?.length || 0), 0);
     if (!total || partialMapEditState.activeId) return cell;
 
     const toggle = el('button', 'partial-cards-toggle', {
@@ -1517,7 +1517,7 @@ const countSliceCards = (slice) => cardsInSlice(slice).length;
 // The banner of a complete or closed slice. Clicking it shows or hides the cards for this
 // browser only, so the slice stays closed for everyone else.
 const createClosedBannerRow = (slice, peeking) => {
-    const row = el('div', 'stories-row slice-completed-row');
+    const row = el('div', 'cards-row slice-completed-row');
     const expandedIds = partialMapEditState.expandedIds;
     const hasAnyExpanded = expandedIds.size > 0 && !partialMapEditState.activeId;
     _state.columns.forEach(col => {
@@ -1584,9 +1584,9 @@ const createClosedBannerRow = (slice, peeking) => {
 // The cards of a closed slice while someone peeks: read-only, like a partial map preview, so
 // they can't be edited, moved or deleted until the slice is reopened
 const createPeekRow = (slice) => {
-    const row = el('div', `stories-row slice-peek-row${slice.closedReason === 'closed' ? ' slice-peek-closed' : ''}`);
-    const peekColumn = (col, stories) => {
-        const colEl = createPreviewStoryColumn(col, stories, slice.id);
+    const row = el('div', `cards-row slice-peek-row${slice.closedReason === 'closed' ? ' slice-peek-closed' : ''}`);
+    const peekColumn = (col, cards) => {
+        const colEl = createPreviewStoryColumn(col, cards, slice.id);
         colEl.classList.add('slice-peek-col');
         return colEl;
     };
@@ -1595,12 +1595,12 @@ const createPeekRow = (slice) => {
     _state.columns.forEach(col => {
         if (col._editingHidden) return;
         if (!col.partialMapId) {
-            row.appendChild(peekColumn(col, slice.stories[col.id]));
+            row.appendChild(peekColumn(col, slice.cards[col.id]));
             return;
         }
         const pm = hasAnyExpanded && expandedIds.has(col.partialMapId)
             ? _state.partialMaps.find(p => p.id === col.partialMapId) : null;
-        if (pm) pm.columns.forEach(pmCol => row.appendChild(peekColumn(pmCol, pm.stories[slice.id]?.[pmCol.id])));
+        if (pm) pm.columns.forEach(pmCol => row.appendChild(peekColumn(pmCol, pm.cards[slice.id]?.[pmCol.id])));
         else row.appendChild(createPartialSliceCell(col, slice));
     });
     for (let i = 0; i < PHANTOM_BUFFER; i++) {
@@ -1628,10 +1628,10 @@ export const createSliceContainer = (slice, index) => {
         labelContainer.appendChild(controlsRow);
         container.appendChild(labelContainer);
 
-        const storiesArea = keyed(el('div', 'slice-stories-area'), 'area');
-        storiesArea.appendChild(createClosedBannerRow(slice, peeking));
-        if (peeking) storiesArea.appendChild(createPeekRow(slice));
-        container.appendChild(storiesArea);
+        const cardsArea = keyed(el('div', 'slice-cards-area'), 'area');
+        cardsArea.appendChild(createClosedBannerRow(slice, peeking));
+        if (peeking) cardsArea.appendChild(createPeekRow(slice));
+        container.appendChild(cardsArea);
 
         return container;
     }
@@ -1684,8 +1684,8 @@ export const createSliceContainer = (slice, index) => {
 
     container.appendChild(labelContainer);
 
-    const storiesArea = keyed(el('div', 'slice-stories-area'), 'area');
-    const storiesRow = keyed(el('div', 'stories-row'), 'stories');
+    const cardsArea = keyed(el('div', 'slice-cards-area'), 'area');
+    const cardsRow = keyed(el('div', 'cards-row'), 'cards');
 
     const editingColIds = _getEditingPartialColIds();
     const expandedIdsSC = partialMapEditState.expandedIds;
@@ -1698,28 +1698,28 @@ export const createSliceContainer = (slice, index) => {
                 const pm = _state.partialMaps.find(p => p.id === col.partialMapId);
                 if (pm) {
                     pm.columns.forEach(pmCol => {
-                        const stories = pm.stories[slice.id]?.[pmCol.id] || [];
-                        storiesRow.appendChild(createPreviewStoryColumn(pmCol, stories, slice.id));
+                        const cards = pm.cards[slice.id]?.[pmCol.id] || [];
+                        cardsRow.appendChild(createPreviewStoryColumn(pmCol, cards, slice.id));
                     });
                 } else {
-                    storiesRow.appendChild(createPartialMapRefCell(col));
+                    cardsRow.appendChild(createPartialMapRefCell(col));
                 }
             } else {
-                storiesRow.appendChild(createPartialSliceCell(col, slice));
+                cardsRow.appendChild(createPartialSliceCell(col, slice));
             }
         } else {
             const colEl = createStoryColumn(col, slice, null);
             if (editingColIds?.has(col.id)) colEl.classList.add('partial-map-editing-col');
-            storiesRow.appendChild(colEl);
+            cardsRow.appendChild(colEl);
         }
     });
 
     for (let i = 0; i < PHANTOM_BUFFER; i++) {
-        storiesRow.appendChild(createPhantomStoryColumn(i, slice));
+        cardsRow.appendChild(createPhantomStoryColumn(i, slice));
     }
-    storiesArea.appendChild(storiesRow);
+    cardsArea.appendChild(cardsRow);
 
-    container.appendChild(storiesArea);
+    container.appendChild(cardsArea);
     return container;
 };
 
@@ -2048,8 +2048,8 @@ export const renderPartialsList = () => {
         const stepCount = pm.columns.length;
         const userCount = Object.values(pm.users || {}).reduce((sum, cards) => sum + cards.length, 0);
         const activityCount = Object.values(pm.activities || {}).reduce((sum, cards) => sum + cards.length, 0);
-        const storyCount = Object.values(pm.stories || {}).reduce((sum, colStories) =>
-            sum + Object.values(colStories).reduce((s, cards) => s + cards.length, 0), 0);
+        const storyCount = Object.values(pm.cards || {}).reduce((sum, colCards) =>
+            sum + Object.values(colCards).reduce((s, cards) => s + cards.length, 0), 0);
         const parts = [`${stepCount} step${stepCount !== 1 ? 's' : ''}`];
         if (userCount > 0) parts.push(`${userCount} user${userCount !== 1 ? 's' : ''}`);
         if (activityCount > 0) parts.push(`${activityCount} activit${activityCount !== 1 ? 'ies' : 'y'}`);

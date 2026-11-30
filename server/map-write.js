@@ -9,7 +9,11 @@
 // logText is what the log says when the caller knows what it changed; without it the log gets a
 // count of what differs.
 
-export const writeMap = async (ctx, mapId, body, { src = 'cli', restored = false, logText = '' } = {}) => {
+import { storedToCurrent, currentKeys } from '../src/core/constants.js';
+
+export const writeMap = async (ctx, mapId, given, { src = 'cli', restored = false, logText = '' } = {}) => {
+  // A push or a backup from before "stories" became "cards" is still taken
+  const body = currentKeys(given);
   let logged = false;
   const logPush = (doc, result) => {
     const entry = restored ? { text: 'Restored backup', ids: result?.ids || [] }
@@ -43,7 +47,8 @@ export const writeMap = async (ctx, mapId, body, { src = 'cli', restored = false
 // Makes a new map from the JSON given and adds it to the map index. A body with no steps or
 // slices only gets its row: the browser fills in the starting map when it is first opened.
 // Gives { id, created_at }.
-export const createMap = async (ctx, body, { src = 'cli', logText = 'Created map via CLI' } = {}) => {
+export const createMap = async (ctx, given, { src = 'cli', logText = 'Created map via CLI' } = {}) => {
+  const body = currentKeys(given);
   const id = ctx.generateUniqueMapId();
   const now = new Date().toISOString();
   if (body.steps?.length || body.slices?.length) {
@@ -88,13 +93,13 @@ export const readIds = async (ctx, mapId) => {
   }
   const ymap = doc.getMap('storymap');
   const columns = ymap.get('columns')?.toJSON();
-  const slices = ymap.get('slices')?.toJSON() || [];
+  const slices = storedToCurrent(ymap.get('slices')?.toJSON() || []);
   if (loaded) doc.destroy();
   if (!columns) return null;
   return {
     steps: columns.map(col => col.id),
     slices: slices.map(slice => slice.id),
-    cards: slices.map(slice => columns.map(col => (slice.stories?.[col.id] || []).map(card => card.id))),
+    cards: slices.map(slice => columns.map(col => (slice.cards?.[col.id] || []).map(card => card.id))),
   };
 };
 

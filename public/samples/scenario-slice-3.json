@@ -58,7 +58,7 @@
     {
       "name": "MVP",
       "goal": "Customers can order a coffee ahead and pick it up",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Drink list with prices",
@@ -99,7 +99,7 @@
     },
     {
       "name": "Later",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Search by name",

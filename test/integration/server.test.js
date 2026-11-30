@@ -168,6 +168,38 @@ describe('WebSocket sync', () => {
     await waitFor(() => a.ymap.get('name') === 'Pushed by the CLI', 'the push to arrive');
   });
 
+  test('a push written with the old keys is taken, and comes back out with the new ones', async () => {
+    const id = await createMap();
+    const old = { app: 'storymap', v: 1, name: 'Old file', steps: [{ name: 'Browse', body: 'The menu' }], users: [[]], activities: [[]], slices: [{ name: 'MVP', stories: [[{ name: 'List drinks', body: 'Hot and cold' }]] }] };
+    assert.equal((await api('PUT', `/api/maps/${id}`, { body: old })).status, 200);
+    const { json } = await api('GET', `/api/maps/${id}`);
+    assert.deepEqual(json.slices[0].cards[0][0], { name: 'List drinks', details: 'Hot and cold' });
+    assert.equal(json.steps[0].details, 'The menu');
+    assert.doesNotMatch(JSON.stringify(json), /"stories"|"body"/);
+    const yaml = (await api('GET', `/${id}.yaml`)).text;
+    assert.match(yaml, /\n {4}cards:\n {6}Browse:\n {8}- name: List drinks\n {10}details: Hot and cold\n/);
+
+    // A file with the old key and the new one in the same place is refused, and says where
+    const both = { ...old, slices: [{ name: 'MVP', cards: [[]], stories: [[{ name: 'List drinks' }]] }] };
+    const refused = await api('PUT', `/api/maps/${id}`, { body: both });
+    assert.equal(refused.status, 400);
+    assert.match(refused.json.error, /slices\[0\] has both "cards" and "stories"/);
+  });
+
+  test('a CLI from before the new keys cannot push, and a current one can', async () => {
+    const id = await createMap();
+    const body = { ...smallMap(), name: 'From the CLI' };
+    const old = await api('PUT', `/api/maps/${id}`, { body, headers: { 'User-Agent': 'storymaps-cli/1.4.9' } });
+    assert.equal(old.status, 426);
+    assert.match(old.json.error, /too old to push to this site\. Update it with: npm install -g storymaps@latest \(1\.5\.0 or later is needed\)\. Nothing was changed\./);
+    assert.notEqual((await api('GET', `/api/maps/${id}`)).json.name, 'From the CLI');
+    // Pulling still works for it
+    assert.equal((await api('GET', `/api/maps/${id}`, { headers: { 'User-Agent': 'storymaps-cli/1.4.9' } })).status, 200);
+    for (const agent of ['storymaps-cli/1.5.0', 'storymaps-cli/1.10.2', 'storymaps-cli/2.0.0', 'curl/8.0', 'node']) {
+      assert.equal((await api('PUT', `/api/maps/${id}`, { body, headers: { 'User-Agent': agent } })).status, 200, agent);
+    }
+  });
+
   test('a new map made in the browser is added to the map index', async () => {
     const doc = new Y.Doc();
     writeDocFromJson(doc, smallMap(), Y);
@@ -419,7 +451,7 @@ describe('HTTP API', () => {
   });
 
   test('YAML with a value of the wrong kind, which would stop the map opening, is a 400', async () => {
-    const card = 'name: x\nsteps:\n  - Browse\nslices:\n  - name: MVP\n    stories:\n      Browse:\n        - name: One\n          color: {a: 1}\n';
+    const card = 'name: x\nsteps:\n  - Browse\nslices:\n  - name: MVP\n    cards:\n      Browse:\n        - name: One\n          color: {a: 1}\n';
     const res = await api('POST', '/api/maps', { body: card, yaml: true });
     assert.equal(res.status, 400);
     assert.match(res.json.errors.join(), /"color" must be text/);

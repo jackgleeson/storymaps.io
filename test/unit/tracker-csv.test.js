@@ -26,7 +26,7 @@ describe('Jira CSV', () => {
     assert.equal(projectKey, 'SHOP');
     assert.equal(epics.length, 1);
     assert.equal(epics[0].summary, 'Checkout');
-    assert.deepEqual(epics[0].stories, [
+    assert.deepEqual(epics[0].cards, [
       { key: 'SHOP-2', summary: 'Card payment', type: 'Story', status: 'done', description: 'Visa, Mastercard', points: 3, labels: [] },
       { key: 'SHOP-3', summary: 'Receipts', type: 'Story', status: 'planned', description: undefined, points: undefined, labels: [] },
     ]);
@@ -40,19 +40,19 @@ describe('Jira CSV', () => {
 
   test('reads every Labels column', () => {
     const { epics } = parseJiraCsv(csv(['Summary', 'Issue key', 'Issue Type', 'Labels', 'Labels', 'Labels'], ['Card', 'A-1', 'Story', 'payments', 'web', '']));
-    assert.deepEqual(epics[0].stories[0].labels, ['payments', 'web']);
+    assert.deepEqual(epics[0].cards[0].labels, ['payments', 'web']);
   });
 
   test('issues without an epic go into a group with no key, and keep their type', () => {
     const { epics } = parseJiraCsv(csv(header, ['Loose', 'SHOP-9', 'Task', '', '', '', '', 'SHOP'], ['Crash', 'SHOP-10', 'Bug', '', '', '', '', 'SHOP']));
     assert.deepEqual(epics.map(e => [e.key, e.summary]), [[null, 'No epic']]);
-    assert.deepEqual(epics[0].stories.map(s => [s.summary, s.type]), [['Loose', 'Task'], ['Crash', 'Bug']]);
+    assert.deepEqual(epics[0].cards.map(s => [s.summary, s.type]), [['Loose', 'Task'], ['Crash', 'Bug']]);
   });
 
   test('maps statuses', () => {
     const statuses = ['Done', 'Closed', 'Resolved', 'In Progress', 'In Review', 'In Development', 'To Do', 'Backlog', ''];
     const { epics } = parseJiraCsv(csv(header, ...statuses.map((s, i) => [`S${i}`, `X-${i}`, 'Story', s, '', '', '', 'X'])));
-    assert.deepEqual(epics[0].stories.map(s => s.status), ['done', 'done', 'done', 'in-progress', 'in-progress', 'in-progress', 'planned', 'planned', 'planned']);
+    assert.deepEqual(epics[0].cards.map(s => s.status), ['done', 'done', 'done', 'in-progress', 'in-progress', 'in-progress', 'planned', 'planned', 'planned']);
   });
 
   test('takes the project key from the issue key when there is no project column', () => {
@@ -62,12 +62,12 @@ describe('Jira CSV', () => {
 
   test('reads "Parent" when there is no "Parent key" column', () => {
     const { epics } = parseJiraCsv(csv(['Summary', 'Issue key', 'Issue Type', 'Parent'], ['E', 'A-1', 'Epic', ''], ['S', 'A-2', 'Story', 'A-1']));
-    assert.deepEqual(epics[0].stories.map(s => s.key), ['A-2']);
+    assert.deepEqual(epics[0].cards.map(s => s.key), ['A-2']);
   });
 
   test('skips rows without an issue key', () => {
     const { epics } = parseJiraCsv(csv(['Summary', 'Issue key', 'Issue Type'], ['No key', '', 'Story'], ['Has key', 'A-1', 'Story']));
-    assert.deepEqual(epics[0].stories.map(s => s.summary), ['Has key']);
+    assert.deepEqual(epics[0].cards.map(s => s.summary), ['Has key']);
   });
 
   test('needs Summary, Issue key and Issue Type columns', () => {
@@ -91,7 +91,7 @@ describe('Asana CSV', () => {
     ));
     assert.deepEqual(epics.map(e => [e.key, e.summary, e.sectionName]), [['1', 'Checkout', 'Doing'], ['3', 'Search', 'To do']]);
     assert.equal(epics[0].description, 'Paying');
-    assert.deepEqual(epics[0].stories, [{ key: '2', summary: 'Card payment', status: 'done', description: undefined }]);
+    assert.deepEqual(epics[0].cards, [{ key: '2', summary: 'Card payment', status: 'done', description: undefined }]);
     assert.deepEqual(sections.map(s => s.name), ['Doing', 'To do']);
   });
 
@@ -107,12 +107,12 @@ describe('Asana CSV', () => {
 
   test('a subtask whose parent name is shared goes under the first task with that name', () => {
     const { epics } = parseAsanaCsv(csv(header, ['1', 'Research', '', '', '', ''], ['2', 'Research', '', '', '', ''], ['3', 'Interviews', '', '', '', 'Research']));
-    assert.deepEqual(epics.map(e => e.stories.map(s => s.summary)), [['Interviews'], []]);
+    assert.deepEqual(epics.map(e => e.cards.map(s => s.summary)), [['Interviews'], []]);
   });
 
   test('a subtask whose parent is not in the file is left out', () => {
     const { epics } = parseAsanaCsv(csv(header, ['1', 'Kept', '', '', '', ''], ['2', 'Orphan', '', '', '', 'Elsewhere']));
-    assert.deepEqual(epics.map(e => [e.summary, e.stories.length]), [['Kept', 0]]);
+    assert.deepEqual(epics.map(e => [e.summary, e.cards.length]), [['Kept', 0]]);
   });
 
   test('needs a Name column', () => {
@@ -163,14 +163,14 @@ describe('Phabricator CSV', () => {
       ['102', '', 'Logout', '', 'Resolved', '2', '3', ''],
     ));
     assert.equal(baseUrl, 'https://phabricator.example.org');
-    const stories = epics.flatMap(e => e.stories);
-    assert.deepEqual(stories.map(s => [s.key, s.status, s.points]), [['T101', 'planned', 2], ['T102', 'done', 3]]);
+    const cards = epics.flatMap(e => e.cards);
+    assert.deepEqual(cards.map(s => [s.key, s.status, s.points]), [['T101', 'planned', 2], ['T102', 'done', 3]]);
   });
 
   test('maps statuses', () => {
     const statuses = ['Open', 'Stalled', 'In Progress', 'Resolved', 'Declined', 'Invalid'];
     const { epics } = parsePhabricatorCsv(csv(header, ...statuses.map((s, i) => [String(i), '', `T${i}`, '', s, '', '', ''])));
-    assert.deepEqual(epics.flatMap(e => e.stories).map(s => s.status), ['planned', 'planned', 'in-progress', 'done', 'done', 'done']);
+    assert.deepEqual(epics.flatMap(e => e.cards).map(s => s.status), ['planned', 'planned', 'in-progress', 'done', 'done', 'done']);
   });
 
   test('a file has no parent tasks, so every task is in one group with no key', () => {
@@ -178,7 +178,7 @@ describe('Phabricator CSV', () => {
     const { epics } = parsePhabricatorCsv(csv(header, ...rows));
     assert.equal(epics.length, 1);
     assert.equal(epics[0].key, null);
-    assert.equal(epics[0].stories.length, 10);
+    assert.equal(epics[0].cards.length, 10);
   });
 
   test('needs a Title column', () => {

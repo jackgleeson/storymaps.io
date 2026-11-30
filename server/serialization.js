@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { generateCardId } from './data.js';
 import { keepStepIds, keepSliceIds, keepCardIds, groupsByColumn } from './keep-ids.js';
-import { copySliceDetails, normalizePoints, ownColor } from '../src/core/constants.js';
+import { copySliceDetails, normalizePoints, ownColor, STORED_CARDS, STORED_DETAILS, storedToCurrent, currentToStored } from '../src/core/constants.js';
 
 // Users, activities and steps take the colour of their row, so a card in one of those rows has a
 // colour of its own only when it differs. The row colour is never written to the JSON or stored,
@@ -10,16 +10,17 @@ import { copySliceDetails, normalizePoints, ownColor } from '../src/core/constan
 
 export const serializeDoc = (doc) => {
   const ymap = doc.getMap('storymap');
-  const columns = ymap.get('columns')?.toJSON() || [];
-  const usersMap = ymap.get('users')?.toJSON() || {};
-  const activitiesMap = ymap.get('activities')?.toJSON() || {};
-  const slicesArr = ymap.get('slices')?.toJSON() || [];
+  // Read with the names the code uses, not the ones they are saved under
+  const columns = storedToCurrent(ymap.get('columns')?.toJSON() || []);
+  const usersMap = storedToCurrent(ymap.get('users')?.toJSON() || {});
+  const activitiesMap = storedToCurrent(ymap.get('activities')?.toJSON() || {});
+  const slicesArr = storedToCurrent(ymap.get('slices')?.toJSON() || []);
   const legendArr = ymap.get('legend')?.toJSON() || [];
   const notes = doc.getText('notes')?.toString() || '';
 
   const sCard = (c, row = null) => {
     const o = { name: c.name || '' };
-    if (c.body) o.body = c.body;
+    if (c.details) o.details = c.details;
     const color = ownColor(c.color, row);
     if (color) o.color = color;
     if (c.url) o.url = c.url;
@@ -48,8 +49,8 @@ export const serializeDoc = (doc) => {
       return sCard(col, 'step');
     }),
     slices: slicesArr.map(s => {
-      const stories = s.stories || {};
-      const obj = { name: s.name || '', stories: columns.map(col => (stories[col.id] || []).map(c => sCard(c))) };
+      const cards = s.cards || {};
+      const obj = { name: s.name || '', cards: columns.map(col => (cards[col.id] || []).map(c => sCard(c))) };
       if (s.collapsed) obj.collapsed = true;
       if (s.closedReason) obj.closedReason = s.closedReason;
       copySliceDetails(s, obj);
@@ -63,7 +64,7 @@ export const serializeDoc = (doc) => {
   // Partial maps: stored in state format (keyed by IDs), convert to serialized format (positional arrays)
   const pmRaw = ymap.get('partialMaps');
   if (pmRaw) {
-    const pms = typeof pmRaw === 'string' ? JSON.parse(pmRaw) : pmRaw;
+    const pms = storedToCurrent(typeof pmRaw === 'string' ? JSON.parse(pmRaw) : pmRaw);
     if (pms?.length) {
       result.partialMaps = pms.map(pm => {
         const pmCols = pm.columns || [];
@@ -73,8 +74,8 @@ export const serializeDoc = (doc) => {
           users: pmCols.map(c => (pm.users?.[c.id] || []).map(u => sCard(u, 'users'))),
           activities: pmCols.map(c => (pm.activities?.[c.id] || []).map(a => sCard(a, 'activities'))),
           steps: pmCols.map(c => sCard(c, 'step')),
-          stories: slicesArr.map(slice =>
-            pmCols.map(c => (pm.stories?.[slice.id]?.[c.id] || []).map(t => sCard(t)))
+          cards: slicesArr.map(slice =>
+            pmCols.map(c => (pm.cards?.[slice.id]?.[c.id] || []).map(t => sCard(t)))
           )
         };
       });
@@ -148,9 +149,9 @@ export const diffPush = (oldSnapshot, body, newDoc) => {
   const oldSlices = old.slices?.length || 0;
   const newSlices = (body.slices || []).length;
   const oldCards = flat(old.users) + flat(old.activities)
-    + (old.slices || []).reduce((n, s) => n + flat(s.stories), 0);
+    + (old.slices || []).reduce((n, s) => n + flat(s.cards), 0);
   const newCards = flat(body.users) + flat(body.activities)
-    + (body.slices || []).reduce((n, s) => n + flat(s.stories), 0);
+    + (body.slices || []).reduce((n, s) => n + flat(s.cards), 0);
 
   const parts = [];
   const ids = [];
@@ -163,8 +164,8 @@ export const diffPush = (oldSnapshot, body, newDoc) => {
     (newSlices || []).forEach((ns, i) => {
       const os = oldSlices?.[i];
       if (!os) return;
-      const oldNames = (os.stories || []).flat().map(c => c?.name ?? '');
-      const newNames = (ns.stories || []).flat().map(c => c?.name ?? '');
+      const oldNames = (os.cards || []).flat().map(c => c?.name ?? '');
+      const newNames = (ns.cards || []).flat().map(c => c?.name ?? '');
       if (oldNames.length !== newNames.length) return;
       const oc = new Map(), nc = new Map();
       oldNames.forEach(n => oc.set(n, (oc.get(n) || 0) + 1));
@@ -234,13 +235,13 @@ export const diffPush = (oldSnapshot, body, newDoc) => {
   // Diff slice story cards
   (body.slices || []).forEach((slice, si) => {
     const oldSlice = old.slices?.[si];
-    const ySlices = ymap.get('slices')?.toJSON() || [];
+    const ySlices = storedToCurrent(ymap.get('slices')?.toJSON() || []);
     const ySlice = ySlices[si];
-    (slice.stories || []).forEach((cards, colIdx) => {
-      const oldCards = oldSlice?.stories?.[colIdx] || [];
+    (slice.cards || []).forEach((cards, colIdx) => {
+      const oldCards = oldSlice?.cards?.[colIdx] || [];
       const colId = columns[colIdx]?.id;
       if (!colId) return;
-      const yCards = ySlice?.stories?.[colId] || [];
+      const yCards = ySlice?.cards?.[colId] || [];
       (cards || []).forEach((card, cardIdx) => {
         if (JSON.stringify(oldCards[cardIdx]) !== JSON.stringify(card)) {
           if (yCards[cardIdx]?.id) ids.push(yCards[cardIdx].id);
@@ -254,7 +255,7 @@ export const diffPush = (oldSnapshot, body, newDoc) => {
 
 const parsePartialMaps = (raw) => {
   const maps = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  return Array.isArray(maps) ? maps : [];
+  return Array.isArray(maps) ? storedToCurrent(maps) : [];
 };
 
 export const writeDocFromJson = (doc, data, Y) => {
@@ -262,10 +263,10 @@ export const writeDocFromJson = (doc, data, Y) => {
     const ymap = doc.getMap('storymap');
     // What the map holds now, read before anything is replaced, so what's pushed can keep its IDs
     const before = {
-      columns: ymap.get('columns')?.toJSON() || [],
-      users: ymap.get('users')?.toJSON() || {},
-      activities: ymap.get('activities')?.toJSON() || {},
-      slices: ymap.get('slices')?.toJSON() || [],
+      columns: storedToCurrent(ymap.get('columns')?.toJSON() || []),
+      users: storedToCurrent(ymap.get('users')?.toJSON() || {}),
+      activities: storedToCurrent(ymap.get('activities')?.toJSON() || {}),
+      slices: storedToCurrent(ymap.get('slices')?.toJSON() || []),
       partialMaps: parsePartialMaps(ymap.get('partialMaps')),
     };
     ymap.set('name', data.name || '');
@@ -281,7 +282,7 @@ export const writeDocFromJson = (doc, data, Y) => {
       }
       return {
         id, name: step.name || '', color: ownColor(step.color, 'step') || '', hidden: step.hidden || false,
-        body: step.body || '', url: step.url || null, status: step.status || null,
+        details: step.details || '', url: step.url || null, status: step.status || null,
         points: normalizePoints(step.points), tags: step.tags || [],
       };
     });
@@ -297,7 +298,7 @@ export const writeDocFromJson = (doc, data, Y) => {
         yCol.set('name', col.name);
         if (col.color) yCol.set('color', col.color);
         if (col.hidden) yCol.set('hidden', true);
-        if (col.body) yCol.set('body', col.body);
+        if (col.details) yCol.set(STORED_DETAILS, col.details);
         if (col.url) yCol.set('url', col.url);
         if (col.status) yCol.set('status', col.status);
         if (col.points != null) yCol.set('points', col.points);
@@ -312,7 +313,7 @@ export const writeDocFromJson = (doc, data, Y) => {
       const ym = new Y.Map();
       ym.set('id', id);
       ym.set('name', card.name || '');
-      if (card.body) ym.set('body', card.body);
+      if (card.details) ym.set(STORED_DETAILS, card.details);
       if (card.color) ym.set('color', card.color);
       if (card.url) ym.set('url', card.url);
       if (card.hidden) ym.set('hidden', true);
@@ -348,12 +349,12 @@ export const writeDocFromJson = (doc, data, Y) => {
     });
     ymap.set('activities', yActivities);
 
-    // Slices (the IDs also key the stories of partial maps)
+    // Slices (the IDs also key the cards of partial maps)
     const sliceIds = keepSliceIds(data.slices, before.slices);
     // One pool for every slice, so a card moved to another slice keeps its ID
     const storyId = keepCardIds(
-      (data.slices || []).flatMap((slice, si) => rowGroups(slice.stories, columnIds, sliceIds[si])),
-      before.slices.flatMap(slice => groupsByColumn(slice.stories, slice.id)),
+      (data.slices || []).flatMap((slice, si) => rowGroups(slice.cards, columnIds, sliceIds[si])),
+      before.slices.flatMap(slice => groupsByColumn(slice.cards, slice.id)),
     );
     const ySlices = new Y.Array();
     (data.slices || []).forEach((slice, sliceIndex) => {
@@ -365,14 +366,14 @@ export const writeDocFromJson = (doc, data, Y) => {
       if (slice.closedReason) ySlice.set('closedReason', slice.closedReason);
       for (const [key, value] of Object.entries(copySliceDetails(slice, {}))) ySlice.set(key, value);
 
-      const yStories = new Y.Map();
-      (slice.stories || []).forEach((cards, i) => {
+      const yCards = new Y.Map();
+      (slice.cards || []).forEach((cards, i) => {
         if (i >= columns.length) return;
         const yArr = new Y.Array();
         (cards || []).forEach((card, at) => yArr.push([makeYCard(card, storyId(columns[i].id, sliceId, at))]));
-        yStories.set(columns[i].id, yArr);
+        yCards.set(columns[i].id, yArr);
       });
-      ySlice.set('stories', yStories);
+      ySlice.set(STORED_CARDS, yCards);
       ySlices.push([ySlice]);
     });
     ymap.set('slices', ySlices);
@@ -404,7 +405,7 @@ export const writeDocFromJson = (doc, data, Y) => {
     if (data.partialMaps?.length) {
       const mkCard = (c, id) => ({
         id,
-        name: c.name || '', body: c.body || '', color: c.color || null,
+        name: c.name || '', details: c.details || '', color: c.color || null,
         url: c.url || null, hidden: c.hidden || false, status: c.status || null,
         points: normalizePoints(c.points), tags: c.tags || [],
       });
@@ -424,21 +425,21 @@ export const writeDocFromJson = (doc, data, Y) => {
           if (i < pmColumns.length) activities[pmColumns[i].id] = (cards || []).map((c, at) => mkCard({ ...c, color: ownColor(c.color, 'activities') }, activityId(pmColumns[i].id, '', at)));
         });
         const pmStoryId = keepCardIds(
-          (pm.stories || []).slice(0, sliceIds.length).flatMap((sliceCards, si) => rowGroups(sliceCards, pmColumnIds, sliceIds[si])),
-          Object.entries(old?.stories || {}).flatMap(([sliceId, byColumn]) => groupsByColumn(byColumn, sliceId)),
+          (pm.cards || []).slice(0, sliceIds.length).flatMap((sliceCards, si) => rowGroups(sliceCards, pmColumnIds, sliceIds[si])),
+          Object.entries(old?.cards || {}).flatMap(([sliceId, byColumn]) => groupsByColumn(byColumn, sliceId)),
         );
-        const stories = {};
-        (pm.stories || []).forEach((sliceCards, si) => {
+        const bySlice = {};
+        (pm.cards || []).forEach((sliceCards, si) => {
           if (si < sliceIds.length) {
-            stories[sliceIds[si]] = {};
+            bySlice[sliceIds[si]] = {};
             (sliceCards || []).forEach((cards, ci) => {
-              if (ci < pmColumns.length) stories[sliceIds[si]][pmColumns[ci].id] = (cards || []).map((c, at) => mkCard(c, pmStoryId(pmColumns[ci].id, sliceIds[si], at)));
+              if (ci < pmColumns.length) bySlice[sliceIds[si]][pmColumns[ci].id] = (cards || []).map((c, at) => mkCard(c, pmStoryId(pmColumns[ci].id, sliceIds[si], at)));
             });
           }
         });
-        return { id: pm.id, name: pm.name || '', columns: pmColumns, users, activities, stories };
+        return { id: pm.id, name: pm.name || '', columns: pmColumns, users, activities, cards: bySlice };
       });
-      ymap.set('partialMaps', JSON.stringify(statePMs));
+      ymap.set('partialMaps', JSON.stringify(currentToStored(statePMs)));
     }
 
     // Activity log - skip on import to prevent injecting fake history
@@ -448,6 +449,6 @@ export const writeDocFromJson = (doc, data, Y) => {
 export const countCards = (snapshot) => {
   const flat = (arr) => Array.isArray(arr) ? arr.reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0) : 0;
   const steps = Array.isArray(snapshot.steps) ? snapshot.steps.filter(s => s.name && !s.partialMapId).length : 0;
-  const stories = Array.isArray(snapshot.slices) ? snapshot.slices.reduce((n, s) => n + flat(s.stories), 0) : 0;
-  return steps + flat(snapshot.users) + flat(snapshot.activities) + stories;
+  const cards = Array.isArray(snapshot.slices) ? snapshot.slices.reduce((n, s) => n + flat(s.cards), 0) : 0;
+  return steps + flat(snapshot.users) + flat(snapshot.activities) + cards;
 };

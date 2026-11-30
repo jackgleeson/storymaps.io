@@ -4,6 +4,7 @@ import { state as sharedState } from '/src/core/state.js';
 import { serialize, deserialize } from '/src/core/serialization.js';
 import { serializeDoc, writeDocFromJson } from '../../server/serialization.js';
 import { fullMap, smallMap } from '../fixtures.js';
+import { STORED_CARDS } from '/src/core/constants.js';
 
 // The browser modules look up the board name, ask for animation frames and read the site name
 globalThis.document ??= { getElementById: () => ({ value: '' }) };
@@ -72,7 +73,7 @@ const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 const storyNames = (client, sliceIdx = 0) => {
   const cols = client.state.columns;
-  return cols.map(col => (client.state.slices[sliceIdx].stories[col.id] || []).map(s => s.name));
+  return cols.map(col => (client.state.slices[sliceIdx].cards[col.id] || []).map(s => s.name));
 };
 
 describe('saving to the shared document', () => {
@@ -85,9 +86,9 @@ describe('saving to the shared document', () => {
   test('0 story points are saved', async () => {
     const a = await makeClient();
     load(a, smallMap());
-    a.state.slices[0].stories[a.state.columns[0].id][0].points = 0;
+    a.state.slices[0].cards[a.state.columns[0].id][0].points = 0;
     a.yjs.syncToYjs();
-    assert.equal(serverView(a.doc).slices[0].stories[0][0].points, 0);
+    assert.equal(serverView(a.doc).slices[0].cards[0][0].points, 0);
   });
 
   test('changing points to 0 is saved', async () => {
@@ -101,9 +102,9 @@ describe('saving to the shared document', () => {
   test('editing a card updates it in place', async () => {
     const a = await makeClient();
     load(a, smallMap());
-    const yCards = a.doc.getMap('storymap').get('slices').get(0).get('stories').get(a.state.columns[0].id);
+    const yCards = a.doc.getMap('storymap').get('slices').get(0).get(STORED_CARDS).get(a.state.columns[0].id);
     const before = yCards.get(0);
-    a.state.slices[0].stories[a.state.columns[0].id][0].name = 'Email and password';
+    a.state.slices[0].cards[a.state.columns[0].id][0].name = 'Email and password';
     a.yjs.syncToYjs();
     assert.equal(yCards.get(0), before, 'same shared card');
     assert.equal(before.get('name'), 'Email and password');
@@ -111,10 +112,10 @@ describe('saving to the shared document', () => {
 
   test('moving a card only replaces the card that moved', async () => {
     const a = await makeClient();
-    load(a, { ...smallMap(), slices: [{ name: 'MVP', stories: [[{ name: 'One' }, { name: 'Two' }, { name: 'Three' }], []] }] });
-    const yCards = a.doc.getMap('storymap').get('slices').get(0).get('stories').get(a.state.columns[0].id);
+    load(a, { ...smallMap(), slices: [{ name: 'MVP', cards: [[{ name: 'One' }, { name: 'Two' }, { name: 'Three' }], []] }] });
+    const yCards = a.doc.getMap('storymap').get('slices').get(0).get(STORED_CARDS).get(a.state.columns[0].id);
     const [one, two, three] = yCards.toArray();
-    const cards = a.state.slices[0].stories[a.state.columns[0].id];
+    const cards = a.state.slices[0].cards[a.state.columns[0].id];
     cards.push(cards.shift()); // One moves to the bottom
     a.yjs.syncToYjs();
     const after = yCards.toArray();
@@ -127,7 +128,7 @@ describe('saving to the shared document', () => {
   test('a list with two copies of a card shows it once, and the next save removes the copy', async () => {
     const a = await makeClient();
     load(a, smallMap());
-    const yCards = a.doc.getMap('storymap').get('slices').get(0).get('stories').get(a.state.columns[0].id);
+    const yCards = a.doc.getMap('storymap').get('slices').get(0).get(STORED_CARDS).get(a.state.columns[0].id);
     const copy = new Y.Map();
     copy.set('id', yCards.get(0).get('id'));
     copy.set('name', 'Stale copy');
@@ -179,7 +180,7 @@ describe('reading from the shared document', () => {
 
   test('a row colour saved by an older version is dropped when read, and leaves the saved map on the next save', async () => {
     const serverDoc = new Y.Doc();
-    writeDocFromJson(serverDoc, { name: 'x', steps: [{ name: 'Browse' }], users: [[{ name: 'Customer' }, { name: 'Barista', color: '#bef264' }]], activities: [[{ name: 'Order' }]], slices: [{ name: 'MVP', stories: [[{ name: 'List' }]] }] }, Y);
+    writeDocFromJson(serverDoc, { name: 'x', steps: [{ name: 'Browse' }], users: [[{ name: 'Customer' }, { name: 'Barista', color: '#bef264' }]], activities: [[{ name: 'Order' }]], slices: [{ name: 'MVP', cards: [[{ name: 'List' }]] }] }, Y);
     const ymap = serverDoc.getMap('storymap');
     ymap.get('columns').get(0).set('color', '#86efac');
     ymap.get('users').forEach(cards => cards.get(0).set('color', '#fca5a5'));
@@ -217,9 +218,9 @@ describe('reading from the shared document', () => {
       const s = new Y.Map();
       s.set('id', id); s.set('name', name);
       if (rowType) s.set('rowType', rowType);
-      const stories = new Y.Map();
-      stories.set('col00001', colCards);
-      s.set('stories', stories);
+      const cards = new Y.Map();
+      cards.set('col00001', colCards);
+      s.set('cards', cards);
       return s;
     };
     const columns = new Y.Array();
@@ -239,7 +240,7 @@ describe('reading from the shared document', () => {
     const out = exported(a);
     assert.deepEqual(out.users, [[{ name: 'Guest' }]]);
     assert.deepEqual(out.activities, [[{ name: 'Find a drink' }]]);
-    assert.deepEqual(out.slices, [{ name: 'MVP', stories: [[{ name: 'List drinks' }]] }]);
+    assert.deepEqual(out.slices, [{ name: 'MVP', cards: [[{ name: 'List drinks' }]] }]);
   });
 });
 
@@ -259,33 +260,33 @@ describe('two people editing the same map', () => {
 
   test('edits to different cards both survive', async () => {
     const { a, b } = await twoClients();
-    a.state.slices[0].stories[a.state.columns[0].id][0].name = 'Edited by A';
+    a.state.slices[0].cards[a.state.columns[0].id][0].name = 'Edited by A';
     b.state.users[b.state.columns[0].id][0].name = 'Edited by B';
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
     for (const client of [a, b]) {
-      assert.equal(client.state.slices[0].stories[client.state.columns[0].id][0].name, 'Edited by A');
+      assert.equal(client.state.slices[0].cards[client.state.columns[0].id][0].name, 'Edited by A');
       assert.equal(client.state.users[client.state.columns[0].id][0].name, 'Edited by B');
     }
   });
 
   test('edits to different fields of the same card both survive', async () => {
     const { a, b } = await twoClients();
-    a.state.slices[0].stories[a.state.columns[0].id][0].name = 'Renamed by A';
-    b.state.slices[0].stories[b.state.columns[0].id][0].status = 'done';
+    a.state.slices[0].cards[a.state.columns[0].id][0].name = 'Renamed by A';
+    b.state.slices[0].cards[b.state.columns[0].id][0].status = 'done';
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
-    const card = b.state.slices[0].stories[b.state.columns[0].id][0];
+    const card = b.state.slices[0].cards[b.state.columns[0].id][0];
     assert.equal(card.name, 'Renamed by A');
     assert.equal(card.status, 'done');
   });
 
   test('adding a card does not undo a rename of another card in the same column', async () => {
     const { a, b } = await twoClients();
-    a.state.slices[0].stories[a.state.columns[0].id].push({ id: 'newcard1', name: 'Added by A', body: '', color: null, url: null, hidden: false, status: null, points: null, tags: [] });
-    b.state.slices[0].stories[b.state.columns[0].id][0].name = 'Renamed by B';
+    a.state.slices[0].cards[a.state.columns[0].id].push({ id: 'newcard1', name: 'Added by A', details: '', color: null, url: null, hidden: false, status: null, points: null, tags: [] });
+    b.state.slices[0].cards[b.state.columns[0].id][0].name = 'Renamed by B';
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
@@ -296,8 +297,8 @@ describe('two people editing the same map', () => {
   test('two people adding a card to the same column do not duplicate the cards already there', async () => {
     const { a, b } = await twoClients();
     const blank = (id, name) => ({ id, name, body: '', color: null, url: null, hidden: false, status: null, points: null, tags: [] });
-    a.state.slices[0].stories[a.state.columns[0].id].push(blank('cardfroma', 'From A'));
-    b.state.slices[0].stories[b.state.columns[0].id].push(blank('cardfromb', 'From B'));
+    a.state.slices[0].cards[a.state.columns[0].id].push(blank('cardfroma', 'From A'));
+    b.state.slices[0].cards[b.state.columns[0].id].push(blank('cardfromb', 'From B'));
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
@@ -308,10 +309,10 @@ describe('two people editing the same map', () => {
   });
 
   test('two people reordering the same column do not duplicate its cards', async () => {
-    const map = { ...smallMap(), slices: [{ name: 'MVP', stories: [[{ name: 'One' }, { name: 'Two' }, { name: 'Three' }], []] }] };
+    const map = { ...smallMap(), slices: [{ name: 'MVP', cards: [[{ name: 'One' }, { name: 'Two' }, { name: 'Three' }], []] }] };
     const { a, b } = await twoClients(map);
-    const colA = a.state.slices[0].stories[a.state.columns[0].id];
-    const colB = b.state.slices[0].stories[b.state.columns[0].id];
+    const colA = a.state.slices[0].cards[a.state.columns[0].id];
+    const colB = b.state.slices[0].cards[b.state.columns[0].id];
     colA.unshift(colA.pop());              // A moves Three to the top
     colB.push(colB.shift());               // B moves One to the bottom
     a.yjs.syncToYjs();
@@ -324,19 +325,19 @@ describe('two people editing the same map', () => {
 
   test('adding a slice does not undo an edit to a card', async () => {
     const { a, b } = await twoClients();
-    a.state.slices.push({ id: 'slice002', name: 'Release 2', collapsed: false, stories: Object.fromEntries(a.state.columns.map(c => [c.id, []])) });
-    b.state.slices[0].stories[b.state.columns[0].id][0].name = 'Edited by B';
+    a.state.slices.push({ id: 'slice002', name: 'Release 2', collapsed: false, cards: Object.fromEntries(a.state.columns.map(c => [c.id, []])) });
+    b.state.slices[0].cards[b.state.columns[0].id][0].name = 'Edited by B';
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
     assert.deepEqual(a.state.slices.map(s => s.name), ['MVP', 'Release 2']);
-    assert.equal(a.state.slices[0].stories[a.state.columns[0].id][0].name, 'Edited by B');
+    assert.equal(a.state.slices[0].cards[a.state.columns[0].id][0].name, 'Edited by B');
     assert.deepEqual(exported(b), exported(a), 'both people see the same map');
   });
 
   test('two people adding a slice at once do not duplicate the slices already there', async () => {
     const { a, b } = await twoClients();
-    const newSlice = (client, id, name) => ({ id, name, collapsed: false, stories: Object.fromEntries(client.state.columns.map(c => [c.id, []])) });
+    const newSlice = (client, id, name) => ({ id, name, collapsed: false, cards: Object.fromEntries(client.state.columns.map(c => [c.id, []])) });
     a.state.slices.push(newSlice(a, 'slicefra', 'From A'));
     b.state.slices.push(newSlice(b, 'slicefrb', 'From B'));
     a.yjs.syncToYjs();
@@ -348,27 +349,27 @@ describe('two people editing the same map', () => {
 
   test('adding a step does not undo an edit to a card', async () => {
     const { a, b } = await twoClients();
-    a.state.columns.push({ id: 'colnew01', name: 'Receipt', body: '', color: null, url: null, hidden: false, status: null, points: null, tags: [] });
+    a.state.columns.push({ id: 'colnew01', name: 'Receipt', details: '', color: null, url: null, hidden: false, status: null, points: null, tags: [] });
     a.state.users.colnew01 = [];
     a.state.activities.colnew01 = [];
-    a.state.slices.forEach(s => { s.stories.colnew01 = []; });
-    b.state.slices[0].stories[b.state.columns[0].id][0].name = 'Edited by B';
+    a.state.slices.forEach(s => { s.cards.colnew01 = []; });
+    b.state.slices[0].cards[b.state.columns[0].id][0].name = 'Edited by B';
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
     assert.deepEqual(a.state.columns.map(c => c.name), ['Sign up', 'Pay', 'Receipt']);
-    assert.equal(a.state.slices[0].stories[a.state.columns[0].id][0].name, 'Edited by B');
+    assert.equal(a.state.slices[0].cards[a.state.columns[0].id][0].name, 'Edited by B');
   });
 
   test('a renamed slice and an edited card in it both survive', async () => {
     const { a, b } = await twoClients();
     a.state.slices[0].name = 'Release 1';
-    b.state.slices[0].stories[b.state.columns[0].id][0].name = 'Edited by B';
+    b.state.slices[0].cards[b.state.columns[0].id][0].name = 'Edited by B';
     a.yjs.syncToYjs();
     b.yjs.syncToYjs();
     exchange(a, b);
     assert.equal(b.state.slices[0].name, 'Release 1');
-    assert.equal(a.state.slices[0].stories[a.state.columns[0].id][0].name, 'Edited by B');
+    assert.equal(a.state.slices[0].cards[a.state.columns[0].id][0].name, 'Edited by B');
   });
 
   test('a change from the other person renders at once, and changes within 100ms render together after', async () => {
@@ -393,12 +394,12 @@ describe('two people editing the same map', () => {
   test('a save straight after two quick changes from the other person keeps both', async () => {
     const { a, b } = await twoClients();
     await wait(150);
-    const cardOf = (client) => client.state.slices[0].stories[client.state.columns[0].id][0];
+    const cardOf = (client) => client.state.slices[0].cards[client.state.columns[0].id][0];
 
-    cardOf(a).body = 'First';
+    cardOf(a).details = 'First';
     a.yjs.syncToYjs();
     receive(a, b);
-    cardOf(a).body = 'First and second';
+    cardOf(a).details = 'First and second';
     a.yjs.syncToYjs();
     receive(a, b);
 
@@ -406,8 +407,8 @@ describe('two people editing the same map', () => {
     b.state.name = 'Renamed';
     b.yjs.syncToYjs();
     exchange(a, b);
-    assert.equal(cardOf(a).body, 'First and second');
-    assert.equal(cardOf(b).body, 'First and second');
+    assert.equal(cardOf(a).details, 'First and second');
+    assert.equal(cardOf(b).details, 'First and second');
     assert.equal(a.state.name, 'Renamed');
   });
 
@@ -415,10 +416,10 @@ describe('two people editing the same map', () => {
     const { a, b } = await twoClients();
     const column = b.state.columns[0];
     const slice = b.state.slices[0];
-    const list = slice.stories[column.id];
+    const list = slice.cards[column.id];
     const card = list[0];
 
-    const theirs = a.state.slices[0].stories[a.state.columns[0].id];
+    const theirs = a.state.slices[0].cards[a.state.columns[0].id];
     theirs[0].name = 'Renamed by the other person';
     theirs.push({ id: 'new-card', name: 'Added by the other person' });
     a.yjs.syncToYjs();
@@ -426,30 +427,30 @@ describe('two people editing the same map', () => {
 
     assert.equal(b.state.columns[0], column);
     assert.equal(b.state.slices[0], slice);
-    assert.equal(b.state.slices[0].stories[column.id], list);
+    assert.equal(b.state.slices[0].cards[column.id], list);
     assert.equal(list[0], card);
     assert.equal(card.name, 'Renamed by the other person');
     assert.equal(list.at(-1).name, 'Added by the other person');
 
     // An edit through the object held from before the change still saves
-    card.body = 'Typed by the second person';
+    card.details = 'Typed by the second person';
     b.yjs.syncToYjs();
     send(b, a);
-    assert.equal(theirs[0].body, 'Typed by the second person');
+    assert.equal(theirs[0].details, 'Typed by the second person');
     assert.equal(theirs[0].name, 'Renamed by the other person');
   });
 
   test('a card the other person moves to another step is the same object in its new place', async () => {
     const { a, b } = await twoClients(fullMap());
     const [from, to] = b.state.columns.map(c => c.id);
-    const card = b.state.slices[0].stories[from][0];
+    const card = b.state.slices[0].cards[from][0];
 
-    const stories = a.state.slices[0].stories;
-    stories[a.state.columns[1].id].push(stories[a.state.columns[0].id].shift());
+    const cards = a.state.slices[0].cards;
+    cards[a.state.columns[1].id].push(cards[a.state.columns[0].id].shift());
     a.yjs.syncToYjs();
     send(a, b);
 
-    assert.equal(b.state.slices[0].stories[to].at(-1), card);
-    assert.ok(!b.state.slices[0].stories[from].includes(card));
+    assert.equal(b.state.slices[0].cards[to].at(-1), card);
+    assert.ok(!b.state.slices[0].cards[from].includes(card));
   });
 });

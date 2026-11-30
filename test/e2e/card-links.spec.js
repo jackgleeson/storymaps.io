@@ -6,10 +6,10 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Sign up:
         - name: ${card}
-          body: Ask for an email and a password.
+          details: Ask for an email and a password.
 `;
 const MAP = map();
 
@@ -103,8 +103,8 @@ test('a link to a card still opens it after a push changes the card', async ({ p
   const cardId = await card.getAttribute('data-story-id');
 
   const map = await pullMap(id);
-  map.slices[0].stories[2][0].body = 'Changed by a push';
-  map.slices[0].stories[0].push({ name: 'A new card' });
+  map.slices[0].cards[2][0].details = 'Changed by a push';
+  map.slices[0].cards[0].push({ name: 'A new card' });
   expect((await request.put(`/api/maps/${id}`, { data: map })).status()).toBe(200);
 
   await page.goto('about:blank');

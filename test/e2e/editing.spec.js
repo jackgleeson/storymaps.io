@@ -23,7 +23,7 @@ test('Delete Column asks first, removes the step and its cards, and undo brings 
   await openMap(page, await createMap());
   const menu = await openOptions(page, page.locator('.step').first());
   await menu.locator('.options-delete-column').click();
-  expect(await acceptDialog(page)).toBe('Delete this column and all its stories?');
+  expect(await acceptDialog(page)).toBe('Delete this column and all its cards?');
   await expect.poll(() => stepNames(page)).toEqual(['Order', 'Pay']);
   expect(await cardNames(page)).toEqual(['Pick size']);
 
@@ -90,7 +90,7 @@ test('0 story points are saved', async ({ page, createMap, pullMap }) => {
   const menu = await openOptions(page, page.locator('.slice-container .story-card').first());
   await menu.locator('.points-input').fill('0');
   await page.mouse.click(5, 790);
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].points).toBe(0);
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].points).toBe(0);
 });
 
 test('pressing Enter in the points box saves the points', async ({ page, createMap, pullMap }) => {
@@ -99,7 +99,7 @@ test('pressing Enter in the points box saves the points', async ({ page, createM
   const menu = await openOptions(page, page.locator('.slice-container .story-card').first());
   await menu.locator('.points-input').fill('5');
   await menu.locator('.points-input').press('Enter');
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].points).toBe(5);
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].points).toBe(5);
 });
 
 test('undo does nothing on a new map, even after editing another one', async ({ page, createMap }) => {
@@ -141,7 +141,7 @@ steps:
   - B
 slices:
   - name: MVP
-    stories:
+    cards:
       A:
         - name: first
       B:
@@ -175,7 +175,7 @@ steps:
   - B
 slices:
   - name: MVP
-    stories:
+    cards:
       A:
         - name: first card with some words
         - name: second card with some words

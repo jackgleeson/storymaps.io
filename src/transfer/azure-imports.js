@@ -72,7 +72,7 @@ export const statusFromState = (stateName) => {
 const isType = (item, name) => String(item.type || '').toLowerCase() === name;
 
 // Group a plain list of work items under their epics. A work item belongs to the epic above
-// it, however many features or stories sit in between. Removed work is left out, and so is a
+// it, however many features or cards sit in between. Removed work is left out, and so is a
 // task that sits under a story, bug or other backlog item: it is part of that item.
 export const groupWorkItems = (items) => {
     const live = items
@@ -94,7 +94,7 @@ export const groupWorkItems = (items) => {
     live.filter(item => isType(item, 'epic')).forEach(epic => {
         groups.set(epic, {
             key: String(epic.id), summary: epic.title, status: epic.status, ...(epic.state && { stateName: epic.state }),
-            description: htmlToMarkdown(epic.description) || undefined, stories: [],
+            description: htmlToMarkdown(epic.description) || undefined, cards: [],
         });
     });
 
@@ -114,13 +114,13 @@ export const groupWorkItems = (items) => {
             labels: item.tags || [],
         };
         const epic = epicOf(item);
-        if (epic) groups.get(epic).stories.push(story);
+        if (epic) groups.get(epic).cards.push(story);
         else orphans.push(story);
     });
 
     const epics = [...groups.values()];
     // Work items with no epic go in a group of their own, with no key
-    if (orphans.length > 0) epics.push({ key: null, summary: 'No epic', stories: orphans });
+    if (orphans.length > 0) epics.push({ key: null, summary: 'No epic', cards: orphans });
     return epics;
 };
 
@@ -269,7 +269,7 @@ export const fetchFromAzure = async () => {
             azureImportState.project = data.project || body.project;
             azureImportState.fetching = false;
             const epicCount = azureImportState.epics.filter(epic => epic.key).length;
-            const itemCount = azureImportState.epics.reduce((n, epic) => n + epic.stories.length, 0);
+            const itemCount = azureImportState.epics.reduce((n, epic) => n + epic.cards.length, 0);
             if (epicCount + itemCount === 0) {
                 stop('No work items found in this project');
                 return;
@@ -313,7 +313,7 @@ const azureWords = { group: ['epic', 'epics'], item: ['work item', 'work items']
 // as Active and Resolved, lists them all.
 export const azureStateNames = (epics) => {
     const names = {};
-    epics.flatMap(epic => [epic, ...epic.stories]).forEach(row => {
+    epics.flatMap(epic => [epic, ...epic.cards]).forEach(row => {
         if (!row.stateName || !row.status) return;
         (names[row.status] ??= new Set()).add(row.stateName);
     });

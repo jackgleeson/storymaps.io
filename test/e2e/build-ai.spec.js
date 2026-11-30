@@ -55,13 +55,13 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: One
           status: done
         - name: Two
   - name: ""
-    stories:
+    cards:
       Pay:
         - name: Card payment
 `);
@@ -131,11 +131,11 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Drink list
   - name: V2
-    stories:
+    cards:
       Add To Cart:
         - name: Group ordering
       Pay:
@@ -213,17 +213,17 @@ slices:
   - name: Phase 1
     collapsed: true
     closedReason: complete
-    stories:
+    cards:
       Browse:
         - name: Drink list
   - name: Phase 2
-    stories:
+    cards:
       Browse:
         - name: Search by name
   - name: Later
     collapsed: true
     closedReason: closed
-    stories:
+    cards:
       Browse:
         - name: Gift cards
 `);

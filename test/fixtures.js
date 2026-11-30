@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 export const fullMap = () => ({
   name: 'Coffee app',
   steps: [
-    { name: 'Browse', body: 'The menu', color: '#fecdd3', url: 'https://example.com/browse', status: 'done', points: 3, tags: ['ux'] },
+    { name: 'Browse', details: 'The menu', color: '#fecdd3', url: 'https://example.com/browse', status: 'done', points: 3, tags: ['ux'] },
     { name: 'Order', hidden: true },
     { partialMapId: 'pm000001', partialMapOrigin: true },
   ],
@@ -13,11 +13,11 @@ export const fullMap = () => ({
   slices: [
     {
       name: 'MVP',
-      stories: [[{ name: 'List drinks', status: 'in-progress', points: 0 }], [{ name: 'Card payment', tags: ['payments', 'risky'] }], []],
+      cards: [[{ name: 'List drinks', status: 'in-progress', points: 0 }], [{ name: 'Card payment', tags: ['payments', 'risky'] }], []],
       goal: 'Take the first order',
       targetDate: '2026-11-14',
     },
-    { name: 'Later', stories: [[], [], []], collapsed: true, closedReason: 'complete' },
+    { name: 'Later', cards: [[], [], []], collapsed: true, closedReason: 'complete' },
   ],
   legend: [{ color: '#fef08a', label: 'Tasks' }],
   notes: 'Remember the oat milk',
@@ -27,7 +27,7 @@ export const fullMap = () => ({
     users: [[]],
     activities: [[{ name: 'Pay up' }]],
     steps: [{ name: 'Pay' }],
-    stories: [[[{ name: 'Apple Pay' }]], [[]]],
+    cards: [[[{ name: 'Apple Pay' }]], [[]]],
   }],
 });
 
@@ -36,7 +36,7 @@ export const smallMap = () => ({
   steps: [{ name: 'Sign up' }, { name: 'Pay' }],
   users: [[{ name: 'Visitor' }], []],
   activities: [[{ name: 'Join' }], []],
-  slices: [{ name: 'MVP', stories: [[{ name: 'Email form' }], []] }],
+  slices: [{ name: 'MVP', cards: [[{ name: 'Email form' }], []] }],
   legend: [{ color: '#fef08a', label: 'Tasks' }],
 });
 
@@ -52,5 +52,5 @@ export const cardLayout = (map) => ({
   steps: (map.steps || []).map(s => s.partialMapId ? { partial: true } : s.name),
   users: names(map.users),
   activities: names(map.activities),
-  slices: (map.slices || []).map(s => ({ name: s.name, stories: names(s.stories) })),
+  slices: (map.slices || []).map(s => ({ name: s.name, cards: names(s.cards) })),
 });

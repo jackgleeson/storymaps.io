@@ -57,7 +57,7 @@
   "slices": [
     {
       "name": "MVP",
-      "stories": [
+      "cards": [
         [],
         [],
         [],
@@ -68,7 +68,7 @@
     },
     {
       "name": "IMPORTED: Epics & stories",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Drink list with prices",

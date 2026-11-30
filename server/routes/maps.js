@@ -3,7 +3,20 @@ import { exportToCsv } from '../../src/transfer/csv.js';
 import { withProject } from '../../src/core/project-links.js';
 import { sanitizeFilename } from '../http-helpers.js';
 import { siteOf } from '../serialization.js';
+import { OldKeyClash } from '../../src/core/constants.js';
 import { writeMap, createMap } from '../map-write.js';
+
+// The first CLI release that reads and writes "cards" and "details". The CLI names itself and its
+// version from 1.2.8 on; one that sends no version is left alone, as it cannot be told from a
+// script someone wrote.
+export const MIN_CLI = '1.5.0';
+export const isOldCli = (userAgent) => {
+  const found = /^storymaps-cli\/(\d+)\.(\d+)\.(\d+)/.exec(String(userAgent || ''));
+  if (!found) return false;
+  const [have, need] = [found.slice(1, 4).map(Number), MIN_CLI.split('.').map(Number)];
+  for (let i = 0; i < 3; i++) if (have[i] !== need[i]) return have[i] < need[i];
+  return false;
+};
 
 export default function register(ctx) {
   const { route } = ctx;
@@ -39,6 +52,11 @@ export default function register(ctx) {
       res.writeHead(201, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ id, url: `${proto}://${site}/${id}`, created_at: now }));
     } catch (err) {
+      if (err instanceof OldKeyClash) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+        return;
+      }
       console.error('POST /api/maps error:', err);
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Failed to create map' }));
@@ -134,6 +152,14 @@ export default function register(ctx) {
       return;
     }
 
+    // A CLI from before the format said "cards" does not know that key. It pulls a story map as
+    // having no cards, and pushing that back would remove every one, so its pushes are refused.
+    if (isOldCli(req.headers['user-agent'])) {
+      res.writeHead(426, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: `This version of the storymaps CLI is too old to push to this site. Update it with: npm install -g storymaps@latest (${MIN_CLI} or later is needed). Nothing was changed.` }));
+      return;
+    }
+
     if (!body.steps?.length && !body.slices?.length) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Body must contain steps or slices' }));
@@ -201,6 +227,11 @@ export default function register(ctx) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, id: mapId, updated_at: now }));
     } catch (err) {
+      if (err instanceof OldKeyClash) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+        return;
+      }
       console.error(`PUT /api/maps/${mapId} error:`, err);
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Failed to update map' }));

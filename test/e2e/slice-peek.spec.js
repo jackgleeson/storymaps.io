@@ -10,14 +10,14 @@ slices:
   - name: Phase 1
     collapsed: true
     closedReason: complete
-    stories:
+    cards:
       Browse:
         - name: Drink list with prices
         - name: Search by name
       Pay:
         - name: Card payment
   - name: Phase 2
-    stories:
+    cards:
       Order:
         - name: Pick size
 `;
@@ -109,17 +109,17 @@ steps:
   - Order
 slices:
   - name: Phase 0
-    stories:
+    cards:
       Browse:
 ${cards('Early')}
   - name: Phase 1
     collapsed: true
     closedReason: complete
-    stories:
+    cards:
       Browse:
 ${cards('Done')}
   - name: Phase 2
-    stories:
+    cards:
       Order:
 ${cards('Later')}
 `);
@@ -161,14 +161,14 @@ slices:
   - name: Phase 1
     collapsed: true
     closedReason: complete
-    stories:
+    cards:
       Step 1:
         - name: Drink list with prices
         - name: Search by name
       Step 12:
         - name: Card payment
   - name: Phase 2
-    stories:
+    cards:
       Step 2:
         - name: Pick size
 `), 12);
@@ -205,13 +205,13 @@ const PARTIAL_MAP = {
   name: 'Partial map',
   steps: [{ name: 'Browse' }, { partialMapId: 'pm000001', partialMapOrigin: true }, { name: 'Pay' }],
   slices: [
-    { name: 'Phase 1', collapsed: true, closedReason: 'complete', stories: [[{ name: 'Menu' }], [], [{ name: 'Card' }]] },
-    { name: 'Phase 2', stories: [[], [], []] },
+    { name: 'Phase 1', collapsed: true, closedReason: 'complete', cards: [[{ name: 'Menu' }], [], [{ name: 'Card' }]] },
+    { name: 'Phase 2', cards: [[], [], []] },
   ],
   partialMaps: [{
     id: 'pm000001', name: 'Checkout', users: [[], []], activities: [[], []],
     steps: [{ name: 'Basket' }, { name: 'Address' }],
-    stories: [[[{ name: 'Edit basket' }, { name: 'Promo code' }], [{ name: 'Postcode lookup' }]], [[], []]],
+    cards: [[[{ name: 'Edit basket' }, { name: 'Promo code' }], [{ name: 'Postcode lookup' }]], [[], []]],
   }],
 };
 const createPartialMap = async (request) => (await (await request.post('/api/maps', { data: PARTIAL_MAP })).json()).id;
@@ -228,8 +228,8 @@ test('showing the cards of a closed slice brings back the steps of a partial hol
 
 test('a slice with cards in a collapsed partial says how many, and showing them brings back its steps', async ({ page, request }) => {
   const map = structuredClone(PARTIAL_MAP);
-  map.slices[0] = { name: 'Phase 1', stories: [[{ name: 'Menu' }], [], [{ name: 'Card' }]] };
-  map.partialMaps[0].stories[1] = [[{ name: 'Gift wrap' }], []];
+  map.slices[0] = { name: 'Phase 1', cards: [[{ name: 'Menu' }], [], [{ name: 'Card' }]] };
+  map.partialMaps[0].cards[1] = [[{ name: 'Gift wrap' }], []];
   const id = (await (await request.post('/api/maps', { data: map })).json()).id;
   await openMap(page, id, 3);
 
@@ -250,8 +250,8 @@ test('a slice with cards in a collapsed partial says how many, and showing them 
 
 test('the Overview counts the cards and steps inside partials', async ({ page, request }) => {
   const map = structuredClone(PARTIAL_MAP);
-  map.slices[0] = { name: 'Phase 1', stories: [[{ name: 'Menu', status: 'done' }], [], [{ name: 'Card' }]] };
-  map.partialMaps[0].stories[0][0][0].status = 'done';
+  map.slices[0] = { name: 'Phase 1', cards: [[{ name: 'Menu', status: 'done' }], [], [{ name: 'Card' }]] };
+  map.partialMaps[0].cards[0][0][0].status = 'done';
   const id = (await (await request.post('/api/maps', { data: map })).json()).id;
   await openMap(page, id, 3);
   const panel = page.locator('#legendPanel');
@@ -280,11 +280,11 @@ steps:
   - Order
 slices:
   - name: First
-    stories:
+    cards:
       Browse:
         - name: Drink list
   - name: Second
-    stories:
+    cards:
       Order:
         - name: Pick size
 `);
@@ -334,11 +334,11 @@ steps:
   - Browse
 slices:
   - name: First
-    stories:
+    cards:
       Browse:
         - name: Drink list
   - name: Second
-    stories:
+    cards:
       Browse:
         - name: Pick size
 `);
@@ -362,7 +362,7 @@ slices:
   // Leaving the story map from a name clears it too
   await page.evaluate(async () => {
     const [{ state }, render] = await Promise.all([import('/src/core/state.js'), import('/src/ui/render.js')]);
-    state.slices.push({ id: 'second', name: 'Second', collapsed: false, stories: {} });
+    state.slices.push({ id: 'second', name: 'Second', collapsed: false, cards: {} });
     render.render();
   });
   await first.locator('.slice-label').hover();
@@ -377,11 +377,11 @@ steps:
   - Browse
 slices:
   - name: First
-    stories:
+    cards:
       Browse:
         - name: Drink list
   - name: Second
-    stories:
+    cards:
       Browse:
         - name: Pick size
 `);
@@ -422,7 +422,7 @@ test('a right-click on a card in a peeked slice offers its link and nothing that
 });
 
 test('in focus mode a card with a description keeps its expand button, in an open slice and a peeked one', async ({ page, createMap, request }) => {
-  const id = await createMap(MAP.replace('- name: Search by name', '- name: Search by name\n          body: Search as you type').replace('- name: Pick size', '- name: Pick size\n          body: Small, medium or large'));
+  const id = await createMap(MAP.replace('- name: Search by name', '- name: Search by name\n          details: Search as you type').replace('- name: Pick size', '- name: Pick size\n          details: Small, medium or large'));
   const passwordHash = createHash('sha256').update('secret').digest('hex');
   expect((await request.post(`/api/lock/${id}`, { data: { passwordHash } })).status()).toBe(200);
   await openMap(page, id);

@@ -39,16 +39,16 @@ const map = () => ({
   users: [[{ name: 'Guest' }], [], []],
   activities: [[{ name: 'Find' }], [{ name: 'Checkout' }], []],
   slices: [
-    { name: 'MVP', stories: [[{ name: 'List' }, { name: 'Filter' }], [{ name: 'Card' }], []] },
-    { name: 'Later', stories: [[{ name: 'Wishlist' }], [], []] },
+    { name: 'MVP', cards: [[{ name: 'List' }, { name: 'Filter' }], [{ name: 'Card' }], []] },
+    { name: 'Later', cards: [[{ name: 'Wishlist' }], [], []] },
   ],
-  partialMaps: [{ id: 'pm000001', name: 'Login', users: [[]], activities: [[]], steps: [{ name: 'Sign in' }], stories: [[[]], [[]]] }],
+  partialMaps: [{ id: 'pm000001', name: 'Login', users: [[]], activities: [[]], steps: [{ name: 'Sign in' }], cards: [[[]], [[]]] }],
 });
 
 // Card names by column, for a slice or a backbone row
 const col = (i) => state.columns[i].id;
 const names = (cards) => (cards || []).map(c => c.name);
-const sliceNames = (s) => state.columns.map(c => names(state.slices[s].stories[c.id]));
+const sliceNames = (s) => state.columns.map(c => names(state.slices[s].cards[c.id]));
 const ids = (list) => list.map(c => c.id);
 
 beforeEach(() => {
@@ -67,21 +67,21 @@ describe('adding', () => {
     assert.equal(added.hidden, false);
     assert.deepEqual(state.users[added.id], []);
     assert.deepEqual(state.activities[added.id], []);
-    assert.ok(state.slices.every(s => Array.isArray(s.stories[added.id])));
+    assert.ok(state.slices.every(s => Array.isArray(s.cards[added.id])));
     assert.deepEqual(logged, ['Added step']);
   });
 
   test('addColumnAt inserts a column at the position given', () => {
     render.addColumnAt(1);
     assert.deepEqual(state.columns.map(c => c.name), ['Browse', '', 'Pay', '']);
-    assert.ok(state.slices.every(s => Array.isArray(s.stories[col(1)])));
+    assert.ok(state.slices.every(s => Array.isArray(s.cards[col(1)])));
   });
 
   test('addStory adds a blank card to a slice, the users row or the activities row', () => {
     render.addStory(col(1), state.slices[0].id);
     render.addStory(col(1), null, 'users');
     render.addStory(col(1), null, 'activities');
-    assert.deepEqual(names(state.slices[0].stories[col(1)]), ['Card', '']);
+    assert.deepEqual(names(state.slices[0].cards[col(1)]), ['Card', '']);
     assert.deepEqual(names(state.users[col(1)]), ['']);
     assert.deepEqual(names(state.activities[col(1)]), ['Checkout', '']);
     assert.deepEqual(logged, ['Added card', 'Added user card', 'Added activity card']);
@@ -99,15 +99,15 @@ describe('adding', () => {
   test('addSlice inserts a slice with a card list for every step', () => {
     const slice = render.addSlice(1, { name: 'Release 2', openDetails: false });
     assert.deepEqual(state.slices.map(s => s.name), ['MVP', 'Release 2', 'Later']);
-    assert.deepEqual(Object.keys(slice.stories), state.columns.map(c => c.id));
+    assert.deepEqual(Object.keys(slice.cards), state.columns.map(c => c.id));
   });
 });
 
 describe('deleting', () => {
   test('deleteStory removes the card', () => {
-    const [list] = state.slices[0].stories[col(0)];
+    const [list] = state.slices[0].cards[col(0)];
     render.deleteStory(col(0), state.slices[0].id, list.id);
-    assert.deepEqual(names(state.slices[0].stories[col(0)]), ['Filter']);
+    assert.deepEqual(names(state.slices[0].cards[col(0)]), ['Filter']);
     assert.deepEqual(logged, ['Deleted card "List"']);
   });
 
@@ -136,36 +136,36 @@ describe('deleting', () => {
     assert.deepEqual(state.columns.map(c => c.name), ['Browse', '']);
     assert.equal(state.users[payId], undefined);
     assert.equal(state.activities[payId], undefined);
-    assert.ok(state.slices.every(s => !(payId in s.stories)));
+    assert.ok(state.slices.every(s => !(payId in s.cards)));
   });
 });
 
 describe('moving cards', () => {
   test('moveStory reorders a card within its column', () => {
-    const filter = state.slices[0].stories[col(0)][1];
+    const filter = state.slices[0].cards[col(0)][1];
     render.moveStory(filter.id, col(0), state.slices[0].id, col(0), state.slices[0].id, 0);
-    assert.deepEqual(names(state.slices[0].stories[col(0)]), ['Filter', 'List']);
+    assert.deepEqual(names(state.slices[0].cards[col(0)]), ['Filter', 'List']);
   });
 
   test('moveStory moves a card to another column and slice', () => {
-    const list = state.slices[0].stories[col(0)][0];
+    const list = state.slices[0].cards[col(0)][0];
     render.moveStory(list.id, col(0), state.slices[0].id, col(1), state.slices[1].id, 0);
     assert.deepEqual(sliceNames(0), [['Filter'], ['Card'], []]);
     assert.deepEqual(sliceNames(1), [['Wishlist'], ['List'], []]);
-    assert.equal(state.slices[1].stories[col(1)][0], list, 'the same card, not a copy');
+    assert.equal(state.slices[1].cards[col(1)][0], list, 'the same card, not a copy');
   });
 
   test('moveStory moves a user card into a slice', () => {
     const guest = state.users[col(0)][0];
     render.moveStory(guest.id, col(0), null, col(1), state.slices[0].id, 1, 'users', null);
     assert.deepEqual(state.users[col(0)], []);
-    assert.deepEqual(names(state.slices[0].stories[col(1)]), ['Card', 'Guest']);
+    assert.deepEqual(names(state.slices[0].cards[col(1)]), ['Card', 'Guest']);
   });
 
   test('moving a card to a slice that no longer exists keeps the card where it was', () => {
-    const list = state.slices[0].stories[col(0)][0];
+    const list = state.slices[0].cards[col(0)][0];
     render.moveStory(list.id, col(0), state.slices[0].id, col(1), 'gone0001', 0);
-    assert.deepEqual(names(state.slices[0].stories[col(0)]), ['List', 'Filter']);
+    assert.deepEqual(names(state.slices[0].cards[col(0)]), ['List', 'Filter']);
     assert.equal(renders, 1, 'redraws so the dragged card goes back');
   });
 
@@ -178,7 +178,7 @@ describe('moving cards', () => {
   });
 
   test('getMultiDragIds returns the selected cards when the dragged card is one of them', () => {
-    const [a, b] = state.slices[0].stories[col(0)];
+    const [a, b] = state.slices[0].cards[col(0)];
     selection.clickedCards = [{ type: 'story', storyId: a.id }, { type: 'story', storyId: b.id }, { type: 'step', columnId: col(0) }];
     assert.deepEqual(render.getMultiDragIds(a.id), [a.id, b.id]);
     assert.equal(render.getMultiDragIds('other001'), null);
@@ -186,59 +186,59 @@ describe('moving cards', () => {
     assert.equal(render.getMultiDragIds(a.id), null, 'one card is a normal drag');
   });
 
-  test('moveSelectedStories stacks the cards in map reading order where they were dropped', () => {
-    const wishlist = state.slices[1].stories[col(0)][0];
-    const card = state.slices[0].stories[col(1)][0];
+  test('moveSelectedCards stacks the cards in map reading order where they were dropped', () => {
+    const wishlist = state.slices[1].cards[col(0)][0];
+    const card = state.slices[0].cards[col(1)][0];
     const guest = state.users[col(0)][0];
-    const list = state.slices[0].stories[col(0)][0];
+    const list = state.slices[0].cards[col(0)][0];
     // Dropped in Later / Pay, which is empty, so there's no card after the drop point
     const dropped = { nextElementSibling: null };
-    const moved = render.moveSelectedStories([wishlist.id, card.id, guest.id, list.id], dropped, col(1), state.slices[1].id);
+    const moved = render.moveSelectedCards([wishlist.id, card.id, guest.id, list.id], dropped, col(1), state.slices[1].id);
     assert.equal(moved, true);
-    assert.deepEqual(names(state.slices[1].stories[col(1)]), ['Guest', 'List', 'Card', 'Wishlist']);
+    assert.deepEqual(names(state.slices[1].cards[col(1)]), ['Guest', 'List', 'Card', 'Wishlist']);
     assert.deepEqual(state.users[col(0)], []);
     assert.deepEqual(selection.clickedCards.map(c => c.storyId), ids([guest, list, card, wishlist]), 'the cards stay selected');
   });
 
-  test('moveSelectedStories inserts before the first card after the drop point that is not moving', () => {
-    const [list, filter] = state.slices[0].stories[col(0)];
-    const wishlist = state.slices[1].stories[col(0)][0];
+  test('moveSelectedCards inserts before the first card after the drop point that is not moving', () => {
+    const [list, filter] = state.slices[0].cards[col(0)];
+    const wishlist = state.slices[1].cards[col(0)][0];
     const dropped = { nextElementSibling: { dataset: { storyId: filter.id }, nextElementSibling: null } };
-    render.moveSelectedStories([list.id, wishlist.id], dropped, col(0), state.slices[0].id);
-    assert.deepEqual(names(state.slices[0].stories[col(0)]), ['List', 'Wishlist', 'Filter']);
+    render.moveSelectedCards([list.id, wishlist.id], dropped, col(0), state.slices[0].id);
+    assert.deepEqual(names(state.slices[0].cards[col(0)]), ['List', 'Wishlist', 'Filter']);
   });
 
   test('cards selected from several columns stay in their own columns and move to the slice', () => {
-    const list = state.slices[0].stories[col(0)][0];
-    const card = state.slices[0].stories[col(1)][0];
-    const wishlist = state.slices[1].stories[col(0)][0];
-    state.slices[1].stories[col(1)] = [{ id: 'exist001', name: 'Existing' }];
+    const list = state.slices[0].cards[col(0)][0];
+    const card = state.slices[0].cards[col(1)][0];
+    const wishlist = state.slices[1].cards[col(0)][0];
+    state.slices[1].cards[col(1)] = [{ id: 'exist001', name: 'Existing' }];
     // Dropped in Later / Browse, above Wishlist
     const dropped = { nextElementSibling: { dataset: { storyId: wishlist.id }, nextElementSibling: null } };
-    assert.equal(render.moveSelectedStories([list.id, card.id], dropped, col(0), state.slices[1].id), true);
-    assert.deepEqual(names(state.slices[1].stories[col(0)]), ['List', 'Wishlist'], 'lands where it was dropped');
-    assert.deepEqual(names(state.slices[1].stories[col(1)]), ['Existing', 'Card'], 'joins its own column, at the bottom without a landing');
-    assert.deepEqual(names(state.slices[0].stories[col(0)]), ['Filter']);
-    assert.deepEqual(state.slices[0].stories[col(1)], []);
+    assert.equal(render.moveSelectedCards([list.id, card.id], dropped, col(0), state.slices[1].id), true);
+    assert.deepEqual(names(state.slices[1].cards[col(0)]), ['List', 'Wishlist'], 'lands where it was dropped');
+    assert.deepEqual(names(state.slices[1].cards[col(1)]), ['Existing', 'Card'], 'joins its own column, at the bottom without a landing');
+    assert.deepEqual(names(state.slices[0].cards[col(0)]), ['Filter']);
+    assert.deepEqual(state.slices[0].cards[col(1)], []);
     assert.deepEqual(selection.clickedCards.map(c => c.columnId), [col(0), col(1)], 'the cards stay selected in their columns');
   });
 
   test('cards from other columns land above the card their landing names', () => {
-    const list = state.slices[0].stories[col(0)][0];
-    const card = state.slices[0].stories[col(1)][0];
-    state.slices[1].stories[col(1)] = [{ id: 'exist001', name: 'Existing' }, { id: 'exist002', name: 'Second' }];
-    render.moveSelectedStories([list.id, card.id], { dataset: { storyId: list.id }, nextElementSibling: null }, col(0), state.slices[1].id, null, { [card.id]: 'exist002' });
-    assert.deepEqual(names(state.slices[1].stories[col(0)]), ['Wishlist', 'List']);
-    assert.deepEqual(names(state.slices[1].stories[col(1)]), ['Existing', 'Card', 'Second']);
+    const list = state.slices[0].cards[col(0)][0];
+    const card = state.slices[0].cards[col(1)][0];
+    state.slices[1].cards[col(1)] = [{ id: 'exist001', name: 'Existing' }, { id: 'exist002', name: 'Second' }];
+    render.moveSelectedCards([list.id, card.id], { dataset: { storyId: list.id }, nextElementSibling: null }, col(0), state.slices[1].id, null, { [card.id]: 'exist002' });
+    assert.deepEqual(names(state.slices[1].cards[col(0)]), ['Wishlist', 'List']);
+    assert.deepEqual(names(state.slices[1].cards[col(1)]), ['Existing', 'Card', 'Second']);
   });
 
   test('a card can change level in its own column while the dragged card stays put', () => {
-    const list = state.slices[0].stories[col(0)][0];
-    const pay = state.slices[0].stories[col(1)][0];
-    state.slices[0].stories[col(1)] = [pay, { id: 'exist001', name: 'Existing' }];
+    const list = state.slices[0].cards[col(0)][0];
+    const pay = state.slices[0].cards[col(1)][0];
+    state.slices[0].cards[col(1)] = [pay, { id: 'exist001', name: 'Existing' }];
     const dropped = { dataset: { storyId: list.id }, nextElementSibling: null };
-    render.moveSelectedStories([list.id, pay.id], dropped, col(0), state.slices[0].id, null, { [pay.id]: null });
-    assert.deepEqual(names(state.slices[0].stories[col(1)]), ['Existing', 'Card']);
+    render.moveSelectedCards([list.id, pay.id], dropped, col(0), state.slices[0].id, null, { [pay.id]: null });
+    assert.deepEqual(names(state.slices[0].cards[col(1)]), ['Existing', 'Card']);
   });
 });
 
@@ -256,7 +256,7 @@ describe('duplicating', () => {
     render.duplicateColumns([col(1)]);
     const [original, copy] = [state.columns[1], state.columns[2]];
     assert.notEqual(copy.id, original.id);
-    assert.notEqual(state.slices[0].stories[copy.id][0].id, state.slices[0].stories[original.id][0].id);
+    assert.notEqual(state.slices[0].cards[copy.id][0].id, state.slices[0].cards[original.id][0].id);
     copy.tags.push('copy-only');
     assert.deepEqual(original.tags, ['money']);
   });
@@ -268,7 +268,7 @@ describe('duplicating', () => {
   });
 
   test('duplicateCards copies the selected cards into a new hidden column after them', () => {
-    const [list] = state.slices[0].stories[col(0)];
+    const [list] = state.slices[0].cards[col(0)];
     const guest = state.users[col(0)][0];
     selection.clickedCards = [
       { type: 'story', columnId: col(0), storyId: list.id, sliceId: state.slices[0].id },
@@ -277,9 +277,9 @@ describe('duplicating', () => {
     render.duplicateCards();
     const copyCol = state.columns[1];
     assert.equal(copyCol.hidden, true);
-    assert.deepEqual(names(state.slices[0].stories[copyCol.id]), ['List']);
+    assert.deepEqual(names(state.slices[0].cards[copyCol.id]), ['List']);
     assert.deepEqual(names(state.users[copyCol.id]), ['Guest']);
-    assert.deepEqual(state.slices[1].stories[copyCol.id], []);
+    assert.deepEqual(state.slices[1].cards[copyCol.id], []);
     assert.deepEqual(logged, ['Duplicated 2 cards']);
   });
 

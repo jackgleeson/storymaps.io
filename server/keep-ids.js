@@ -60,7 +60,7 @@ export const keepSliceIds = (slices, oldSlices) => {
 
 // Groups of cards: { col: column ID, group: slice ID or '', cards: [...] }
 const flatten = (groups) => groups.flatMap(({ col, group = '', cards }) => (cards || []).map((card, at) => ({
-  id: card.id, name: card.name || '', body: card.body || '', col, group, at,
+  id: card.id, name: card.name || '', details: card.details || '', col, group, at,
 })));
 
 // Cards match in the same place first, which also keeps repeated names apart. After that, anywhere
@@ -70,7 +70,7 @@ export const keepCardIds = (groups, oldGroups) => {
   const items = flatten(groups);
   const ids = matchIds(items, flatten(oldGroups), [
     c => keyOf(c.col, c.group, c.name),
-    c => c.name ? keyOf(c.name, c.body) : null,
+    c => c.name ? keyOf(c.name, c.details) : null,
     c => c.name ? keyOf(c.name) : null,
     c => keyOf(c.col, c.group, c.at),
   ]);

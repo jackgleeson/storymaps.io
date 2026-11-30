@@ -79,7 +79,7 @@ test('Jira import reviews epics and issues in one list and brings epics in as co
   const map = await pullMap(id);
   // The slice above the pile has no name: the first release is theirs to name
   expect(map.slices.map(slice => slice.name)).toEqual(['', 'Imported']);
-  expect(map.slices[0].stories.flat()).toEqual([]);
+  expect(map.slices[0].cards.flat()).toEqual([]);
   expect(map.legend.map(entry => entry.label)).toEqual(['Epic', 'Issue']);
   const text = JSON.stringify(map);
   expect(text).toContain('"tags":["COFFEE-3","frontend"]');
@@ -377,7 +377,7 @@ test('after an import, a guide builds the backbone before any card is moved', as
   expect(map.users.flat().map(card => card.name)).toEqual(['Customer']);
   expect(map.activities.flat().map(card => card.name)).toEqual(['Order a coffee']);
   // All six cards are still in the pile, three under each step
-  expect(map.slices.find(slice => slice.name === 'Imported').stories.map(cards => cards.length)).toEqual([3, 3]);
+  expect(map.slices.find(slice => slice.name === 'Imported').cards.map(cards => cards.length)).toEqual([3, 3]);
   // It is not the tour, so it doesn't count as having taken it
   expect(await page.evaluate(() => localStorage.getItem('tourCompleted'))).toBeNull();
 });
@@ -430,7 +430,7 @@ steps:
   - ""
 slices:
   - name: Later
-    stories:
+    cards:
       "":
         - name: An earlier card
 `);
@@ -454,7 +454,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Drink list
 `);
@@ -479,7 +479,7 @@ slices:
   // they came in. No step, user or activity was added.
   expect(map.steps.map(step => step.name)).toEqual(['Browse', 'Pay']);
   expect(map.users.flat().map(user => user.name)).toEqual(['Customer']);
-  expect(map.slices[1].stories.map(cards => cards.map(card => card.name))).toEqual([
+  expect(map.slices[1].cards.map(cards => cards.map(card => card.name))).toEqual([
     ['Ordering: browse the menu, customise a drink and build an order', 'Photo on each drink', 'Gift cards'],
     ['Drink list with prices', 'Payments', 'Alert sound for new orders?'],
   ]);

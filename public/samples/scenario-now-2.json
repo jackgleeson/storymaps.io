@@ -87,7 +87,7 @@
     {
       "name": "How it works today",
       "goal": "See where the morning rush goes wrong",
-      "stories": [
+      "cards": [
         [
           {
             "name": "Queue at the counter"

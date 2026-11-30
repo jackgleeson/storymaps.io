@@ -58,7 +58,7 @@ describe('inline card notation', () => {
   test('reads every field', () => {
     assert.deepEqual(
       parseInlineNotation('Pay [status:done, points:2.5, tags:a;b, color:#fecdd3, url:https://example.com/pay, body:Card, cash, or vouchers]'),
-      { name: 'Pay', status: 'done', points: 2.5, tags: ['a', 'b'], color: '#fecdd3', url: 'https://example.com/pay', body: 'Card, cash, or vouchers' },
+      { name: 'Pay', status: 'done', points: 2.5, tags: ['a', 'b'], color: '#fecdd3', url: 'https://example.com/pay', details: 'Card, cash, or vouchers' },
     );
   });
 
@@ -67,7 +67,7 @@ describe('inline card notation', () => {
   });
 
   test('reads back what formatInlineNotation writes', () => {
-    const card = { name: 'Pay', status: 'blocked', points: 0, tags: ['x', 'y'], color: '#a5f3fc', url: 'https://example.com', body: 'Line one\nline two, with commas' };
+    const card = { name: 'Pay', status: 'blocked', points: 0, tags: ['x', 'y'], color: '#a5f3fc', url: 'https://example.com', details: 'Line one\nline two, with commas' };
     assert.deepEqual(parseInlineNotation(formatInlineNotation(card)), card);
   });
 
@@ -76,7 +76,7 @@ describe('inline card notation', () => {
   });
 
   test('a body with brackets in it survives', () => {
-    const card = { name: 'Docs', status: 'done', body: 'See [the guide] first' };
+    const card = { name: 'Docs', status: 'done', details: 'See [the guide] first' };
     assert.deepEqual(parseInlineNotation(formatInlineNotation(card)), card);
   });
 });
@@ -93,8 +93,8 @@ describe('CSV round trip', () => {
     activities: [[{ name: 'Find a drink', status: 'planned' }], [], [{ name: 'Pay', url: 'https://example.com/pay' }]],
     slices: [{
       name: 'MVP',
-      stories: [
-        [{ name: 'List drinks', status: 'in-progress', points: 0, color: '#a5f3fc', tags: ['menu'], url: 'https://example.com/list', body: 'Hot, cold, and "iced"' }],
+      cards: [
+        [{ name: 'List drinks', status: 'in-progress', points: 0, color: '#a5f3fc', tags: ['menu'], url: 'https://example.com/list', details: 'Hot, cold, and "iced"' }],
         [{ name: 'Under the hidden step' }],
         [{ name: 'Card payment' }, { name: 'Cash' }],
       ],
@@ -115,7 +115,7 @@ describe('CSV round trip', () => {
     const out = roundTrip(csvMap());
     assert.deepEqual(out.users, csvMap().users);
     assert.deepEqual(out.activities, csvMap().activities);
-    assert.deepEqual(out.slices[0].stories, csvMap().slices[0].stories);
+    assert.deepEqual(out.slices[0].cards, csvMap().slices[0].cards);
   });
 
   test('the colour of a row is never written, and is dropped when a file lists it', () => {
@@ -144,36 +144,36 @@ describe('CSV round trip', () => {
 
   test('a legend longer than the steps row adds no steps', () => {
     const legend = ['Tasks', 'Notes', 'Questions', 'Edge cases'].map(label => ({ color: '#fef08a', label }));
-    const out = roundTrip({ name: 'x', steps: [{ name: 'Only' }], slices: [{ name: 'MVP', stories: [[{ name: 'Card' }]] }], legend });
+    const out = roundTrip({ name: 'x', steps: [{ name: 'Only' }], slices: [{ name: 'MVP', cards: [[{ name: 'Card' }]] }], legend });
     assert.deepEqual(out.steps.map(s => s.name), ['Only']);
     assert.equal(out.legend.length, 4);
   });
 
   test('a trailing hidden step with cards is kept', () => {
-    const out = roundTrip({ name: 'x', steps: [{ name: 'A' }, { name: '', hidden: true }], slices: [{ name: 'MVP', stories: [[], [{ name: 'Under it' }]] }] });
+    const out = roundTrip({ name: 'x', steps: [{ name: 'A' }, { name: '', hidden: true }], slices: [{ name: 'MVP', cards: [[], [{ name: 'Under it' }]] }] });
     assert.equal(out.steps.length, 2);
-    assert.deepEqual(out.slices[0].stories[1], [{ name: 'Under it' }]);
+    assert.deepEqual(out.slices[0].cards[1], [{ name: 'Under it' }]);
   });
 
   test('a step body survives', () => {
-    const out = roundTrip({ name: 'x', steps: [{ name: 'Browse', body: 'The menu' }], slices: [] });
-    assert.equal(out.steps[0].body, 'The menu');
+    const out = roundTrip({ name: 'x', steps: [{ name: 'Browse', details: 'The menu' }], slices: [] });
+    assert.equal(out.steps[0].details, 'The menu');
   });
 
   test('two slices with the same name stay separate', () => {
     const out = roundTrip({
       name: 'x',
       steps: [{ name: 'A' }],
-      slices: [{ name: '', stories: [[{ name: 'First' }]] }, { name: '', stories: [[{ name: 'Second' }]] }],
+      slices: [{ name: '', cards: [[{ name: 'First' }]] }, { name: '', cards: [[{ name: 'Second' }]] }],
     });
-    assert.deepEqual(out.slices.map(s => s.stories[0].map(c => c.name)), [['First'], ['Second']]);
+    assert.deepEqual(out.slices.map(s => s.cards[0].map(c => c.name)), [['First'], ['Second']]);
   });
 
   test('slice details stay with the right one of two slices with the same name', () => {
     const out = roundTrip({
       name: 'x',
       steps: [{ name: 'A' }],
-      slices: [{ name: 'Sprint', stories: [[{ name: 'First' }]] }, { name: 'Sprint', stories: [[{ name: 'Second' }]], goal: 'Ship it', collapsed: true }],
+      slices: [{ name: 'Sprint', cards: [[{ name: 'First' }]] }, { name: 'Sprint', cards: [[{ name: 'Second' }]], goal: 'Ship it', collapsed: true }],
     });
     assert.equal(out.slices.length, 2);
     assert.equal(out.slices[0].goal, undefined);
@@ -186,28 +186,38 @@ describe('CSV round trip', () => {
     const out = roundTrip({
       name: 'x',
       steps: [{ name: 'A' }],
-      slices: [{ name: 'MVP', stories: [[{ name: 'One' }]] }, { name: 'Later', stories: [[{ name: 'Two' }]] }, { name: 'MVP', stories: [[{ name: 'Three' }]] }],
+      slices: [{ name: 'MVP', cards: [[{ name: 'One' }]] }, { name: 'Later', cards: [[{ name: 'Two' }]] }, { name: 'MVP', cards: [[{ name: 'Three' }]] }],
     });
-    assert.deepEqual(out.slices.map(s => [s.name, s.stories[0].map(c => c.name)]), [['MVP', ['One']], ['Later', ['Two']], ['MVP', ['Three']]]);
+    assert.deepEqual(out.slices.map(s => [s.name, s.cards[0].map(c => c.name)]), [['MVP', ['One']], ['Later', ['Two']], ['MVP', ['Three']]]);
+  });
+
+  test('a card is written as card: with its details, and files with the older story: and body: still read', () => {
+    const map = { app: 'storymap', v: 1, name: 'Shop', steps: [{ name: 'A' }], users: [[]], activities: [[]], slices: [{ name: 'MVP', cards: [[{ name: 'One', details: 'More' }]] }] };
+    const csv = exportToCsv(map);
+    assert.match(csv, /slice:MVP,card:One \[details:More\]/);
+    assert.doesNotMatch(csv, /story:|body:/);
+    assert.deepEqual(importFromCsv(csv).slices[0].cards[0][0], { name: 'One', details: 'More' });
+    const old = importFromCsv('steps,A\nslice:MVP,story:One [body:More]\n');
+    assert.deepEqual(old.slices[0].cards[0][0], { name: 'One', details: 'More' });
   });
 
   test('several rows of one slice are read as one slice', () => {
     const out = importFromCsv('steps,A,B\nslice:MVP,story:One,story:Two\nslice:MVP,story:Three,\n');
     assert.equal(out.slices.length, 1);
-    assert.deepEqual(out.slices[0].stories.map(c => c.map(s => s.name)), [['One', 'Three'], ['Two']]);
+    assert.deepEqual(out.slices[0].cards.map(c => c.map(s => s.name)), [['One', 'Three'], ['Two']]);
   });
 
   test('partial maps and the steps that use them survive', () => {
     const out = roundTrip({
       name: 'x',
       steps: [{ name: 'Browse' }, { partialMapId: 'pm000001', partialMapOrigin: true }],
-      slices: [{ name: 'MVP', stories: [[{ name: 'List' }], []] }],
-      partialMaps: [{ id: 'pm000001', name: 'Checkout', users: [[], []], activities: [[], []], steps: [{ name: 'Pay' }, { name: 'Receipt' }], stories: [[[{ name: 'Apple Pay' }], [{ name: 'Email it' }]]] }],
+      slices: [{ name: 'MVP', cards: [[{ name: 'List' }], []] }],
+      partialMaps: [{ id: 'pm000001', name: 'Checkout', users: [[], []], activities: [[], []], steps: [{ name: 'Pay' }, { name: 'Receipt' }], cards: [[[{ name: 'Apple Pay' }], [{ name: 'Email it' }]]] }],
     });
     const [pm] = out.partialMaps;
     assert.equal(pm.name, 'Checkout');
     assert.deepEqual(pm.steps.map(s => s.name), ['Pay', 'Receipt']);
-    assert.deepEqual(pm.stories, [[[{ name: 'Apple Pay' }], [{ name: 'Email it' }]]]);
+    assert.deepEqual(pm.cards, [[[{ name: 'Apple Pay' }], [{ name: 'Email it' }]]]);
     assert.deepEqual(out.steps[1], { partialMapId: pm.id, partialMapOrigin: true });
   });
 });
@@ -218,13 +228,13 @@ describe('a partial placed in the journey', () => {
     users: [[], [], []], activities: [[], [], []],
     steps: [{ name: 'Browse' }, { partialMapId: 'p1', partialMapOrigin: true }, { name: 'Collect' }],
     slices: [
-      { name: 'MVP', stories: [[{ name: 'Menu' }], [], [{ name: 'Notify' }]] },
-      { name: 'Later', stories: [[], [], [{ name: 'Rate it' }]] },
+      { name: 'MVP', cards: [[{ name: 'Menu' }], [], [{ name: 'Notify' }]] },
+      { name: 'Later', cards: [[], [], [{ name: 'Rate it' }]] },
     ],
     partialMaps: [{
       id: 'p1', name: 'Checkout', users: [[], []], activities: [[], []],
       steps: [{ name: 'Pay' }, { name: 'Confirm' }],
-      stories: [[[{ name: 'Credit card' }, { name: 'Apple Pay' }], [{ name: 'Submit order' }]], [[{ name: 'Split payment' }], []]],
+      cards: [[[{ name: 'Credit card' }, { name: 'Apple Pay' }], [{ name: 'Submit order' }]], [[{ name: 'Split payment' }], []]],
     }],
   });
 
@@ -232,11 +242,11 @@ describe('a partial placed in the journey', () => {
     const out = roundTrip(withPartial());
     const ref = out.steps.findIndex(s => s.partialMapId);
     assert.equal(ref, 1);
-    assert.deepEqual(out.slices.map(sl => sl.stories[ref]), [[], []]);
-    assert.deepEqual(out.slices.map(sl => sl.stories.map(col => col.map(c => c.name))), [[['Menu'], [], ['Notify']], [[], [], ['Rate it']]]);
+    assert.deepEqual(out.slices.map(sl => sl.cards[ref]), [[], []]);
+    assert.deepEqual(out.slices.map(sl => sl.cards.map(col => col.map(c => c.name))), [[['Menu'], [], ['Notify']], [[], [], ['Rate it']]]);
     const partial = out.partialMaps.find(pm => pm.id === out.steps[ref].partialMapId);
     assert.deepEqual(partial.steps.map(s => s.name), ['Pay', 'Confirm']);
-    assert.deepEqual(partial.stories.map(sl => sl.map(col => col.map(c => c.name))), [[['Credit card', 'Apple Pay'], ['Submit order']], [['Split payment'], []]]);
+    assert.deepEqual(partial.cards.map(sl => sl.map(col => col.map(c => c.name))), [[['Credit card', 'Apple Pay'], ['Submit order']], [['Split payment'], []]]);
   });
 });
 

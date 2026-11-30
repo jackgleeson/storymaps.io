@@ -214,7 +214,7 @@ export default function register(ctx) {
           description: task.description,
           status: task.status,
           points: task.points,
-          stories: children.map(toStory)
+          cards: children.map(toStory)
         });
       } else {
         orphans.push(task);
@@ -222,7 +222,7 @@ export default function register(ctx) {
     }
 
     if (orphans.length > 0) {
-      epics.push({ key: null, summary: 'Other', stories: orphans.map(toStory) });
+      epics.push({ key: null, summary: 'Other', cards: orphans.map(toStory) });
     }
 
     sendSSE(res, 'done', {

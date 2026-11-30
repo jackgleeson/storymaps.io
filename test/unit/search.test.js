@@ -54,8 +54,8 @@ beforeEach(() => {
     steps: [{ name: 'Browse products' }, { name: 'Pay' }, { partialMapId: 'pm000001' }],
     users: [[{ name: 'Guest shopper' }], [], []],
     activities: [[], [{ name: 'Checkout' }], []],
-    slices: [{ name: 'MVP', stories: [[{ name: 'Product list' }], [{ name: 'Card payment' }], []] }],
-    partialMaps: [{ id: 'pm000001', name: 'Login', users: [[{ name: 'Member' }]], activities: [[]], steps: [{ name: 'Sign in' }], stories: [[[{ name: 'Email login' }]]] }],
+    slices: [{ name: 'MVP', cards: [[{ name: 'Product list' }], [{ name: 'Card payment' }], []] }],
+    partialMaps: [{ id: 'pm000001', name: 'Login', users: [[{ name: 'Member' }]], activities: [[]], steps: [{ name: 'Sign in' }], cards: [[[{ name: 'Email login' }]]] }],
   });
   const [browse, pay] = state.columns;
   const slice = state.slices[0];
@@ -64,8 +64,8 @@ beforeEach(() => {
     stepEl(pay),
     cardEl(state.users[browse.id][0], { columnId: browse.id, rowType: 'users' }),
     cardEl(state.activities[pay.id][0], { columnId: pay.id, rowType: 'activities' }),
-    cardEl(slice.stories[browse.id][0], { columnId: browse.id, sliceId: slice.id }),
-    cardEl(slice.stories[pay.id][0], { columnId: pay.id, sliceId: slice.id, preview: true }),
+    cardEl(slice.cards[browse.id][0], { columnId: browse.id, sliceId: slice.id }),
+    cardEl(slice.cards[pay.id][0], { columnId: pay.id, sliceId: slice.id, preview: true }),
   ];
 });
 
@@ -114,7 +114,7 @@ describe('finding the card behind an element', () => {
     const pm = state.partialMaps[0];
     const colId = pm.columns[0].id;
     const member = pm.users[colId][0];
-    const email = pm.stories[state.slices[0].id][colId][0];
+    const email = pm.cards[state.slices[0].id][colId][0];
     assert.equal(search.getItemForStoryCard({ dataset: { storyId: member.id, columnId: colId, rowType: 'users' } }), member);
     assert.equal(search.getItemForStoryCard({ dataset: { storyId: email.id, columnId: colId, sliceId: state.slices[0].id } }), email);
   });

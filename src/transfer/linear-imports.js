@@ -50,7 +50,7 @@ const regroupLinearData = () => {
                     summary: issue.summary,
                     description: issue.description,
                     status: issue.status,
-                    stories: []
+                    cards: []
                 });
                 parentOrder.push(issue.id);
             }
@@ -61,7 +61,7 @@ const regroupLinearData = () => {
             if (issue.hasChildren) continue;
             const parent = issue.parentId ? parentMap.get(issue.parentId) : null;
             if (parent) {
-                parent.stories.push({
+                parent.cards.push({
                     key: issue.identifier,
                     summary: issue.summary,
                     description: issue.description,
@@ -83,7 +83,7 @@ const regroupLinearData = () => {
 
         const epics = parentOrder.map(id => parentMap.get(id));
         if (orphans.length > 0) {
-            epics.push({ key: null, summary: 'No parent issue', stories: orphans });
+            epics.push({ key: null, summary: 'No parent issue', cards: orphans });
         }
         linearImportState.epics = epics;
     } else {
@@ -100,11 +100,11 @@ const regroupLinearData = () => {
                     projectMap.set(issue.projectId, {
                         key: issue.projectId,
                         summary: proj?.name || issue.projectName || 'Unknown Project',
-                        stories: []
+                        cards: []
                     });
                     projectOrder.push(issue.projectId);
                 }
-                projectMap.get(issue.projectId).stories.push({
+                projectMap.get(issue.projectId).cards.push({
                     key: issue.identifier,
                     summary: issue.summary,
                     description: issue.description,
@@ -126,7 +126,7 @@ const regroupLinearData = () => {
 
         const epics = projectOrder.map(id => projectMap.get(id));
         if (noProject.length > 0) {
-            epics.push({ key: null, summary: 'No project', stories: noProject });
+            epics.push({ key: null, summary: 'No project', cards: noProject });
         }
         linearImportState.epics = epics;
     }

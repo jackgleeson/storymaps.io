@@ -14,7 +14,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
 ${Array.from({ length: 24 }, (_, i) => `        - name: Card ${i + 1}`).join('\n')}
 `;

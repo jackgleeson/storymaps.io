@@ -7,7 +7,7 @@ steps:
   - Pay
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Menu
 `;
@@ -43,7 +43,7 @@ test('a dropped connection shows a notice, and changes made offline sync when it
 
   await reconnect();
   await expect(notice(page)).toBeHidden({ timeout: 10_000 });
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].name).toBe('Menu, edited offline');
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].name).toBe('Menu, edited offline');
 });
 
 test('closing the tab with changes that have not synced asks first', async ({ page, createMap }) => {
@@ -83,7 +83,7 @@ test('switching the network off shows the notice at once, and switching it back 
   await expect(notice(page)).toHaveText('Back online. Your changes are saved.', { timeout: 10_000 });
   await expect(notice(page)).toHaveClass(/is-online/);
   await expect(notice(page)).toBeHidden({ timeout: 5000 });
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].name).toBe('Menu, edited offline');
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].name).toBe('Menu, edited offline');
 });
 
 test('a connection that goes silent without closing is noticed within seconds', async ({ page, createMap, pullMap }) => {
@@ -110,5 +110,5 @@ test('a connection that goes silent without closing is noticed within seconds', 
   await expect(notice(page)).toHaveText('Offline. Your changes will sync when you reconnect.');
   dead = false;
   await expect(notice(page)).toHaveText('Back online. Your changes are saved.', { timeout: 10_000 });
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].name).toBe('Menu, edited while silent');
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].name).toBe('Menu, edited while silent');
 });

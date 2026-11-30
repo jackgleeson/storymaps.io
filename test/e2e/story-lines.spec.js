@@ -9,11 +9,11 @@ users:
     step: Browse
 slices:
   - name: MVP
-    stories:
+    cards:
       Browse:
         - name: Search by ingredient
         - name: Category filters
-          body: Filter by cuisine
+          details: Filter by cuisine
 `;
 
 const body = (page) => page.locator('#cardExpandBody');
@@ -59,7 +59,7 @@ test('the chips write a user story, a scenario and a criteria list, and Enter mo
   await expect(body(page)).toHaveValue(expected);
 
   await page.keyboard.press('Escape');
-  await expect.poll(async () => (await pullMap(id)).slices[0].stories[0][0].body).toBe(expected);
+  await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].details).toBe(expected);
 });
 
 test('a chip adds its lines below the line the cursor is on, and undo takes them back', async ({ page, createMap }) => {

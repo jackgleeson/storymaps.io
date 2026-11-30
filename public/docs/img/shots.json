@@ -105,27 +105,27 @@
   },
   "customise-story-map-cards/options": {
     "width": 170,
-    "height": 277,
+    "height": 297,
     "callouts": [
       {
         "x": 76.6,
-        "y": 25
+        "y": 23.3
       },
       {
         "x": 76.6,
-        "y": 40
+        "y": 37.3
       },
       {
         "x": 76.6,
-        "y": 48.9
+        "y": 45.6
       },
       {
         "x": 76.6,
-        "y": 61
+        "y": 56.9
       },
       {
         "x": 76.6,
-        "y": 72.8
+        "y": 67.9
       }
     ]
   },
@@ -300,7 +300,7 @@
         "y": 74.9
       },
       {
-        "x": 13.5,
+        "x": 12.8,
         "y": 80.4
       },
       {
@@ -394,7 +394,7 @@
   },
   "reduce-duplication-with-partials/create": {
     "width": 981,
-    "height": 539,
+    "height": 563,
     "callouts": []
   },
   "reduce-duplication-with-partials/partial-step": {
@@ -413,13 +413,13 @@
     "callouts": []
   },
   "search-and-filter-a-story-map/tag-result": {
-    "width": 630,
-    "height": 319,
+    "width": 569,
+    "height": 289,
     "callouts": []
   },
   "search-and-filter-a-story-map/tag-card": {
-    "width": 162,
-    "height": 238,
+    "width": 151,
+    "height": 219,
     "callouts": [
       {
         "x": 86.7,
@@ -427,7 +427,7 @@
       },
       {
         "x": 86.7,
-        "y": 70.3
+        "y": 70.6
       }
     ]
   },
@@ -437,8 +437,8 @@
     "callouts": []
   },
   "search-and-filter-a-story-map/search": {
-    "width": 630,
-    "height": 403,
+    "width": 569,
+    "height": 365,
     "callouts": []
   },
   "build-with-ai/prototype-mvp": {
@@ -483,12 +483,12 @@
   },
   "reduce-duplication-with-partials/replace": {
     "width": 981,
-    "height": 528,
+    "height": 552,
     "callouts": []
   },
   "bulk-edit-story-map-cards/drag-box": {
-    "width": 390,
-    "height": 201,
+    "width": 371,
+    "height": 196,
     "callouts": []
   },
   "plan-releases-with-story-map-slices/complete": {
@@ -674,8 +674,8 @@
     "height": 387,
     "callouts": [
       {
-        "x": 12.2,
-        "y": 25.2
+        "x": 11.9,
+        "y": 20.5
       },
       {
         "x": 86.2,
@@ -685,20 +685,20 @@
   },
   "find-your-story-maps/share-map": {
     "width": 210,
-    "height": 185,
+    "height": 182,
     "callouts": []
   },
   "find-your-story-maps/share-project": {
     "width": 210,
-    "height": 217,
+    "height": 214,
     "callouts": [
       {
         "x": 80.2,
-        "y": 36.9
+        "y": 36
       },
       {
         "x": 80.2,
-        "y": 51.6
+        "y": 50.9
       }
     ]
   },

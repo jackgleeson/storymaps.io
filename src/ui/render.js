@@ -378,7 +378,7 @@ const withUndrawn = (drawnOrder, all) => {
 // it goes too, and a card lands in an empty column only when the pointer is over it.
 const BIG_MAP_CARDS = 300;
 const countCards = () => _state.slices.reduce((cards, slice) =>
-    cards + Object.values(slice.stories || {}).reduce((n, column) => n + column.length, 0), 0);
+    cards + Object.values(slice.cards || {}).reduce((n, column) => n + column.length, 0), 0);
 // Marks the map as big before its cards are drawn, so the browser never lays out the ones off screen
 // (.big-map in styles.css)
 const markBigMap = () => _dom.storyMap.classList.toggle('big-map', countCards() >= BIG_MAP_CARDS);
@@ -636,7 +636,7 @@ export const initSortable = async () => {
     // Make story cards sortable within and between columns
     document.querySelectorAll('.story-column:not(.phantom-column):not(.partial-map-ref-cell):not(.partial-map-preview-col)').forEach(column => {
         const sortable = Sortable.create(column, {
-            group: 'stories',
+            group: 'cards',
             animation: 150,
             forceFallback: true,
             delay: 150,
@@ -680,7 +680,7 @@ export const initSortable = async () => {
                         story = _state.activities[columnId]?.find(s => s.id === storyId);
                     } else {
                         const slice = _state.slices.find(s => s.id === sliceId);
-                        story = slice?.stories[columnId]?.find(s => s.id === storyId);
+                        story = slice?.cards[columnId]?.find(s => s.id === storyId);
                     }
                     _broadcastDragStart({ type: 'story', storyId, color: shownColorOf(story) });
                 }
@@ -707,7 +707,7 @@ export const initSortable = async () => {
 
                 if (followersMoved || fromColumnId !== toColumnId || fromSliceId !== toSliceId || fromRowType !== toRowType || evt.oldIndex !== evt.newIndex) {
                     const multiIds = getMultiDragIds(storyId);
-                    if (multiIds && moveSelectedStories(multiIds, evt.item, toColumnId, toSliceId, toRowType, landings)) {
+                    if (multiIds && moveSelectedCards(multiIds, evt.item, toColumnId, toSliceId, toRowType, landings)) {
                         // The browser can still fire a click on the dropped card, which would reset the selection
                         const swallowClick = (e) => { e.preventDefault(); e.stopPropagation(); };
                         document.addEventListener('click', swallowClick, true);
@@ -1299,12 +1299,12 @@ export const duplicateColumns = (columnIds = selection.columnIds) => {
         _state.activities[newId] = (_state.activities[oldId] || []).map(card => ({ ...card, id: generateId(), tags: [...(card.tags || [])] }));
     });
 
-    // Copy stories for each slice
+    // Copy cards for each slice
     _state.slices.forEach(slice => {
         selectedIds.forEach(oldId => {
             const newId = idMap[oldId];
-            const originalStories = slice.stories[oldId] || [];
-            slice.stories[newId] = originalStories.map(story => ({ ...story, id: generateId(), tags: [...(story.tags || [])] }));
+            const originalCards = slice.cards[oldId] || [];
+            slice.cards[newId] = originalCards.map(story => ({ ...story, id: generateId(), tags: [...(story.tags || [])] }));
         });
     });
 
@@ -1372,7 +1372,7 @@ export const duplicateCards = () => {
 
     _state.columns.splice(lastSelectedIdx + 1, 0, ...newColumns);
 
-    // Build users/activities/stories for new columns
+    // Build users/activities/cards for new columns
     for (const newCol of newColumns) {
         const { oldId, cards } = columnCardMap.get(newCol.id);
 
@@ -1396,12 +1396,12 @@ export const duplicateCards = () => {
             const storyClicks = cards.filter(c => c.type === 'story' && c.sliceId === slice.id);
 
             if (storyClicks.length > 0) {
-                const originalStories = slice.stories[oldId] || [];
-                slice.stories[newCol.id] = originalStories
+                const originalCards = slice.cards[oldId] || [];
+                slice.cards[newCol.id] = originalCards
                     .filter(s => storyClicks.some(c => c.storyId === s.id))
                     .map(s => ({ ...s, id: generateId(), tags: [...(s.tags || [])] }));
             } else {
-                slice.stories[newCol.id] = [];
+                slice.cards[newCol.id] = [];
             }
         }
     });
@@ -1457,7 +1457,7 @@ export const deleteSelectedColumns = async () => {
     // Build confirmation message
     const parts = [];
     const totalCols = regularIds.length + refCols.length;
-    parts.push(`Delete ${totalCols} column${totalCols > 1 ? 's' : ''}${regularIds.length > 0 ? ' and all their stories' : ''}?`);
+    parts.push(`Delete ${totalCols} column${totalCols > 1 ? 's' : ''}${regularIds.length > 0 ? ' and all their cards' : ''}?`);
     if (partialsToRemove.length > 0) {
         const names = partialsToRemove.map(p => `"${p.name || 'Untitled'}"`).join(', ');
         parts.push(`\nThis will remove partial${partialsToRemove.length > 1 ? 's' : ''} ${names} from the partials list. You can undo this.`);
@@ -1473,7 +1473,7 @@ export const deleteSelectedColumns = async () => {
         delete _state.activities[id];
     });
     _state.slices.forEach(slice => {
-        regularIds.forEach(id => delete slice.stories[id]);
+        regularIds.forEach(id => delete slice.cards[id]);
     });
 
     // Delete ref columns and their partials
@@ -1491,7 +1491,7 @@ export const deleteSelectedColumns = async () => {
     refIds.forEach(id => {
         delete _state.users[id];
         delete _state.activities[id];
-        _state.slices.forEach(slice => delete slice.stories[id]);
+        _state.slices.forEach(slice => delete slice.cards[id]);
     });
     for (const pm of partialsToRemove) {
         _state.partialMaps = _state.partialMaps.filter(p => p.id !== pm.id);
@@ -1506,7 +1506,7 @@ export const deleteSelectedColumns = async () => {
         _state.columns.push(col);
         _state.users[col.id] = [];
         _state.activities[col.id] = [];
-        _state.slices.forEach(slice => slice.stories[col.id] = []);
+        _state.slices.forEach(slice => slice.cards[col.id] = []);
     }
 
     _logEvent?.(`Deleted ${totalCols} step${totalCols > 1 ? 's' : ''}`);
@@ -1536,8 +1536,8 @@ export const deleteSelectedCards = async () => {
         _state.activities[colId] = _state.activities[colId].filter(s => !storyIds.has(s.id));
     }
     _state.slices.forEach(slice => {
-        for (const colId of Object.keys(slice.stories)) {
-            slice.stories[colId] = slice.stories[colId].filter(s => !storyIds.has(s.id));
+        for (const colId of Object.keys(slice.cards)) {
+            slice.cards[colId] = slice.cards[colId].filter(s => !storyIds.has(s.id));
         }
     });
 
@@ -1566,9 +1566,9 @@ const getItemForCard = (card) => {
             if (found) return found;
         }
         for (const slice of _state.slices) {
-            const stories = slice.stories[card.columnId];
-            if (stories) {
-                const found = stories.find(s => s.id === card.storyId);
+            const cards = slice.cards[card.columnId];
+            if (cards) {
+                const found = cards.find(s => s.id === card.storyId);
                 if (found) return found;
             }
         }
@@ -1668,7 +1668,7 @@ export const addColumn = (hidden = true) => {
     _state.columns.push(column);
     _state.users[column.id] = [];
     _state.activities[column.id] = [];
-    _state.slices.forEach(slice => slice.stories[column.id] = []);
+    _state.slices.forEach(slice => slice.cards[column.id] = []);
     if (!hidden) _logEvent?.(`Added step${quoted(column.name)}`, [column.id]);
     _renderAndSave();
 
@@ -1689,7 +1689,7 @@ export const addColumnAt = (index, hidden = false) => {
     _state.columns.splice(index, 0, column);
     _state.users[column.id] = [];
     _state.activities[column.id] = [];
-    _state.slices.forEach(slice => slice.stories[column.id] = []);
+    _state.slices.forEach(slice => slice.cards[column.id] = []);
     if (!hidden) _logEvent?.(`Added step${quoted(column.name)}`, [column.id]);
     _renderAndSave();
 
@@ -1708,35 +1708,35 @@ export const addStory = (columnId, sliceId, rowType = null, { skipFocus = false 
     if (!rowType && !_state.slices.some(s => s.id === sliceId)) return;
     _pushUndo();
 
-    let storiesArray;
+    let cardsArray;
     let color;
 
     if (rowType === 'users') {
         _state.users[columnId] = _state.users[columnId] || [];
         color = null;
         _state.users[columnId].push(_createStory('', color));
-        storiesArray = _state.users[columnId];
+        cardsArray = _state.users[columnId];
     } else if (rowType === 'activities') {
         _state.activities[columnId] = _state.activities[columnId] || [];
         color = null;
         _state.activities[columnId].push(_createStory('', color));
-        storiesArray = _state.activities[columnId];
+        cardsArray = _state.activities[columnId];
     } else {
         const slice = _state.slices.find(s => s.id === sliceId);
-        slice.stories[columnId] = slice.stories[columnId] || [];
+        slice.cards[columnId] = slice.cards[columnId] || [];
         color = DEFAULT_CARD_COLORS.story;
-        slice.stories[columnId].push(_createStory('', color));
-        storiesArray = slice.stories[columnId];
+        slice.cards[columnId].push(_createStory('', color));
+        cardsArray = slice.cards[columnId];
     }
 
-    const newStory = storiesArray[storiesArray.length - 1];
+    const newStory = cardsArray[cardsArray.length - 1];
     const addLabel = rowType === 'users' ? 'Added user card'
                    : rowType === 'activities' ? 'Added activity card'
                    : 'Added card';
     _logEvent?.(`${addLabel}${quoted(newStory.name)}`, [newStory.id]);
     _renderAndSave();
 
-    const storyIndex = storiesArray.length - 1;
+    const storyIndex = cardsArray.length - 1;
     const selector = rowType
         ? `.story-column[data-column-id="${columnId}"][data-row-type="${rowType}"]`
         : `.story-column[data-column-id="${columnId}"][data-slice-id="${sliceId}"]`;
@@ -1789,7 +1789,7 @@ export const deleteColumn = async (columnId) => {
             _state.columns = _state.columns.filter(c => c.id !== columnId);
             delete _state.users[columnId];
             delete _state.activities[columnId];
-            _state.slices.forEach(slice => delete slice.stories[columnId]);
+            _state.slices.forEach(slice => delete slice.cards[columnId]);
             _logEvent?.(`Deleted step${quoted(col.name)}`);
             _renderAndSave();
         }
@@ -1806,41 +1806,41 @@ export const deleteColumn = async (columnId) => {
     _state.columns.splice(index, 1);
     delete _state.users[columnId];
     delete _state.activities[columnId];
-    _state.slices.forEach(slice => delete slice.stories[columnId]);
+    _state.slices.forEach(slice => delete slice.cards[columnId]);
     _logEvent?.(`Deleted step${quoted(col.name)}`);
     _renderAndSave();
 };
 
 export const deleteStory = (columnId, sliceId, storyId, rowType = null) => {
-    let stories;
+    let cards;
     if (rowType === 'users') {
-        stories = _state.users[columnId];
+        cards = _state.users[columnId];
     } else if (rowType === 'activities') {
-        stories = _state.activities[columnId];
+        cards = _state.activities[columnId];
     } else {
         const slice = _state.slices.find(s => s.id === sliceId);
-        stories = slice?.stories[columnId];
+        cards = slice?.cards[columnId];
     }
-    if (!stories) return;
+    if (!cards) return;
 
-    const index = stories.findIndex(s => s.id === storyId);
+    const index = cards.findIndex(s => s.id === storyId);
     if (index > -1) {
         _pushUndo();
-        const story = stories[index];
-        stories.splice(index, 1);
+        const story = cards[index];
+        cards.splice(index, 1);
         _logEvent?.(`Deleted card${quoted(story.name)}`);
         _renderAndSave();
     }
 };
 
-const getStoriesArray = (columnId, sliceId, rowType) => {
+const getCardsArray = (columnId, sliceId, rowType) => {
     if (rowType === 'users') return _state.users[columnId];
     if (rowType === 'activities') return _state.activities[columnId];
     const slice = _state.slices.find(s => s.id === sliceId);
-    return slice?.stories[columnId];
+    return slice?.cards[columnId];
 };
 
-const ensureStoriesArray = (columnId, sliceId, rowType) => {
+const ensureCardsArray = (columnId, sliceId, rowType) => {
     if (rowType === 'users') {
         if (!_state.users[columnId]) _state.users[columnId] = [];
         return _state.users[columnId];
@@ -1851,15 +1851,15 @@ const ensureStoriesArray = (columnId, sliceId, rowType) => {
     }
     const slice = _state.slices.find(s => s.id === sliceId);
     if (!slice) return null;
-    if (!slice.stories[columnId]) slice.stories[columnId] = [];
-    return slice.stories[columnId];
+    if (!slice.cards[columnId]) slice.cards[columnId] = [];
+    return slice.cards[columnId];
 };
 
 export const moveStory = (storyId, fromColumnId, fromSliceId, toColumnId, toSliceId, toIndex, fromRowType = null, toRowType = null) => {
     // Check both ends before changing anything: someone else may have deleted the card, or the
     // slice it was dropped in, during the drag. Redraw so the card the browser moved goes back.
-    const fromStories = getStoriesArray(fromColumnId, fromSliceId, fromRowType);
-    const storyIndex = fromStories ? fromStories.findIndex(s => s.id === storyId) : -1;
+    const fromCards = getCardsArray(fromColumnId, fromSliceId, fromRowType);
+    const storyIndex = fromCards ? fromCards.findIndex(s => s.id === storyId) : -1;
     const targetExists = toRowType || _state.slices.some(s => s.id === toSliceId);
     if (storyIndex === -1 || !targetExists) {
         _renderAndSave();
@@ -1867,9 +1867,9 @@ export const moveStory = (storyId, fromColumnId, fromSliceId, toColumnId, toSlic
     }
 
     _pushUndo();
-    const [story] = fromStories.splice(storyIndex, 1);
-    const toStories = ensureStoriesArray(toColumnId, toSliceId, toRowType);
-    toStories.splice(toIndex, 0, story);
+    const [story] = fromCards.splice(storyIndex, 1);
+    const toCards = ensureCardsArray(toColumnId, toSliceId, toRowType);
+    toCards.splice(toIndex, 0, story);
     _logEvent?.(`Moved card${quoted(story.name)}`, [storyId]);
     _renderAndSave();
 };
@@ -1888,7 +1888,7 @@ const findStoryLocation = (storyId) => {
         }
     }
     for (const slice of _state.slices) {
-        for (const [columnId, list] of Object.entries(slice.stories || {})) {
+        for (const [columnId, list] of Object.entries(slice.cards || {})) {
             const index = list.findIndex(s => s.id === storyId);
             if (index !== -1) return { story: list[index], list, index, columnId, sliceId: slice.id, rowType: null };
         }
@@ -1904,11 +1904,11 @@ const keepsColumns = (locations) => locations.every(l => l.sliceId) && new Set(l
 // Cards from several columns keep their columns instead, since a column is the step a card belongs to.
 // In the dragged card's column they land at the drop point. In the others, landings gives the card
 // each one goes above, as shown by the pale cards during the drag, and without one it goes to the bottom.
-export const moveSelectedStories = (storyIds, droppedEl, toColumnId, toSliceId, toRowType = null, landings = {}) => {
+export const moveSelectedCards = (storyIds, droppedEl, toColumnId, toSliceId, toRowType = null, landings = {}) => {
     const locations = storyIds.map(findStoryLocation).filter(Boolean);
     if (locations.length < 2) return false;
-    const toStories = ensureStoriesArray(toColumnId, toSliceId, toRowType);
-    if (!toStories) return false;
+    const toCards = ensureCardsArray(toColumnId, toSliceId, toRowType);
+    if (!toCards) return false;
 
     // Sortable has already placed the dragged card; insert before the first unselected card after it
     const movingIds = new Set(locations.map(l => l.story.id));
@@ -1928,10 +1928,10 @@ export const moveSelectedStories = (storyIds, droppedEl, toColumnId, toSliceId, 
 
     _pushUndo();
     for (const l of [...landing, ...following]) l.list.splice(l.list.indexOf(l.story), 1);
-    const beforeIndex = beforeId ? toStories.findIndex(s => s.id === beforeId) : -1;
-    toStories.splice(beforeIndex === -1 ? toStories.length : beforeIndex, 0, ...landing.map(l => l.story));
+    const beforeIndex = beforeId ? toCards.findIndex(s => s.id === beforeId) : -1;
+    toCards.splice(beforeIndex === -1 ? toCards.length : beforeIndex, 0, ...landing.map(l => l.story));
     for (const l of following) {
-        const column = ensureStoriesArray(l.columnId, toSliceId, null);
+        const column = ensureCardsArray(l.columnId, toSliceId, null);
         const above = column.findIndex(s => s.id === landings[l.story.id]);
         column.splice(above === -1 ? column.length : above, 0, l.story);
     }

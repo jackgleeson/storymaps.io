@@ -6,7 +6,7 @@ import { smallMap } from '../fixtures.js';
 const PAYLOAD = '<img src=x onerror="window.__xss = true">';
 
 test('a partial map name with HTML in it shows as text in the right-click menu', async ({ page, request }) => {
-  const map = { ...smallMap(), partialMaps: [{ id: 'pm000001', name: PAYLOAD, users: [[]], activities: [[]], steps: [{ name: 'Pay' }], stories: [[[]]] }] };
+  const map = { ...smallMap(), partialMaps: [{ id: 'pm000001', name: PAYLOAD, users: [[]], activities: [[]], steps: [{ name: 'Pay' }], cards: [[[]]] }] };
   const res = await request.post('/api/maps', { data: map });
   expect(res.status()).toBe(201);
   await openMap(page, (await res.json()).id, 2);

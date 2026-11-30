@@ -16,11 +16,11 @@ const allCards = () => {
     const add = (lists, readOnly = false) => Object.values(lists || {}).forEach(list => list.forEach(card => cards.push({ card, readOnly })));
     add(state.users);
     add(state.activities);
-    state.slices.forEach(slice => add(slice.stories));
+    state.slices.forEach(slice => add(slice.cards));
     state.partialMaps.forEach(pm => {
         add(pm.users, true);
         add(pm.activities, true);
-        Object.values(pm.stories || {}).forEach(stories => add(stories, true));
+        Object.values(pm.cards || {}).forEach(cards => add(cards, true));
     });
     return cards;
 };

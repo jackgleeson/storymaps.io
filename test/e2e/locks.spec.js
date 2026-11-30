@@ -143,10 +143,10 @@ steps:
   - Browse
 slices:
   - name: Now
-    stories:
+    cards:
       Browse:
         - name: Drink list
-          body: See the menu
+          details: See the menu
 `);
   expect((await request.post(`/api/lock/${id}`, { data: { passwordHash: hash('secret') } })).status()).toBe(200);
   // No name saved, so the app asks for one, as it does for a first visit

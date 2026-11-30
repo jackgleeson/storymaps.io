@@ -105,11 +105,11 @@ describe('parseBody', () => {
   });
 
   test('parses a YAML body into map JSON', async () => {
-    const yaml = 'name: Test\nsteps:\n  - Sign up\nslices:\n  - name: MVP\n    stories:\n      Sign up:\n        - name: Email form\n';
+    const yaml = 'name: Test\nsteps:\n  - Sign up\nslices:\n  - name: MVP\n    cards:\n      Sign up:\n        - name: Email form\n';
     const out = await parseBody(request(yaml, 'text/yaml'));
     assert.equal(out.name, 'Test');
     assert.equal(out.steps[0].name, 'Sign up');
-    assert.equal(out.slices[0].stories[0][0].name, 'Email form');
+    assert.equal(out.slices[0].cards[0][0].name, 'Email form');
   });
 
   test('YAML that fails validation resolves to an error with the validation errors', async () => {

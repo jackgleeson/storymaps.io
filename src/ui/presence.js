@@ -497,8 +497,8 @@ const findStoryText = (storyId) => {
     const state = _getState?.();
     if (!state) return '';
     for (const slice of state.slices) {
-        for (const stories of Object.values(slice.stories)) {
-            const story = stories.find(s => s.id === storyId);
+        for (const cards of Object.values(slice.cards)) {
+            const story = cards.find(s => s.id === storyId);
             if (story) return story.name || '';
         }
     }
@@ -528,8 +528,8 @@ const buildColumnGhost = (container, columnId) => {
 
     // Story cards from each slice
     for (const slice of state.slices) {
-        const stories = slice.stories[columnId] || [];
-        for (const story of stories) {
+        const cards = slice.cards[columnId] || [];
+        for (const story of cards) {
             const card = document.createElement('div');
             card.className = 'ghost-column-card';
             card.textContent = story.name || '';
