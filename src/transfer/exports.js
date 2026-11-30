@@ -60,7 +60,7 @@ const KINDS = {
         statusText: (status) => jiraCsvStatusNames()[status],
         download: (cards, options) => ({
             name: '-jira.csv',
-            text: jiraCsv(cards.map(card => toIssue(card, { link: cardLink(card), labelOptions: options })), {
+            text: jiraCsv(cards.map(card => toIssue(card, { link: cardLink(card), labelOptions: options, cardUrl: options.cardUrl })), {
                 projectName: value('jiraProjectName'), projectKey: value('jiraProjectKey').toUpperCase(),
                 projectType: byId('jiraProjectType').value, statusNames: jiraCsvStatusNames(),
             }),
@@ -140,7 +140,7 @@ const KINDS = {
         statusText: () => azureProcess().firstState,
         download: (cards, options) => ({
             name: '-azure-devops.csv',
-            text: azureCsv(cards.map(card => toIssue(card, { link: cardLink(card), labelOptions: options })), { workItemType: azureProcess().type }),
+            text: azureCsv(cards.map(card => toIssue(card, { link: cardLink(card), labelOptions: options, cardUrl: options.cardUrl })), { workItemType: azureProcess().type }),
         }),
     },
     azureApi: {
@@ -264,6 +264,9 @@ const buildChoose = (kind) => {
     container.append(details);
     container.append(example);
 
+    // The labels on the left and the card links beside them on the right
+    const options = el('div', 'export-options-row');
+    container.append(options);
     if (k.labels) {
         const section = el('div', 'export-filter-group');
         const row = el('div', 'export-label-options');
@@ -280,8 +283,32 @@ const buildChoose = (kind) => {
         });
         section.append(el('h3', 'export-section-title', { text: k.labels }), row);
         if (k.labelNote) section.append(el('p', 'export-label-note', { text: k.labelNote }));
-        container.append(section);
+        options.append(section);
     }
+
+    // The link on a card, such as the task it was imported from. The tick box only shows while
+    // one of the cards being exported has a link (renderLinkOption).
+    const links = el('div', 'export-filter-group');
+    links.dataset.export = 'card-links';
+    const linkRow = el('div', 'export-label-options');
+    const linkLabel = el('label', 'export-label-option');
+    const linkBox = el('input', null, { type: 'checkbox', checked: session.cardUrl });
+    linkBox.dataset.export = 'card-link';
+    linkBox.addEventListener('change', () => {
+        session.cardUrl = linkBox.checked;
+        refresh(kind);
+    });
+    linkLabel.append(linkBox, el('span', null, { text: 'Card link' }));
+    linkRow.append(linkLabel);
+    linkLabel.title = `Adds the link on a card to its ${k.noun[0]}, so work that came from another tracker keeps the way back to it`;
+    links.append(el('h3', 'export-section-title', { text: 'Links' }), linkRow);
+    options.append(links);
+};
+
+// The tick box for card links shows only while a card being exported has a link
+const renderLinkOption = (kind) => {
+    const group = part(kind, 'card-links');
+    if (group) group.style.display = includedCards(kind).some(card => card.url) ? '' : 'none';
 };
 
 // One card as it is on the story map, and the issue it becomes
@@ -320,7 +347,13 @@ const renderExample = (kind) => {
     const description = el('div', 'export-example-description');
     if (card.details.trim()) description.append(el('p', 'export-example-body', { text: card.details.trim() }));
     const link = cardLink(card);
-    descriptionLines(card, { tagsLine: !k.labels }).forEach(line => description.append(el('p', null, { text: line })));
+    descriptionLines(card, { tagsLine: !k.labels, cardUrl: sessions[kind].cardUrl }).forEach((line) => {
+        // The link on the card can be opened from the preview, as the one to the story map can
+        const linked = /^https?:\/\//i.test(card.url) && line === `Link: ${card.url}`;
+        const p = el('p', null, { text: linked ? 'Link: ' : line });
+        if (linked) p.append(el('a', null, { href: card.url, text: card.url.replace(/^https?:\/\//, ''), target: '_blank', rel: 'noopener' }));
+        description.append(p);
+    });
     const linkLine = el('p', null, { text: 'Story map: ' });
     linkLine.append(el('a', null, { href: link, text: link.replace(/^https?:\/\//, ''), target: '_blank', rel: 'noopener' }));
     description.append(linkLine);
@@ -358,6 +391,7 @@ const renderCards = (kind) => {
             row.classList.toggle('excluded', !checkbox.checked);
             renderExample(kind);
             renderCounts(kind);
+            renderLinkOption(kind);
         });
         const labels = el('span', 'export-card-labels');
         labels.append(...pillsFor(kind, card).map(pill));
@@ -386,6 +420,7 @@ const refresh = (kind) => {
     renderExample(kind);
     renderCards(kind);
     renderCounts(kind);
+    renderLinkOption(kind);
 };
 
 const showStage = (kind, stage) => {
@@ -415,6 +450,8 @@ export const openExport = (kind) => {
         tasksOnly: taskCards > 0,
         excluded: new Set(),
         labelOptions: { slice: true, step: true, tags: true },
+        // Whether the link on a card goes across with it
+        cardUrl: true,
         cards: [],
     };
     buildChoose(kind);
@@ -433,7 +470,7 @@ const confirmClose = async (kind) => {
 // ==================== File downloads ====================
 
 const downloadFile = (kind) => {
-    const { name, text } = KINDS[kind].download(includedCards(kind), sessions[kind].labelOptions);
+    const { name, text } = KINDS[kind].download(includedCards(kind), { ...sessions[kind].labelOptions, cardUrl: sessions[kind].cardUrl });
     const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8;' }));
     el('a', null, { href: url, download: sanitizeFilename(state.name || 'story-map') + name }).click();
     URL.revokeObjectURL(url);
@@ -446,6 +483,7 @@ const issuesFor = (kind) => includedCards(kind).map(card => toIssue(card, {
     link: cardLink(card),
     labelOptions: KINDS[kind].labels ? sessions[kind].labelOptions : null,
     tagsLine: !KINDS[kind].labels,
+    cardUrl: sessions[kind].cardUrl,
 }));
 
 const ICON = {

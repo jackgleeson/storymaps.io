@@ -173,6 +173,55 @@ test('Jira CSV export shows what a card becomes and downloads one Story per card
   await expect(modal).toBeHidden();
 });
 
+test('the link on a card goes across with it, with a tick box that shows only when a card has a link', async ({ page, createMap }) => {
+  const linked = trackerMap.replace('        - name: Card payment\n          status: planned', '        - name: Card payment\n          status: planned\n          url: https://phabricator.example.org/T123');
+  await openMap(page, await createMap(linked), 2);
+  await openExport(page, 'asana', 'exportAsanaCsvBtn');
+  const modal = page.locator('#asanaCsvExportModal');
+  const option = modal.locator('[data-export="card-links"]');
+  const tick = modal.locator('input[data-export="card-link"]');
+  await expect(option).toBeVisible();
+  await expect(tick).toBeChecked();
+  await expect(option.locator('label')).toHaveAttribute('title', /^Adds the link on a card to its task/);
+  // It sits beside the column tick boxes, on the same line
+  const [columns, links] = [await modal.locator('input[data-label="slice"]').boundingBox(), await tick.boundingBox()];
+  expect(Math.abs(columns.y - links.y)).toBeLessThan(4);
+  expect(links.x).toBeGreaterThan(columns.x + 200);
+
+  // The example is the first card, which has no link. Leaving that card out makes the linked one the example.
+  const description = modal.locator('.export-example-description');
+  await expect(description).not.toContainText('Link:');
+  await modal.locator('.export-disclosure-summary', { hasText: 'Choose cards' }).click();
+  const row = (name) => modal.locator('.export-card-row', { hasText: name });
+  await row('Drink list').locator('input').uncheck();
+  await expect(description.locator('a').first()).toHaveAttribute('href', 'https://phabricator.example.org/T123');
+  await expect(description).toContainText('Link: phabricator.example.org/T123');
+  await tick.uncheck();
+  await expect(description).not.toContainText('Link:');
+  await tick.check();
+
+  // With no linked card among the ones being exported, the tick box is not shown
+  await row('Card payment').locator('input').uncheck();
+  await expect(option).toBeHidden();
+  await row('Card payment').locator('input').check();
+  await expect(option).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#asanaCsvExportDownload').click()]);
+  const csv = readFileSync(await download.path(), 'utf-8');
+  expect(csv.split('\n')[0]).toBe('Name,Description,Slice,Step,Tags,Link');
+  expect(csv).toContain('Link: https://phabricator.example.org/T123');
+  expect(csv).toContain(',https://phabricator.example.org/T123');
+});
+
+test('a story map with no card links shows no tick box for them, and the file has no Link column', async ({ page, createMap }) => {
+  await openMap(page, await createMap(trackerMap), 2);
+  await openExport(page, 'asana', 'exportAsanaCsvBtn');
+  const modal = page.locator('#asanaCsvExportModal');
+  await expect(modal.locator('[data-export="card-links"]')).toBeHidden();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#asanaCsvExportDownload').click()]);
+  expect(readFileSync(await download.path(), 'utf-8').split('\n')[0]).toBe('Name,Description,Slice,Step,Tags');
+});
+
 test('Azure DevOps CSV export makes the work item type of the chosen process, with tags and no state', async ({ page, createMap }) => {
   await openMap(page, await createMap(trackerMap), 2);
   await openExport(page, 'azure-devops', 'exportAzureCsvBtn');

@@ -13346,6 +13346,28 @@ html.dark-mode .bookmark-nudge-button:hover {
     gap: 8px 24px;
 }
 
+/* The label tick boxes on the left, the card link tick box beside them. They stack when there's no room. */
+.export-options-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 56px;
+}
+
+.export-options-row > .export-filter-group {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.export-options-row:empty {
+    display: none;
+}
+
+/* A note under the labels stays as wide as the tick boxes need, so the links keep their place beside them */
+.export-options-row .export-label-note {
+    max-width: 52ch;
+}
+
 .export-label-option {
     display: inline-flex;
     align-items: center;

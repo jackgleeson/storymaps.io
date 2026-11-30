@@ -87,6 +87,22 @@ describe('issues', () => {
     assert.equal(issueDescription(loose, { link }), 'Slice: V1\nStory map: https://storymaps.io/abc#card-a');
   });
 
+  test('the link on a card goes in the description, above the link back, unless it is left out', () => {
+    const task = { ...payment, url: 'https://phabricator.example.org/T123' };
+    assert.equal(issueDescription(task, { link }), 'Slice: MVP\nStep: Pay\nLink: https://phabricator.example.org/T123\nStory map: https://storymaps.io/abc#card-a');
+    assert.equal(issueDescription(task, { link, cardUrl: false }), 'Slice: MVP\nStep: Pay\nStory map: https://storymaps.io/abc#card-a');
+    assert.match(toIssue(task, { link }).description, /\nLink: https:\/\/phabricator\.example\.org\/T123\n/);
+    assert.doesNotMatch(toIssue(task, { link, cardUrl: false }).description, /Link:/);
+    // A card with no link gets no line
+    assert.doesNotMatch(issueDescription(payment, { link }), /Link:/);
+  });
+
+  test('a card keeps its link when it is collected for an export', () => {
+    const withLink = map();
+    withLink.slices[0].cards.c2[0].url = 'https://phabricator.example.org/T123';
+    assert.deepEqual(collectCards(withLink).map(c => c.url), ['', 'https://phabricator.example.org/T123', '', '']);
+  });
+
   test('trackers without labels get the tags as a line too', () => {
     assert.match(issueDescription(drinks, { tagsLine: true }), /\nCard tags: frontend, Back End$/);
   });
@@ -135,6 +151,18 @@ describe('Asana CSV', () => {
     assert.deepEqual(rows[0], ['Name', 'Description', 'Slice', 'Step', 'Tags']);
     assert.deepEqual(rows[1], ['Drink list', 'Every drink with its price.\n\nSlice: MVP\nStep: Browse Menu\nStory map: https://storymaps.io/abc#card-a', 'MVP', 'Browse Menu', 'frontend, Back End']);
     assert.deepEqual(rows[4].slice(2), ['V1', '', '']);
+  });
+
+  test('card links get a Link column when any card has one, and none when left out', () => {
+    const linked = cards.map((c, i) => (i === 1 ? { ...c, url: 'https://phabricator.example.org/T123' } : c));
+    const rows = parseCsv(asanaCsv(linked, { link }));
+    assert.deepEqual(rows[0], ['Name', 'Description', 'Slice', 'Step', 'Tags', 'Link']);
+    assert.equal(rows[1][5], '');
+    assert.equal(rows[2][5], 'https://phabricator.example.org/T123');
+    assert.match(rows[2][1], /\nLink: https:\/\/phabricator\.example\.org\/T123\n/);
+    const without = parseCsv(asanaCsv(linked, { link, cardUrl: false }));
+    assert.deepEqual(without[0], ['Name', 'Description', 'Slice', 'Step', 'Tags']);
+    assert.doesNotMatch(without[2][1], /Link:/);
   });
 
   test('a column that is unticked is left out', () => {
