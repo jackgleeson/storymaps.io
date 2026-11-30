@@ -234,19 +234,19 @@
     ]
   },
   "search-and-filter-a-story-map/panel": {
-    "width": 582,
+    "width": 546,
     "height": 483,
     "callouts": [
       {
-        "x": 95.9,
+        "x": 95.6,
         "y": 19
       },
       {
-        "x": 95.9,
+        "x": 95.6,
         "y": 48.4
       },
       {
-        "x": 95.9,
+        "x": 95.6,
         "y": 59.6
       }
     ]
@@ -438,7 +438,7 @@
   },
   "search-and-filter-a-story-map/search": {
     "width": 630,
-    "height": 402,
+    "height": 403,
     "callouts": []
   },
   "build-with-ai/prototype-mvp": {
@@ -675,7 +675,7 @@
     "callouts": [
       {
         "x": 12.2,
-        "y": 31.4
+        "y": 25.2
       },
       {
         "x": 86.2,
