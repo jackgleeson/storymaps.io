@@ -281,6 +281,87 @@ export const addSlice = (map, { name, after } = {}) => {
   return at;
 };
 
+// Complete or closed for a slice that has been closed in the app, open for one that has not
+export const sliceState = (slice) => (slice?.collapsed ? (slice.closedReason === 'closed' ? 'closed' : 'complete') : 'open');
+
+// Cards with a status other than done. Cards with no status are left alone, as the app leaves
+// them, since some teams don't track status.
+const isUnfinished = (card) => STATUSES.includes(card?.status) && card.status !== 'done';
+
+// Marks a slice complete, closed or open, the way the slice menu in the app does. Completing a
+// slice with cards that are not done needs a choice first, as the app asks for one: move them to
+// the top of the next open slice (or a new slice after it when there is none), or keep them where
+// they are. Gives back the state, how many cards moved and the slice they went to.
+export const setSliceState = (map, { slice, state, unfinished } = {}) => {
+  if (!['complete', 'closed', 'open'].includes(state)) throw new EditError('The state is one of: complete, closed, open.');
+  if (unfinished != null && !['move', 'keep'].includes(unfinished)) throw new EditError('unfinished is one of: move, keep.');
+  const at = sliceAt(map, slice);
+  const target = map.slices[at];
+  const label = quote(sliceLabel(target));
+  if (state === 'open') {
+    delete target.collapsed;
+    delete target.closedReason;
+    return { at, state, moved: 0, to: null };
+  }
+  let moved = 0;
+  let to = null;
+  if (state === 'complete') {
+    const lists = [
+      ...(target.stories || []).map(cards => ({ cards: cards || [] })),
+      ...(map.partialMaps || []).flatMap(partial => (partial.stories?.[at] || []).map(cards => ({ cards: cards || [] }))),
+    ];
+    const count = lists.reduce((n, list) => n + list.cards.filter(isUnfinished).length, 0);
+    if (count && !unfinished) {
+      const next = map.slices.slice(at + 1).find(other => !other.collapsed);
+      const where = next ? `the top of ${quote(sliceLabel(next))}` : 'a new slice after it';
+      throw new EditError(`${count} ${count === 1 ? 'card' : 'cards'} in ${label} ${count === 1 ? 'is' : 'are'} not done. Ask the person which they want, then call again with unfinished: move to move ${count === 1 ? 'it' : 'them'} to ${where} first, or unfinished: keep to mark the slice complete with ${count === 1 ? 'it' : 'them'} left in it.`);
+    }
+    if (count && unfinished === 'move') {
+      let toAt = map.slices.findIndex((other, i) => i > at && !other.collapsed);
+      if (toAt < 0) {
+        const base = target.name ? `Carried over from ${target.name}` : 'Carried over';
+        let name = base;
+        for (let n = 2; map.slices.some(other => same(other.name, name)); n++) name = `${base} ${n}`;
+        toAt = addSlice(map, { name: name.slice(0, MAX_NAME), after: clean(target.name) ? target.name : undefined });
+        // A slice with no name can't be named as the one to go after, so the new slice is put in place by hand
+        if (toAt !== at + 1) {
+          const [made] = map.slices.splice(toAt, 1);
+          map.slices.splice(at + 1, 0, made);
+          (map.partialMaps || []).forEach((partial) => {
+            if (!Array.isArray(partial.stories)) return;
+            const [row] = partial.stories.splice(toAt, 1);
+            partial.stories.splice(at + 1, 0, row);
+          });
+          toAt = at + 1;
+        }
+      }
+      to = sliceLabel(map.slices[toAt]);
+      const carry = (from, into) => {
+        const going = from.filter(isUnfinished);
+        if (!going.length) return;
+        from.splice(0, from.length, ...from.filter(card => !isUnfinished(card)));
+        into.unshift(...going);
+        moved += going.length;
+      };
+      (target.stories || []).forEach((cards, ci) => {
+        const rows = map.slices[toAt].stories = map.slices[toAt].stories || [];
+        while (rows.length <= ci) rows.push([]);
+        carry(cards || [], rows[ci]);
+      });
+      (map.partialMaps || []).forEach((partial) => {
+        (partial.stories?.[at] || []).forEach((cards, ci) => {
+          const rows = partial.stories[toAt] = partial.stories[toAt] || [];
+          while (rows.length <= ci) rows.push([]);
+          carry(cards || [], rows[ci]);
+        });
+      });
+    }
+  }
+  target.collapsed = true;
+  target.closedReason = state;
+  return { at, state, moved, to };
+};
+
 // Replaces the notes, or adds to the end of them
 export const setNotes = (map, { notes, mode = 'replace' } = {}) => {
   if (typeof notes !== 'string') throw new EditError('The notes are text.');

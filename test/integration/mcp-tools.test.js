@@ -185,6 +185,36 @@ test('add_cards, update_cards, move_cards and delete_cards change only the cards
   await refused('add_cards', { map: id, step: 'Return', cards: [{ name: 'No slice named' }] }, /Say which slice/);
 });
 
+test('set_slice_state marks a slice complete, closed or open, and asks about cards that are not done', async () => {
+  const id = await makeLibrary();
+  // One card in the first release is planned, so the person has to choose first
+  await refused('set_slice_state', { map: id, slice: 'First release', state: 'complete' }, /1 card in "First release" is not done\. Ask the person which they want, then call again with unfinished: move to move it to the top of "Later" first, or unfinished: keep/);
+  assert.doesNotMatch(await ok('get_progress', { map: id }), /marked complete/);
+
+  const moved = await ok('set_slice_state', { map: id, slice: 'First release', state: 'complete', unfinished: 'move' });
+  assert.match(moved, /^Marked the slice "First release" complete and moved 1 card that was not done to the top of "Later"\./);
+  // It went to the top of the same step in the next slice, and the card with no status stayed
+  assert.match(await ok('find_cards', { map: id, text: 'Reserve a book' }), /slice: Later \| step: Reserve/);
+  assert.match(await ok('find_cards', { map: id, slice: 'First release' }), /^2 cards\n- Search by title[^\n]*\n- Send a reminder/);
+  assert.match(await ok('get_progress', { map: id }), /First release: 1 of 2 task cards done \(50%\); 3 points done; marked complete/);
+  assert.match(await ok('get_info', { map: id }), /- First release: 2 cards, marked complete\n- Later: 3 cards\n/);
+  assert.match(await ok('get_map', { map: id }), /collapsed: true\n\s+closedReason: complete/);
+  assert.match(await ok('get_log', { map: id }), /AI chat: Marked slice "First release" complete and moved 1 card to "Later"/);
+
+  // With no open slice after it, the cards go to a new slice
+  const carried = await ok('set_slice_state', { map: id, slice: 'Later', state: 'complete', unfinished: 'move' });
+  assert.match(carried, /moved 1 card that was not done to the top of "Carried over from Later"/);
+  assert.match(await ok('get_info', { map: id }), /- Later: 2 cards, marked complete\n- Carried over from Later: 1 cards\n/);
+
+  assert.match(await ok('set_slice_state', { map: id, slice: 'Later', state: 'open' }), /^Opened the slice "Later" again\./);
+  assert.match(await ok('set_slice_state', { map: id, slice: 'Later', state: 'closed' }), /^Closed the slice "Later"\./);
+  assert.match(await ok('get_progress', { map: id }), /Later: [^\n]*; closed/);
+  assert.match(await ok('set_slice_state', { map: id, slice: 'Carried over from Later', state: 'complete', unfinished: 'keep' }), /^Marked the slice "Carried over from Later" complete\./);
+  assert.match(await ok('find_cards', { map: id, slice: 'Carried over from Later' }), /Reserve a book/);
+  await refused('set_slice_state', { map: id, slice: 'Nope', state: 'complete' }, /No slice is named "Nope"/);
+  await refused('set_slice_state', { map: id, slice: 'Later', state: 'finished' }, /The state is one of: complete, closed, open/);
+});
+
 test('add_step, add_slice, rename_map and set_notes change the rest of a story map', async () => {
   const id = await makeLibrary();
   assert.match(await ok('add_step', { map: id, name: 'Collect', after: 'Reserve' }), /^Added the step "Collect"\./);
@@ -302,6 +332,7 @@ test('a locked story map is read but not changed, and no password is asked for',
     ['delete_cards', { cards: [{ name: 'Search by title' }] }],
     ['add_step', { name: 'Collect' }],
     ['add_slice', { name: 'Someday' }],
+    ['set_slice_state', { slice: 'Later', state: 'closed' }],
     ['create_backup', {}],
     ['restore_backup', { backup: backupId }],
   ]) await refused(name, { map: id, ...args }, advice);
