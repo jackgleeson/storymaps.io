@@ -17,7 +17,12 @@ const coffee = {
 
 // A stand-in for the server: one story map, one project
 const ctx = {
-  loadAndSerialize: async (id) => (id === 'abcd1234' ? { ...coffee, backups: [{ id: 'b1' }] } : null),
+  loadAndSerialize: async (id) => {
+    if (id === 'abcd1234') return { ...coffee, backups: [{ id: 'b1' }] };
+    // Points on the done card only, the way a team records them as work finishes
+    if (id === 'done1234') return { app: 'storymap', v: 1, name: 'Shop', id, locked: false, steps: [{ name: 'Pay' }], slices: [{ name: 'MVP', stories: [[{ name: 'Card', status: 'done', points: 3 }, { name: 'Wallet', status: 'planned' }]] }], backups: [] };
+    return null;
+  },
   contentEtag: () => '"v1"',
   readJson: async () => ({}),
   readIds: async () => null,
@@ -136,7 +141,7 @@ describe('the MCP read tools', () => {
     const { content } = await call('get_progress', { map: 'abcd1234' });
     assert.equal(content[0].text, [
       'Coffee App',
-      'Overall: 1 of 3 task cards done (33%); 1 in progress; 3 of 8 points done, with 1 task card not given points',
+      'Overall: 1 of 3 task cards done (33%); 1 in progress; 3 of 8 points done',
       'MVP: 1 of 2 task cards done (50%); 1 in progress; 3 of 8 points done',
       'Later: 0 of 1 task cards done (0%)',
     ].join('\n'));
@@ -145,6 +150,11 @@ describe('the MCP read tools', () => {
   test('progressOf leaves out cards in a legend colour that is not for tasks', () => {
     const { overall } = progressOf({ legend: [{ color: '#a5f3fc', label: 'Notes' }], slices: [{ name: 'A', stories: { Pay: [{ name: 'x', status: 'blocked' }, { name: 'note', color: '#a5f3fc', status: 'done' }] } }] });
     assert.deepEqual([overall.cards, overall.done, overall.blocked], [1, 0, 1]);
+  });
+
+  test('points on done cards only read as points done, with no total', async () => {
+    const { content } = await call('get_progress', { map: 'done1234' });
+    assert.match(content[0].text, /Overall: 1 of 2 task cards done \(50%\); 1 planned; 3 points done$/m);
   });
 
   test('get_log lists changes newest first, up to the limit', async () => {

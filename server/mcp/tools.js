@@ -287,14 +287,13 @@ notes: |-
 export const progressOf = (map) => {
   const notTasks = new Set((map.legend || []).filter(entry => !/task/i.test(entry.label || '')).map(entry => entry.color));
   const count = (cards) => {
-    const totals = { cards: 0, done: 0, 'in-progress': 0, planned: 0, blocked: 0, points: 0, pointsDone: 0, noPoints: 0 };
+    const totals = { cards: 0, done: 0, 'in-progress': 0, planned: 0, blocked: 0, points: 0, pointsDone: 0 };
     for (const card of cards) {
       if (card.color && notTasks.has(card.color)) continue;
       totals.cards++;
       if (card.status in totals) totals[card.status]++;
       const points = Number(card.points) || 0;
       totals.points += points;
-      if (!points) totals.noPoints++;
       if (card.status === 'done') totals.pointsDone += points;
     }
     return totals;
@@ -309,8 +308,9 @@ const progressLine = (name, t) => {
   const parts = [`${name}: ${t.done} of ${t.cards} task cards done (${percent(t.done, t.cards)})`];
   const others = ['in-progress', 'planned', 'blocked'].filter(status => t[status]).map(status => `${t[status]} ${status.replace('-', ' ')}`);
   if (others.length) parts.push(others.join(', '));
-  // Points only cover the cards that have them, so say how many do not, or the total reads as the whole job
-  if (t.points) parts.push(`${t.pointsDone} of ${t.points} points done${t.noPoints ? `, with ${t.noPoints} task ${t.noPoints === 1 ? 'card' : 'cards'} not given points` : ''}`);
+  // Where points go on cards as they are finished, every point is a done one, and "20 of 20" would
+  // read as the whole job finished. So the total is only given when cards that are not done have points
+  if (t.points) parts.push(t.pointsDone === t.points ? `${t.points} points done` : `${t.pointsDone} of ${t.points} points done`);
   return parts.join('; ');
 };
 
