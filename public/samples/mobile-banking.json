@@ -495,7 +495,6 @@
           {
             "name": "Quick actions",
             "status": "in-progress",
-            "points": 2,
             "tags": [
               "ux"
             ]
@@ -503,7 +502,6 @@
           {
             "name": "Favourite recipients shortcut",
             "status": "planned",
-            "points": 1,
             "tags": [
               "ux"
             ]
@@ -522,7 +520,6 @@
           {
             "name": "Mark as favourite",
             "status": "in-progress",
-            "points": 2,
             "tags": [
               "ux"
             ]
@@ -540,7 +537,6 @@
           {
             "name": "Add memo",
             "status": "in-progress",
-            "points": 1,
             "tags": [
               "ux"
             ]
@@ -568,7 +564,6 @@
             "name": "Schedule for later",
             "url": "https://phabricator.com/test-company/T297",
             "status": "planned",
-            "points": 5,
             "tags": [
               "payments",
               "api"
@@ -580,7 +575,6 @@
             "name": "Biometric confirmation",
             "url": "https://phabricator.com/test-company/T244",
             "status": "in-progress",
-            "points": 5,
             "tags": [
               "security"
             ]
@@ -590,7 +584,6 @@
           {
             "name": "Share receipt",
             "status": "planned",
-            "points": 1,
             "tags": [
               "ux"
             ]
@@ -599,7 +592,6 @@
             "name": "Send another",
             "url": "https://phabricator.com/test-company/T310",
             "status": "planned",
-            "points": 1,
             "tags": [
               "ux"
             ]
@@ -620,7 +612,6 @@
           {
             "name": "Preset quick amounts",
             "status": "in-progress",
-            "points": 1,
             "tags": [
               "ux"
             ]
@@ -628,7 +619,6 @@
           {
             "name": "Schedule recurring transfer",
             "status": "planned",
-            "points": 5,
             "tags": [
               "payments",
               "api"
@@ -642,7 +632,6 @@
             "name": "Compare products side by side",
             "url": "https://phabricator.com/test-company/T240",
             "status": "in-progress",
-            "points": 5,
             "tags": [
               "ux"
             ]
@@ -650,7 +639,6 @@
           {
             "name": "Personalised recommendations",
             "status": "planned",
-            "points": 5,
             "tags": [
               "api"
             ]
@@ -660,7 +648,6 @@
           {
             "name": "Upload documents",
             "status": "in-progress",
-            "points": 5,
             "tags": [
               "ux"
             ]
@@ -668,7 +655,6 @@
           {
             "name": "Save and resume later",
             "status": "planned",
-            "points": 2,
             "tags": [
               "ux"
             ]
@@ -702,7 +688,6 @@
             "name": "Recurring transfer",
             "url": "https://phabricator.com/test-company/T300",
             "status": "planned",
-            "points": 5,
             "tags": [
               "payments",
               "api"
@@ -714,7 +699,6 @@
             "name": "Scan QR code",
             "body": "**Blocked:** waiting on the security review of camera access.\n\nThe code holds the recipient's name and account number, so nothing is typed. The customer still checks both on the review screen.",
             "status": "blocked",
-            "points": 5,
             "tags": [
               "ux",
               "mobile"
@@ -732,7 +716,6 @@
             "name": "Spending limit alert",
             "url": "https://phabricator.com/test-company/T201",
             "status": "planned",
-            "points": 3,
             "tags": [
               "compliance",
               "notifications"
@@ -743,7 +726,6 @@
           {
             "name": "Download PDF receipt",
             "status": "planned",
-            "points": 1,
             "tags": [
               "ux"
             ]
@@ -754,7 +736,6 @@
           {
             "name": "Transfer between currencies",
             "status": "planned",
-            "points": 5,
             "tags": [
               "api",
               "payments"
@@ -766,7 +747,6 @@
           {
             "name": "Round-up savings rule",
             "status": "planned",
-            "points": 2,
             "tags": [
               "ux"
             ]
@@ -777,7 +757,6 @@
           {
             "name": "Eligibility pre-check",
             "status": "planned",
-            "points": 2,
             "tags": [
               "api"
             ]
@@ -788,7 +767,6 @@
             "name": "In-app video verification",
             "url": "https://phabricator.com/test-company/T246",
             "status": "planned",
-            "points": 5,
             "tags": [
               "mobile",
               "security"
@@ -799,7 +777,6 @@
           {
             "name": "Direct activation of approved product",
             "status": "planned",
-            "points": 2,
             "tags": [
               "api"
             ]

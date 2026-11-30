@@ -489,19 +489,16 @@
             "name": "Advanced filters",
             "body": "- Price range\n- Amenities\n- Property type\n- Instant book",
             "status": "in-progress",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Map view with draggable pins",
             "status": "in-progress",
-            "points": 5,
             "tags": ["frontend", "api"]
           },
           {
             "name": "Recent searches history",
             "status": "planned",
-            "points": 1,
             "tags": ["frontend"]
           }
         ],
@@ -509,7 +506,6 @@
           {
             "name": "Map + list split view",
             "status": "in-progress",
-            "points": 5,
             "tags": ["frontend"]
           },
           {
@@ -530,7 +526,6 @@
           {
             "name": "Availability calendar on listing page",
             "status": "in-progress",
-            "points": 5,
             "tags": ["frontend"]
           },
           {
@@ -542,7 +537,6 @@
           {
             "name": "Neighbourhood guide with nearby places",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "api"]
           }
         ],
@@ -550,14 +544,12 @@
           {
             "name": "Instant book vs request to book toggle",
             "status": "in-progress",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Promo code / coupon support",
             "url": "https://jira.com/test-company/HOL-177",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
@@ -569,21 +561,18 @@
           {
             "name": "Modify booking dates",
             "status": "in-progress",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "In-app messaging with host",
             "url": "https://jira.com/test-company/HOL-105",
             "status": "in-progress",
-            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Push notifications for booking updates",
             "url": "https://jira.com/test-company/HOL-111",
             "status": "planned",
-            "points": 5,
             "tags": ["backend", "mobile"]
           }
         ],
@@ -592,13 +581,11 @@
             "name": "Smart lock code delivery",
             "url": "https://jira.com/test-company/HOL-153",
             "status": "planned",
-            "points": 5,
             "tags": ["api", "backend"]
           },
           {
             "name": "Step-by-step directions to property",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "api"]
           }
         ],
@@ -606,13 +593,11 @@
           {
             "name": "Local recommendations from host",
             "status": "in-progress",
-            "points": 5,
             "tags": ["frontend"]
           },
           {
             "name": "Request early/late check-in/out",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
@@ -625,14 +610,12 @@
           {
             "name": "Photo reviews from guests",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Host can respond to reviews",
             "url": "https://jira.com/test-company/HOL-133",
             "status": "in-progress",
-            "points": 3,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -641,20 +624,17 @@
           {
             "name": "Listing preview before publish",
             "status": "in-progress",
-            "points": 2,
             "tags": ["frontend"]
           },
           {
             "name": "AI-generated description from photos",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           },
           {
             "name": "Multi-language listing descriptions",
             "url": "https://jira.com/test-company/HOL-143",
             "status": "planned",
-            "points": 5,
             "tags": ["backend"]
           }
         ],
@@ -662,7 +642,6 @@
           {
             "name": "Weekend and seasonal pricing rules",
             "status": "in-progress",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
@@ -675,7 +654,6 @@
             "name": "Smart pricing suggestions",
             "body": "Based on local demand signals",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           }
         ],
@@ -684,14 +662,12 @@
             "name": "iCal sync with Airbnb, VRBO, Google",
             "body": "Import and export calendars, so a date booked elsewhere is blocked here.\n\n- [x] Import an `.ics` link\n- [ ] Export our calendar as an `.ics` link\n- [ ] Sync again every 30 minutes\n\nThe format is [iCalendar (RFC 5545)](https://datatracker.ietf.org/doc/html/rfc5545).",
             "status": "in-progress",
-            "points": 5,
             "tags": ["backend", "api"]
           },
           {
             "name": "Bulk date management",
             "url": "https://jira.com/test-company/HOL-31",
             "status": "planned",
-            "points": 2,
             "tags": ["frontend"]
           }
         ],
@@ -701,13 +677,11 @@
             "url": "https://jira.com/test-company/HOL-10",
             "body": "For common guest questions",
             "status": "in-progress",
-            "points": 2,
             "tags": ["frontend"]
           },
           {
             "name": "Guest verification status display",
             "status": "planned",
-            "points": 5,
             "tags": ["backend"]
           },
           {
@@ -721,13 +695,11 @@
           {
             "name": "Automated check-in/checkout messages",
             "status": "in-progress",
-            "points": 2,
             "tags": ["backend"]
           },
           {
             "name": "Digital guidebook for guests",
             "status": "planned",
-            "points": 2,
             "tags": ["frontend"]
           },
           {
@@ -739,20 +711,17 @@
           {
             "name": "Occupancy rate dashboard",
             "status": "in-progress",
-            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Revenue chart by month",
             "url": "https://jira.com/test-company/HOL-117",
             "status": "planned",
-            "points": 2,
             "tags": ["frontend"]
           },
           {
             "name": "Tax document generation (1099)",
             "status": "planned",
-            "points": 5,
             "tags": ["backend"]
           }
         ]
@@ -767,19 +736,16 @@
           {
             "name": "AI personalised recommendations",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           },
           {
             "name": "Flexible dates (cheapest nearby dates)",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Group trip planning with shared search",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -787,14 +753,12 @@
           {
             "name": "Virtual tour / 360 photos",
             "status": "planned",
-            "points": 5,
             "tags": ["frontend"]
           },
           {
             "name": "Price prediction (best time to book)",
             "url": "https://jira.com/test-company/HOL-122",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           }
         ],
@@ -802,13 +766,11 @@
           {
             "name": "3D room walkthrough",
             "status": "planned",
-            "points": 5,
             "tags": ["frontend"]
           },
           {
             "name": "Instant price comparison with hotels",
             "status": "planned",
-            "points": 5,
             "tags": ["api", "backend"]
           }
         ],
@@ -816,20 +778,17 @@
           {
             "name": "Buy now pay later option",
             "status": "planned",
-            "points": 5,
             "tags": ["backend", "api"]
           },
           {
             "name": "Travel insurance add-on",
             "url": "https://jira.com/test-company/HOL-23",
             "status": "planned",
-            "points": 5,
             "tags": ["backend"]
           },
           {
             "name": "Multi-currency support",
             "status": "planned",
-            "points": 5,
             "tags": ["backend"]
           }
         ],
@@ -837,13 +796,11 @@
           {
             "name": "Trip itinerary builder",
             "status": "planned",
-            "points": 2,
             "tags": ["frontend"]
           },
           {
             "name": "AI concierge chat",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "frontend"]
           }
         ],
@@ -852,13 +809,11 @@
             "name": "Face recognition self-check-in",
             "url": "https://jira.com/test-company/HOL-125",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "mobile"]
           },
           {
             "name": "AR navigation to front door",
             "status": "planned",
-            "points": 5,
             "tags": ["mobile"]
           }
         ],
@@ -867,13 +822,11 @@
             "name": "Experiences marketplace",
             "body": "Tours, cooking classes, activities",
             "status": "planned",
-            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "In-app room service and local delivery",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "api"]
           }
         ],
@@ -881,14 +834,12 @@
           {
             "name": "AI review summary for each listing",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           },
           {
             "name": "Verified stay badges",
             "url": "https://jira.com/test-company/HOL-45",
             "status": "planned",
-            "points": 1,
             "tags": ["backend"]
           }
         ],
@@ -898,13 +849,11 @@
             "name": "Co-hosting (invite additional hosts)",
             "url": "https://jira.com/test-company/HOL-152",
             "status": "planned",
-            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Professional photography booking",
             "status": "planned",
-            "points": 2,
             "tags": ["backend"]
           }
         ],
@@ -913,14 +862,12 @@
             "name": "Dynamic pricing algorithm",
             "body": "Suggest a nightly rate from:\n\n- Demand for the dates\n- Local events\n- How far ahead the booking is\n\nThe host always has the final say. Start as a **suggestion**, not an automatic change.",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           },
           {
             "name": "Competitor rate monitoring",
             "url": "https://jira.com/test-company/HOL-50",
             "status": "planned",
-            "points": 3,
             "tags": ["backend", "api"]
           }
         ],
@@ -928,14 +875,12 @@
           {
             "name": "Multi-property unified dashboard",
             "status": "planned",
-            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Automated turnover scheduling",
             "body": "Coordinate cleaning crews",
             "status": "planned",
-            "points": 5,
             "tags": ["backend"]
           }
         ],
@@ -943,7 +888,6 @@
           {
             "name": "AI auto-responses for common questions",
             "status": "planned",
-            "points": 5,
             "tags": ["ai", "backend"]
           },
           {
@@ -951,7 +895,6 @@
             "url": "https://jira.com/test-company/HOL-11",
             "body": "Repeat booking rewards",
             "status": "planned",
-            "points": 2,
             "tags": ["backend"]
           }
         ],
@@ -961,13 +904,11 @@
             "url": "https://jira.com/test-company/HOL-18",
             "body": "Thermostat, lights, smart locks",
             "status": "planned",
-            "points": 5,
             "tags": ["api", "backend"]
           },
           {
             "name": "Cleaning crew coordination",
             "status": "planned",
-            "points": 2,
             "tags": ["backend"]
           }
         ],
@@ -975,14 +916,12 @@
           {
             "name": "Superhost programme and badges",
             "status": "planned",
-            "points": 1,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Market insights and pricing trends",
             "url": "https://jira.com/test-company/HOL-38",
             "status": "planned",
-            "points": 3,
             "tags": ["ai", "backend"]
           },
           {
@@ -990,7 +929,6 @@
             "url": "https://jira.com/test-company/HOL-139",
             "body": "Multi-property overview",
             "status": "planned",
-            "points": 2,
             "tags": ["frontend"]
           }
         ]

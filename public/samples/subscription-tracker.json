@@ -202,7 +202,6 @@
             "name": "Spending trend graph (3-6-12 months)",
             "url": "https://linear.app/test-company/SUB-71",
             "status": "in-progress",
-            "points": 2,
             "tags": [
               "frontend"
             ]
@@ -254,7 +253,6 @@
           {
             "name": "Detect subscriptions from email receipts",
             "status": "in-progress",
-            "points": 5,
             "tags": [
               "backend",
               "api"
@@ -264,7 +262,6 @@
             "name": "Import from bank statement CSV",
             "url": "https://linear.app/test-company/SUB-59",
             "status": "planned",
-            "points": 5,
             "tags": [
               "backend"
             ]
@@ -279,7 +276,6 @@
             "name": "Price change indicator",
             "url": "https://linear.app/test-company/SUB-28",
             "status": "in-progress",
-            "points": 1,
             "tags": [
               "frontend",
               "backend"
@@ -288,7 +284,6 @@
           {
             "name": "Upcoming renewals calendar view",
             "status": "planned",
-            "points": 5,
             "tags": [
               "frontend"
             ]
@@ -308,7 +303,6 @@
             "name": "Push notifications (mobile)",
             "url": "https://linear.app/test-company/SUB-38",
             "status": "in-progress",
-            "points": 5,
             "tags": [
               "mobile",
               "notifications"
@@ -317,7 +311,6 @@
           {
             "name": "Customisable reminder timing",
             "status": "planned",
-            "points": 3,
             "tags": [
               "frontend",
               "backend"
@@ -327,7 +320,6 @@
             "name": "Free trial expiry alerts",
             "body": "A free trial is the renewal people most often forget.\n\n1. Mark a subscription as a *free trial* with an end date\n2. Remind 3 days and 1 day before it ends\n3. Say what it will cost after the trial",
             "status": "planned",
-            "points": 3,
             "tags": [
               "backend",
               "notifications"
@@ -338,7 +330,6 @@
           {
             "name": "Year-over-year comparison",
             "status": "planned",
-            "points": 5,
             "tags": [
               "frontend",
               "backend"
@@ -349,7 +340,6 @@
           {
             "name": "Direct cancel link to provider",
             "status": "planned",
-            "points": 1,
             "tags": [
               "backend"
             ]
@@ -357,7 +347,6 @@
           {
             "name": "Show savings since cancellation",
             "status": "planned",
-            "points": 2,
             "tags": [
               "frontend"
             ]
@@ -371,7 +360,6 @@
           {
             "name": "Share subscription list with partner",
             "status": "planned",
-            "points": 1,
             "tags": [
               "frontend",
               "backend"
@@ -381,7 +369,6 @@
             "name": "Read-only shared view",
             "url": "https://linear.app/test-company/SUB-66",
             "status": "planned",
-            "points": 2,
             "tags": [
               "frontend"
             ]
@@ -400,7 +387,6 @@
             "body": "Find subscriptions from bank transactions, with no typing.\n\n- [ ] Connect an account through [Plaid Link](https://plaid.com/docs/link/)\n- [ ] Spot payments that repeat\n- [ ] Ask before adding each one\n\nSee the card on cost: Plaid charges for every connected account.",
             "url": "https://linear.app/test-company/SUB-47",
             "status": "planned",
-            "points": 5,
             "tags": [
               "backend",
               "api"
@@ -417,7 +403,6 @@
             "name": "Budget goal per category",
             "url": "https://linear.app/test-company/SUB-27",
             "status": "planned",
-            "points": 5,
             "tags": [
               "frontend",
               "backend"
@@ -426,7 +411,6 @@
           {
             "name": "Unused subscription detection",
             "status": "planned",
-            "points": 5,
             "tags": [
               "backend",
               "ai"
@@ -442,7 +426,6 @@
           {
             "name": "Smart digest: weekly spending summary",
             "status": "planned",
-            "points": 5,
             "tags": [
               "backend",
               "notifications"
@@ -453,7 +436,6 @@
           {
             "name": "AI-powered savings suggestions",
             "status": "planned",
-            "points": 5,
             "tags": [
               "ai",
               "backend"
@@ -464,7 +446,6 @@
             "body": "e.g. Spotify vs Apple Music",
             "url": "https://linear.app/test-company/SUB-70",
             "status": "planned",
-            "points": 5,
             "tags": [
               "backend",
               "ai"
@@ -476,7 +457,6 @@
             "name": "One-click cancel through API",
             "url": "https://linear.app/test-company/SUB-64",
             "status": "planned",
-            "points": 5,
             "tags": [
               "backend",
               "api"
@@ -492,7 +472,6 @@
           {
             "name": "Family plan: split costs between members",
             "status": "planned",
-            "points": 5,
             "tags": [
               "frontend",
               "backend"
@@ -502,7 +481,6 @@
             "name": "Collaborative household budget",
             "url": "https://linear.app/test-company/SUB-58",
             "status": "planned",
-            "points": 5,
             "tags": [
               "frontend",
               "backend"

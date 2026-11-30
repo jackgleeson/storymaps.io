@@ -197,7 +197,6 @@
             "name": "Animated hero",
             "url": "https://www.figma.com/",
             "status": "in-progress",
-            "points": 3,
             "tags": [
               "design",
               "dev"
@@ -222,7 +221,6 @@
             "name": "Team photos",
             "url": "https://asana.com/test-company/WEB-20",
             "status": "in-progress",
-            "points": 2,
             "tags": [
               "content"
             ]
@@ -231,7 +229,6 @@
             "name": "Company history",
             "url": "https://asana.com/test-company/WEB-34",
             "status": "planned",
-            "points": 1,
             "tags": [
               "content"
             ]
@@ -242,7 +239,6 @@
             "name": "Service detail pages",
             "url": "https://asana.com/test-company/WEB-35",
             "status": "in-progress",
-            "points": 5,
             "tags": [
               "dev",
               "content"
@@ -253,7 +249,6 @@
             "body": "Three plans side by side, with the middle one marked **most popular**.\n\n> Do we show prices, or *from* prices with a call to action? Sales prefer the second.",
             "url": "https://asana.com/test-company/WEB-1",
             "status": "planned",
-            "points": 3,
             "tags": [
               "content"
             ]
@@ -263,7 +258,6 @@
           {
             "name": "Written testimonials",
             "status": "in-progress",
-            "points": 2,
             "tags": [
               "content"
             ]
@@ -271,7 +265,6 @@
           {
             "name": "Case studies",
             "status": "planned",
-            "points": 3,
             "tags": [
               "content",
               "design"
@@ -295,7 +288,6 @@
           {
             "name": "Social media links",
             "status": "in-progress",
-            "points": 1,
             "tags": [
               "dev"
             ]
@@ -317,7 +309,6 @@
           {
             "name": "Video background",
             "status": "planned",
-            "points": 3,
             "tags": [
               "design",
               "dev"
@@ -326,7 +317,6 @@
           {
             "name": "Live chat widget",
             "status": "planned",
-            "points": 5,
             "tags": [
               "dev"
             ]
@@ -336,7 +326,6 @@
           {
             "name": "Blog section",
             "status": "planned",
-            "points": 5,
             "tags": [
               "dev",
               "content"
@@ -346,7 +335,6 @@
             "name": "News & updates feed",
             "url": "https://asana.com/test-company/WEB-43",
             "status": "planned",
-            "points": 3,
             "tags": [
               "dev",
               "content"
@@ -361,7 +349,6 @@
           {
             "name": "Service comparison table",
             "status": "planned",
-            "points": 3,
             "tags": [
               "dev",
               "design"
@@ -372,7 +359,6 @@
             "body": "Start with the questions sales hear most:\n\n- How long does a project take?\n- What does it cost?\n- Do you work with our tools?\n\nMark up the page with [FAQ structured data](https://schema.org/FAQPage).",
             "url": "https://asana.com/test-company/WEB-24",
             "status": "planned",
-            "points": 2,
             "tags": [
               "content",
               "dev"
@@ -383,7 +369,6 @@
           {
             "name": "Video testimonials",
             "status": "planned",
-            "points": 3,
             "tags": [
               "content",
               "design"
@@ -392,7 +377,6 @@
           {
             "name": "Awards & certifications",
             "status": "planned",
-            "points": 1,
             "tags": [
               "content"
             ]
@@ -403,7 +387,6 @@
             "name": "Booking calendar",
             "url": "https://asana.com/test-company/WEB-27",
             "status": "planned",
-            "points": 5,
             "tags": [
               "dev"
             ]
@@ -412,7 +395,6 @@
             "name": "Newsletter signup",
             "url": "https://asana.com/test-company/WEB-10",
             "status": "planned",
-            "points": 2,
             "tags": [
               "dev"
             ]
