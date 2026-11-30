@@ -227,7 +227,7 @@ const buildChoose = (kind) => {
     statusChips.forEach((c, i) => { c.querySelector('input').dataset.status = STATUSES[i]; });
     const filters = el('div', 'export-filters');
     filters.append(
-        filterGroup('Releases', sliceChips.length ? sliceChips : [el('span', 'export-empty-note', { text: 'No releases found' })]),
+        filterGroup('Slices', sliceChips.length ? sliceChips : [el('span', 'export-empty-note', { text: 'No slices found' })]),
         filterGroup('Status', statusChips),
     );
 

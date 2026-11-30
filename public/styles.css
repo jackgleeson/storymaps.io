@@ -13351,7 +13351,7 @@ html.dark-mode .bookmark-nudge-button:hover {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 16px 40px;
+    gap: 16px 80px;
 }
 
 .export-options-row > .export-filter-group {
