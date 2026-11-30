@@ -146,7 +146,7 @@
         [
           {
             "name": "View incoming orders",
-            "body": "**As a** barista\n**I want** new orders to appear on the shop tablet\n**So that** I can start them without checking a phone\n\nThe shop asked for the newest order at the **bottom** of the queue, the way paper tickets line up on the rail.\n\nStill to settle with them:\n- [x] First name and pickup time on each order\n- [ ] A sound for a new order, or is the shop too loud already?",
+            "body": "**As a** barista\n**I want** new orders to appear on the shop tablet\n**So that** I can start them without checking a phone\n\nThe shop asked for the newest order at the **bottom** of the queue, the way paper tickets line up on the rail.\n\nTapping an order marks it **ready**, which sends the customer the push.\n\nStill to settle with them:\n- [x] First name and pickup time on each order\n- [ ] A sound for a new order, or is the shop too loud already?",
             "url": "https://jira.com/test-company/COF-26",
             "status": "done",
             "points": 3,
@@ -237,6 +237,7 @@
           {
             "name": "Estimated wait time",
             "status": "in-progress",
+            "points": 3,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -251,6 +252,7 @@
             "name": "Live driver tracking",
             "url": "https://jira.com/test-company/COF-56",
             "status": "in-progress",
+            "points": 3,
             "tags": ["frontend", "api"]
           },
           {
@@ -270,13 +272,13 @@
             "color": "#bef264"
           },
           {
-            "name": "Mark order as ready",
+            "name": "Mark order as started",
             "status": "done",
             "points": 2,
             "tags": ["frontend", "backend"]
           },
           {
-            "name": "Mark order as started",
+            "name": "Mark order as collected",
             "status": "done",
             "points": 2,
             "tags": ["frontend", "backend"]
@@ -294,12 +296,14 @@
             "name": "Filter by dietary needs",
             "body": "## Filters\n- Vegan\n- Dairy free\n- Decaf\n- Nut free\n\nA drink matches only if **every** part of it does, including the default milk. See the open question on how granular to go.",
             "status": "in-progress",
+            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Nutritional info",
             "url": "https://jira.com/test-company/COF-65",
             "status": "planned",
+            "points": 3,
             "tags": ["backend", "api"]
           },
           {
@@ -311,11 +315,13 @@
           {
             "name": "Save custom drinks",
             "status": "in-progress",
+            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Recommend popular combos",
             "status": "planned",
+            "points": 5,
             "tags": ["backend", "ai"]
           }
         ],
@@ -323,11 +329,13 @@
           {
             "name": "Group ordering",
             "status": "planned",
+            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Schedule order for later",
             "status": "in-progress",
+            "points": 5,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -335,11 +343,13 @@
           {
             "name": "Gift cards",
             "status": "planned",
+            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Split payment",
             "status": "planned",
+            "points": 5,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -348,12 +358,14 @@
           {
             "name": "Live barista queue position",
             "status": "planned",
+            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Delay alert notification",
             "url": "https://jira.com/test-company/COF-14",
             "status": "planned",
+            "points": 5,
             "tags": ["mobile", "backend"]
           }
         ],
@@ -362,11 +374,13 @@
             "name": "Schedule delivery time",
             "url": "https://jira.com/test-company/COF-7",
             "status": "in-progress",
+            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Rate your driver",
             "status": "planned",
+            "points": 3,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -375,6 +389,7 @@
             "name": "Daily sales dashboard",
             "url": "https://jira.com/test-company/COF-71",
             "status": "planned",
+            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
@@ -382,12 +397,14 @@
             "body": "*86* is kitchen slang for *we've run out*.\n\n- [ ] Staff can mark a drink as sold out in one tap\n- [ ] It shows as sold out to customers straight away\n- [ ] It comes back on its own at opening time the next day",
             "url": "https://jira.com/test-company/COF-74",
             "status": "planned",
+            "points": 3,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Peak hour alerts",
             "url": "https://jira.com/test-company/COF-4",
             "status": "planned",
+            "points": 2,
             "tags": ["backend"]
           }
         ]
@@ -402,12 +419,14 @@
           {
             "name": "AI drink suggestions",
             "status": "planned",
+            "points": 5,
             "tags": ["ai", "backend"]
           },
           {
             "name": "Mood-based recommendations",
             "url": "https://jira.com/test-company/COF-44",
             "status": "planned",
+            "points": 5,
             "tags": ["ai", "backend"]
           }
         ],
@@ -415,6 +434,7 @@
           {
             "name": "AR drink preview",
             "status": "planned",
+            "points": 5,
             "tags": ["mobile", "frontend"]
           }
         ],
@@ -423,6 +443,7 @@
             "name": "Subscription plan: daily coffee",
             "body": "One drink a day for a fixed monthly price.\n\n**Open points**\n- Does an unused day roll over?\n- Which drinks are included?\n- ~~Annual plan~~ dropped for now",
             "status": "planned",
+            "points": 3,
             "tags": ["frontend", "backend"]
           }
         ],
@@ -430,6 +451,7 @@
           {
             "name": "Crypto payment",
             "status": "planned",
+            "points": 2,
             "tags": ["backend"]
           }
         ],
@@ -438,6 +460,7 @@
           {
             "name": "Predictive order timing",
             "status": "planned",
+            "points": 5,
             "tags": ["ai", "backend"]
           }
         ],
@@ -446,6 +469,7 @@
             "name": "Drone delivery",
             "url": "https://jira.com/test-company/COF-17",
             "status": "planned",
+            "points": 3,
             "tags": ["hardware", "api"]
           }
         ],
@@ -454,11 +478,13 @@
             "name": "Staff scheduling",
             "url": "https://jira.com/test-company/COF-47",
             "status": "planned",
+            "points": 5,
             "tags": ["frontend", "backend"]
           },
           {
             "name": "Inventory low warnings",
             "status": "planned",
+            "points": 2,
             "tags": ["backend"]
           }
         ]
