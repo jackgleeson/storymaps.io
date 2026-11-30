@@ -224,7 +224,20 @@
             "color": "#fecdd3"
           }
         ],
-        [],
+        [
+          {
+            "name": "Show pickup time",
+            "status": "done",
+            "points": 2,
+            "tags": ["frontend", "backend"]
+          },
+          {
+            "name": "Email receipt",
+            "status": "done",
+            "points": 2,
+            "tags": ["backend"]
+          }
+        ],
         [
           {
             "name": "Real-time status updates",
@@ -353,7 +366,20 @@
             "tags": ["frontend", "backend"]
           }
         ],
-        [],
+        [
+          {
+            "name": "Save as a usual order",
+            "status": "in-progress",
+            "points": 3,
+            "tags": ["frontend", "backend"]
+          },
+          {
+            "name": "Share order with the group",
+            "status": "planned",
+            "points": 2,
+            "tags": ["frontend"]
+          }
+        ],
         [
           {
             "name": "Live barista queue position",
@@ -455,7 +481,14 @@
             "tags": ["backend"]
           }
         ],
-        [],
+        [
+          {
+            "name": "Suggest something for next time",
+            "status": "planned",
+            "points": 5,
+            "tags": ["ai", "backend"]
+          }
+        ],
         [
           {
             "name": "Predictive order timing",

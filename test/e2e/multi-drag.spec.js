@@ -135,9 +135,15 @@ test('a selection can be dropped lower in a slice when the dragged card has noth
 test('a selection dropped low in a slice where the dragged card\'s column is empty lands at that level', async ({ page }) => {
   // Big enough for the map to open at full size, so the dragged card keeps up with the mouse
   await page.setViewportSize({ width: 2400, height: 1400 });
+  // The sample has cards under every step, so the fifth column of V1 is emptied for this test
+  await page.route('**/samples/coffee-ordering.json', async (route) => {
+    const sample = await (await route.fetch()).json();
+    sample.slices[1].stories[4] = [];
+    await route.fulfill({ json: sample });
+  });
   await page.goto('/sample/coffee-ordering');
   await expect(slice(page, 1).locator('.story-card').first()).toBeVisible();
-  // In the MVP the fifth and sixth columns have a card each. In V1 the fifth is empty and the sixth has two.
+  // In the MVP the fifth and sixth columns have a card each. In V1 the fifth is now empty and the sixth has two.
   const dragged = column(slice(page, 0), 4).locator('.story-card[data-story-id]').first();
   const other = column(slice(page, 0), 5).locator('.story-card[data-story-id]').first();
   const below = column(slice(page, 1), 5).locator('.story-card[data-story-id]');
