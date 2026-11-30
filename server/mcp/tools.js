@@ -110,6 +110,14 @@ const linkFor = (ctx, site, given) => {
   return named && ctx.projects?.isMember(named[1], id) ? `${site}/p/${named[1]}/${id}` : mapLink(site, id);
 };
 
+// The name of something in a log entry, cut short the way the app cuts it
+const quoted = (name, max = 30) => {
+  const value = String(name || '');
+  return value ? ` "${value.length > max ? `${value.slice(0, max)}...` : value}"` : '';
+};
+// A log entry about cards: the card by name when there is one, a count when there are more
+const cardLog = (one, many, cards) => (cards.length === 1 ? `${one}${quoted(cards[0].name)}` : many(cards.length));
+
 const cardLine = (link, place) => {
   const { card } = place;
   const bits = [`id: ${place.id || '(none)'}`, `slice: ${place.slice}`, `step: ${place.step}`];
@@ -133,7 +141,8 @@ const withMap = async (ctx, args, env, fn) => {
 // Runs a change to a story map: checks the lock and the version, makes the change, takes the
 // backup, saves, and answers with what changed. change gets the map and its cards, changes the
 // map in place (or gives a whole new one as map), and gives back:
-//   said: one line for the answer, touched: the cards to list in it, lines: more lines to add
+//   said: one line for the answer, touched: the cards to list in it, lines: more lines to add,
+//   log: what the activity log says, worded the way the app words the same change
 const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
   const id = mapIdOf(args?.map);
   if (!id) return problem(BAD_MAP);
@@ -157,7 +166,7 @@ const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
     const next = result.map || map;
 
     const backup = await autoBackup(ctx, id, env.host);
-    const written = await ctx.writeMap(id, next, { src: 'ai' });
+    const written = await ctx.writeMap(id, next, { src: 'ai', logText: result.log || '' });
     if (!written) return problem(NO_STORE);
 
     const after = await ctx.loadAndSerialize(id, env.host);
@@ -602,7 +611,7 @@ export const TOOLS = [
     annotations: WRITE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map) => {
       const made = addCards(map, args);
-      return { said: `Added ${made.length} ${made.length === 1 ? 'card' : 'cards'}.`, touched: made };
+      return { said: `Added ${made.length} ${made.length === 1 ? 'card' : 'cards'}.`, touched: made, log: cardLog('Added card', n => `Added ${n} cards`, made) };
     }),
   },
   {
@@ -621,7 +630,7 @@ export const TOOLS = [
     annotations: WRITE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map, cards) => {
       const changed = updateCards(map, cards, args.cards);
-      return { said: `Changed ${changed.length} ${changed.length === 1 ? 'card' : 'cards'}.`, touched: changed };
+      return { said: `Changed ${changed.length} ${changed.length === 1 ? 'card' : 'cards'}.`, touched: changed, log: cardLog('Edited card', n => `Edited ${n} cards`, changed) };
     }),
   },
   {
@@ -632,7 +641,7 @@ export const TOOLS = [
     annotations: { ...WRITE, idempotentHint: true },
     run: (ctx, args, env) => changeMap(ctx, env, args, (map, cards) => {
       const changed = setStatus(map, cards, args.cards, args.status);
-      return { said: `Set ${changed.length} ${changed.length === 1 ? 'card' : 'cards'} to ${args.status === 'none' ? 'no status' : args.status}.`, touched: changed };
+      return { said: `Set ${changed.length} ${changed.length === 1 ? 'card' : 'cards'} to ${args.status === 'none' ? 'no status' : args.status}.`, touched: changed, log: cardLog('Changed card status', n => `Changed status of ${n} cards`, changed) };
     }),
   },
   {
@@ -648,7 +657,7 @@ export const TOOLS = [
     annotations: WRITE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map, cards) => {
       const moved = moveCards(map, cards, args.cards, { slice: args.to_slice, step: args.to_step });
-      return { said: `Moved ${moved.length} ${moved.length === 1 ? 'card' : 'cards'}.`, touched: moved };
+      return { said: `Moved ${moved.length} ${moved.length === 1 ? 'card' : 'cards'}.`, touched: moved, log: cardLog('Moved card', n => `Moved ${n} cards`, moved) };
     }),
   },
   {
@@ -659,7 +668,7 @@ export const TOOLS = [
     annotations: DESTRUCTIVE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map, cards) => {
       const gone = deleteCards(map, cards, args.cards);
-      return { said: `Deleted ${gone.length} ${gone.length === 1 ? 'card' : 'cards'}.`, lines: gone.map(place => `- ${place.card.name || '(no name)'} | slice: ${place.slice} | step: ${place.step}`) };
+      return { said: `Deleted ${gone.length} ${gone.length === 1 ? 'card' : 'cards'}.`, lines: gone.map(place => `- ${place.card.name || '(no name)'} | slice: ${place.slice} | step: ${place.step}`), log: cardLog('Deleted card', n => `Deleted ${n} cards`, gone.map(place => place.card)) };
     }),
   },
   {
@@ -670,7 +679,7 @@ export const TOOLS = [
     annotations: WRITE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map) => {
       addStep(map, args);
-      return { said: `Added the step "${String(args.name).trim()}".` };
+      return { said: `Added the step "${String(args.name).trim()}".`, log: `Added step${quoted(String(args.name).trim())}` };
     }),
   },
   {
@@ -681,7 +690,7 @@ export const TOOLS = [
     annotations: WRITE,
     run: (ctx, args, env) => changeMap(ctx, env, args, (map) => {
       addSlice(map, args);
-      return { said: `Added the slice "${String(args.name).trim()}".` };
+      return { said: `Added the slice "${String(args.name).trim()}".`, log: `Added slice${quoted(String(args.name).trim())}` };
     }),
   },
 

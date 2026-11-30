@@ -157,7 +157,10 @@ test('set_status marks cards by ID or by name, and a shared name is refused unti
   assert.match(await ok('set_status', { map: id, cards: [{ id: reserve }], status: 'done' }), /Nothing was different/);
   assert.match(await ok('set_status', { map: id, cards: [{ id: reserve }], status: 'none' }), /Set 1 card to no status/);
   await refused('set_status', { map: id, cards: [{ id: 'nope' }], status: 'done' }, /No card has the id/);
-  assert.match(await ok('get_log', { map: id }), /AI chat: Edited slices/);
+  // The log words it as the app does, and a change that made no difference adds nothing
+  const log = await ok('get_log', { map: id });
+  assert.match(log, /AI chat: Changed card status "Reserve a book"\n\S+  AI chat: Changed card status "Send a reminder"\n\S+  AI chat: Changed status of 2 cards/);
+  assert.equal(log.split('Changed').length - 1, 3);
 });
 
 test('add_cards, update_cards, move_cards and delete_cards change only the cards named', async () => {

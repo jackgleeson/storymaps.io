@@ -6,11 +6,14 @@
 //
 // Gives { updated_at, logged }, or null when the stored data can't be reached. src is the source
 // shown in the log ('cli' or 'ai'). restored logs the change as a restore, not a list of changes.
+// logText is what the log says when the caller knows what it changed; without it the log gets a
+// count of what differs.
 
-export const writeMap = async (ctx, mapId, body, { src = 'cli', restored = false } = {}) => {
+export const writeMap = async (ctx, mapId, body, { src = 'cli', restored = false, logText = '' } = {}) => {
   let logged = false;
   const logPush = (doc, result) => {
-    const entry = restored ? { text: 'Restored backup', ids: result?.ids || [] } : result;
+    const entry = restored ? { text: 'Restored backup', ids: result?.ids || [] }
+      : (result && logText ? { ...result, text: logText } : result);
     if (entry) { ctx.appendLogEntry(doc, entry.text, entry.ids, src); logged = true; }
   };
 
