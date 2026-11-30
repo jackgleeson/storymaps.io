@@ -418,6 +418,23 @@ test('a story map or project that is not there gets a clear answer from every to
   for (const name of ['get_project', 'delete_project']) await refused(name, { project: 'zzzzzzz9' }, /No project was found/);
 });
 
+test('a name longer than the app lets someone type is kept, and the chat is told so it can shorten it', async () => {
+  const id = await makeLibrary();
+  const long = 'Send a reminder by text message the day before a book is due back';
+  const added = await ok('add_cards', { map: id, slice: 'Later', step: 'Search', cards: [{ name: long }, { name: 'Short one' }] });
+  assert.match(added, /\n1 name is longer than 38 characters, the most the app lets someone type, so it is hard to read on the story map: "Send a reminder by text message the day before a book is due\.\.\."\. Shorten it with update_cards and put the rest in the details\.\n/);
+  // It is kept as given
+  assert.match(await ok('find_cards', { map: id, text: 'the day before' }), new RegExp(`^1 card\\n- ${long} `));
+  // Shortening it, with the rest in the details, clears the note
+  const fixed = await ok('update_cards', { map: id, cards: [{ name: long, set: { name: 'Text a reminder before the due date', details: long } }] });
+  assert.doesNotMatch(fixed, /longer than 38/);
+  // A whole story map is checked too, steps and all, and a new one from the template has none
+  const made = await ok('create_map', { yaml: `name: Long names\nsteps:\n  - A step with a name that runs on past the limit\nslices:\n  - name: MVP\n    cards:\n      A step with a name that runs on past the limit:\n        - name: ${long}\n` });
+  assert.match(made, /\n2 names are longer than 38 characters, the most the app lets someone type, so they are hard to read on the story map: "A step with a name that runs on past the limit", "Send a reminder/);
+  assert.doesNotMatch(await ok('create_map', { yaml: NEW_MAP_TEMPLATE }), /longer than 38/);
+  assert.doesNotMatch(await ok('set_status', { map: id, cards: [{ name: 'Short one' }], status: 'done' }), /longer than 38/);
+});
+
 test('an argument or a card field a tool does not have is refused by name, and nothing is done', async () => {
   // create_map with the story map under a name it does not take used to make a starter story map
   await refused('create_map', { name: 'Museum', json: '{"steps":[]}' }, /^create_map does not take "json"\. It takes: name, yaml, project\. Nothing was done\.$/);

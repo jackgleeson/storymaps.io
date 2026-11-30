@@ -102,6 +102,16 @@ describe('the MCP protocol', () => {
     assert.match(refused.error.message, /up to 10 messages/);
   });
 
+  test('a chat is told how long a name can be, in the instructions and where a name is given', async () => {
+    const { instructions } = (await ask('initialize', { protocolVersion: '2025-06-18' })).result;
+    assert.match(instructions, /A name on a card, step, user or activity is short: up to 38 characters, the most the app lets someone type\. Anything longer goes in the details of the card\./);
+    const { tools } = (await ask('tools/list')).result;
+    const tool = (name) => tools.find(t => t.name === name);
+    assert.match(tool('add_cards').inputSchema.properties.cards.items.properties.name.description, /Up to 38 characters/);
+    assert.match(tool('add_step').inputSchema.properties.name.description, /up to 38 characters/);
+    assert.match(tool('create_map').description, /Keep every name to 38 characters, on cards, steps, users and activities, and put the rest in the details\./);
+  });
+
   test('the card fields the tools describe are the ones a card takes', async () => {
     const { tools } = (await ask('tools/list')).result;
     const described = Object.keys(tools.find(t => t.name === 'add_cards').inputSchema.properties.cards.items.properties);
