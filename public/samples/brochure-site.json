@@ -135,11 +135,6 @@
             "tags": [
               "content"
             ]
-          },
-          {
-            "name": "Need brand guidelines from client",
-            "body": "Waiting on the client for:\n\n- [x] Logo files\n- [ ] Colour palette\n- [ ] Fonts\n\n*Chased on Monday.* Design can't finish without these.",
-            "color": "#a5f3fc"
           }
         ],
         [
@@ -202,10 +197,16 @@
             "name": "Animated hero",
             "url": "https://www.figma.com/",
             "status": "in-progress",
+            "points": 3,
             "tags": [
               "design",
               "dev"
             ]
+          },
+          {
+            "name": "Need brand guidelines from client",
+            "body": "Waiting on the client for:\n\n- [x] Logo files\n- [ ] Colour palette\n- [ ] Fonts\n\n*Chased on Monday.* The animated hero can't finish without these.",
+            "color": "#a5f3fc"
           },
           {
             "name": "Call to action button",
@@ -221,6 +222,7 @@
             "name": "Team photos",
             "url": "https://asana.com/test-company/WEB-20",
             "status": "in-progress",
+            "points": 2,
             "tags": [
               "content"
             ]
@@ -229,6 +231,7 @@
             "name": "Company history",
             "url": "https://asana.com/test-company/WEB-34",
             "status": "planned",
+            "points": 1,
             "tags": [
               "content"
             ]
@@ -239,6 +242,7 @@
             "name": "Service detail pages",
             "url": "https://asana.com/test-company/WEB-35",
             "status": "in-progress",
+            "points": 5,
             "tags": [
               "dev",
               "content"
@@ -249,6 +253,7 @@
             "body": "Three plans side by side, with the middle one marked **most popular**.\n\n> Do we show prices, or *from* prices with a call to action? Sales prefer the second.",
             "url": "https://asana.com/test-company/WEB-1",
             "status": "planned",
+            "points": 3,
             "tags": [
               "content"
             ]
@@ -258,6 +263,7 @@
           {
             "name": "Written testimonials",
             "status": "in-progress",
+            "points": 2,
             "tags": [
               "content"
             ]
@@ -265,6 +271,7 @@
           {
             "name": "Case studies",
             "status": "planned",
+            "points": 3,
             "tags": [
               "content",
               "design"
@@ -288,6 +295,7 @@
           {
             "name": "Social media links",
             "status": "in-progress",
+            "points": 1,
             "tags": [
               "dev"
             ]
@@ -309,6 +317,7 @@
           {
             "name": "Video background",
             "status": "planned",
+            "points": 3,
             "tags": [
               "design",
               "dev"
@@ -317,6 +326,7 @@
           {
             "name": "Live chat widget",
             "status": "planned",
+            "points": 5,
             "tags": [
               "dev"
             ]
@@ -326,6 +336,7 @@
           {
             "name": "Blog section",
             "status": "planned",
+            "points": 5,
             "tags": [
               "dev",
               "content"
@@ -335,6 +346,7 @@
             "name": "News & updates feed",
             "url": "https://asana.com/test-company/WEB-43",
             "status": "planned",
+            "points": 3,
             "tags": [
               "dev",
               "content"
@@ -349,6 +361,7 @@
           {
             "name": "Service comparison table",
             "status": "planned",
+            "points": 3,
             "tags": [
               "dev",
               "design"
@@ -359,6 +372,7 @@
             "body": "Start with the questions sales hear most:\n\n- How long does a project take?\n- What does it cost?\n- Do you work with our tools?\n\nMark up the page with [FAQ structured data](https://schema.org/FAQPage).",
             "url": "https://asana.com/test-company/WEB-24",
             "status": "planned",
+            "points": 2,
             "tags": [
               "content",
               "dev"
@@ -369,6 +383,7 @@
           {
             "name": "Video testimonials",
             "status": "planned",
+            "points": 3,
             "tags": [
               "content",
               "design"
@@ -377,6 +392,7 @@
           {
             "name": "Awards & certifications",
             "status": "planned",
+            "points": 1,
             "tags": [
               "content"
             ]
@@ -387,6 +403,7 @@
             "name": "Booking calendar",
             "url": "https://asana.com/test-company/WEB-27",
             "status": "planned",
+            "points": 5,
             "tags": [
               "dev"
             ]
@@ -395,6 +412,7 @@
             "name": "Newsletter signup",
             "url": "https://asana.com/test-company/WEB-10",
             "status": "planned",
+            "points": 2,
             "tags": [
               "dev"
             ]
@@ -421,5 +439,5 @@
       "label": "Edge cases"
     }
   ],
-  "notes": "## Client notes\n**Alice:** the client wants the site live for their trade show, so no scope creep.\n\n## Waiting on the client\n- [x] Logo files\n- [ ] Brand guidelines, for fonts and colours\n- [ ] Testimonial copy\n\n## Decisions\n- **Leo:** stock photos are placeholders. The real shoot is next week.\n- V1 is parked until the MVP is live.\n\nBefore launch, run through the [launch checklist](https://example.com/launch-checklist)."
+  "notes": "## Client notes\n**Alice:** the client wants the site live for their trade show, so no scope creep.\n\n## Waiting on the client\n- [x] Logo files\n- [ ] Brand guidelines, for fonts and colours\n- [ ] Testimonial copy\n\n## Decisions\n- **Leo:** stock photos are placeholders. The real shoot is next week.\n- V2 started once V1 was live. V3 is parked until then.\n\nBefore launch, run through the [launch checklist](https://example.com/launch-checklist)."
 }
