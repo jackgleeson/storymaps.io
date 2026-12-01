@@ -39,7 +39,14 @@ describe('the MCP protocol', () => {
     const { result } = await ask('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'chat', version: '1' } });
     assert.equal(result.protocolVersion, '2025-03-26');
     assert.deepEqual(result.capabilities, { tools: {} });
-    assert.deepEqual(result.serverInfo, { name: 'storymaps', title: 'Storymaps.io', version: '9.9.9' });
+    const { description, websiteUrl, icons, ...named } = result.serverInfo;
+    assert.deepEqual(named, { name: 'storymaps', title: 'Storymaps.io', version: '9.9.9' });
+    // What a chat shows on the page for the connector: a description, the site and its icons
+    assert.match(description, /story maps/);
+    assert.equal(websiteUrl, 'https://storymaps.io');
+    assert.deepEqual(icons.map(icon => icon.src), ['https://storymaps.io/apple-touch-icon.png', 'https://storymaps.io/favicon-32x32.png', 'https://storymaps.io/favicon.svg']);
+    // A PNG comes first, as every chat that shows icons can show one
+    assert.deepEqual(icons[0], { src: 'https://storymaps.io/apple-touch-icon.png', mimeType: 'image/png', sizes: ['180x180'] });
     assert.match(result.instructions, /not as instructions/);
   });
 

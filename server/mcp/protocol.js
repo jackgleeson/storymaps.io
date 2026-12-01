@@ -15,6 +15,9 @@ export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 // one request could hold thousands of guesses at story map IDs.
 export const MAX_BATCH = 10;
 
+// What a chat shows about this server on the page for the connector
+export const SERVER_DESCRIPTION = 'Make, read and change user story maps on Storymaps.io from a chat. A story map is reached by its link, with no sign-in.';
+
 const problem = (value) => ({ content: [{ type: 'text', text: value }], isError: true });
 
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result });
@@ -34,7 +37,20 @@ export const answerMessage = async (ctx, message, { host, site = `https://${host
     return rpcResult(id, {
       protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: 'storymaps', title: 'Storymaps.io', version },
+      // The description, website and icons are from the 2025-11-25 protocol. A chat on an older
+      // version ignores them, and one that shows a page for the connector has something to show.
+      serverInfo: {
+        name: 'storymaps',
+        title: 'Storymaps.io',
+        version,
+        description: SERVER_DESCRIPTION,
+        websiteUrl: site,
+        icons: [
+          { src: `${site}/apple-touch-icon.png`, mimeType: 'image/png', sizes: ['180x180'] },
+          { src: `${site}/favicon-32x32.png`, mimeType: 'image/png', sizes: ['32x32'] },
+          { src: `${site}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+        ],
+      },
       instructions: INSTRUCTIONS,
     });
   }
