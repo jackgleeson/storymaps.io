@@ -4,7 +4,7 @@
 // Notes are Markdown, shown formatted as in a card description (markdown-editor.js).
 
 import { markdownExtensions } from '/src/features/markdown-editor.js';
-import { enterAction } from '/src/core/story-lines.js';
+import { enterAction } from '/src/core/list-enter.js';
 import { mapLinkUrl, copyLink } from '/src/features/slice-links.js';
 
 let view = null;
@@ -129,7 +129,7 @@ const _createEditor = (parent) => {
             doc: _state.notes || '',
             extensions: [
                 // Formatting, shortcuts, links and lists. Ahead of the usual keys, so Ctrl+I is italic.
-                ...markdownExtensions(cmBundle, { enterAction }),
+                ...markdownExtensions(cmBundle, { enterAction, bar: document.getElementById('notesBar') }),
                 keymap.of([...defaultKeymap, ...historyKeymap]),
                 history(),
                 EditorView.lineWrapping,

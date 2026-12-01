@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { lineBlock, isFence, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget, balanceSelection, balancedCopy } from '../../src/core/markdown-marks.js';
-import { enterAction } from '../../src/core/story-lines.js';
+import { lineBlock, isFence, codeBlockAt, inlineMarks, markdownToHtml, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget, balanceSelection, balancedCopy } from '../../src/core/markdown-marks.js';
+import { enterAction } from '../../src/core/list-enter.js';
 
 const types = (line, start) => inlineMarks(line, start).map(m => `${m.type}:${line.slice(m.from, m.to)}`);
 
@@ -155,6 +155,15 @@ describe('hidden symbols and the cursor', () => {
     assert.equal(styledPieceAt(line, 18), null);
     assert.equal(styledPieceAt(line, 10, 'italic'), null);
   });
+
+  test('with edges, a cursor at either end of a piece is in it, as the bar shows it', () => {
+    const text = '**Arun:** Stripe';
+    for (const at of [0, 2, 5, 7, 9]) assert.equal(styledPieceAt(text, at, 'bold', true).type, 'bold');
+    assert.equal(styledPieceAt(text, 10, 'bold', true), null);
+    assert.equal(styledPieceAt(text, 0, 'italic', true), null);
+    // The bar shows Bold as on at each of those places
+    for (const at of [0, 2, 5, 7, 9]) assert.equal(formatState(text, at, at).bold, true);
+  });
 });
 
 describe('a selection that takes one end of a link and misses the other', () => {
@@ -205,5 +214,18 @@ describe('a selection that takes one end of a link and misses the other', () => 
     assert.deepEqual(balanceSelection(line, 4, 8), { also: [], back: [] });
     assert.deepEqual(balanceSelection(line, 2, 30), { also: [], back: [] });
     assert.deepEqual(balanceSelection(line, 5, 5), { also: [], back: [] });
+  });
+
+  test('lines are in a block of code when they sit between its two fence lines, or on them', () => {
+    // Fences on lines 2 and 5, and an open one on line 8 that runs to the end
+    assert.deepEqual(codeBlockAt([2, 5, 8], 3, 4), { open: 2, close: 5 });
+    assert.deepEqual(codeBlockAt([2, 5, 8], 2, 5), { open: 2, close: 5 });
+    assert.deepEqual(codeBlockAt([2, 5, 8], 9, 12), { open: 8, close: null });
+    // Before the block, after it, and a selection that starts outside it
+    assert.equal(codeBlockAt([2, 5, 8], 1, 1), null);
+    assert.equal(codeBlockAt([2, 5, 8], 6, 7), null);
+    assert.equal(codeBlockAt([2, 5, 8], 1, 4), null);
+    assert.equal(codeBlockAt([2, 5, 8], 4, 6), null);
+    assert.equal(codeBlockAt([], 1, 3), null);
   });
 });

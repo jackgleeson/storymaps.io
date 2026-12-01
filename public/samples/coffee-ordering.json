@@ -164,7 +164,7 @@
         [
           {
             "name": "View incoming orders",
-            "details": "**As a** barista\n**I want** new orders to appear on the shop tablet\n**So that** I can start them without checking a phone\n\nThe shop asked for the newest order at the **bottom** of the queue, the way paper tickets line up on the rail.\n\nTapping an order marks it **ready**, which sends the customer the push.\n\nStill to settle with them:\n- [x] First name and pickup time on each order\n- [ ] A sound for a new order, or is the shop too loud already?",
+            "details": "New orders appear on the shop tablet, so the barista can start them without checking a phone.\n\nThe shop asked for the newest order at the **bottom** of the queue, the way paper tickets line up on the rail.\n\nTapping an order marks it **ready**, which sends the customer the push.\n\nStill to settle with them:\n- [x] First name and pickup time on each order\n- [ ] A sound for a new order, or is the shop too loud already?",
             "url": "https://jira.com/test-company/COF-26",
             "status": "done",
             "points": 3,

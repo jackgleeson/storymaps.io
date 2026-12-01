@@ -95,7 +95,7 @@
         [
           {
             "name": "Email reminder 3 days before renewal",
-            "details": "**As a** subscriber\n**I want** an email before a subscription renews\n**So that** I can cancel in time\n\n## Acceptance criteria\n- [x] Sent 3 days before the renewal date\n- [x] Says the name, the cost and the date\n- [x] One email a day at most, however many renew",
+            "details": "A subscriber gets an email before a subscription renews, in time to cancel.\n\n## Done when\n- [x] Sent 3 days before the renewal date\n- [x] Says the name, the cost and the date\n- [x] One email a day at most, however many renew",
             "status": "done",
             "points": 3,
             "tags": [

@@ -90,10 +90,11 @@ export const limitSaid = (limit) => ({
 const TOO_MANY_BACKUPS = 'Too many backups were made in a short time. Try again in a minute.';
 const NO_STORE = 'The story map could not be saved. Try again.';
 
-const lockedMap = (site, id) => [
+// The link is the one the story map was named by, so someone working in a project is sent back to it
+const lockedMap = (site, link) => [
   'This story map is locked, so it can be read but not changed.',
   'Passwords are never taken in a chat, so do not ask for it.',
-  `Tell the person to open ${site}/${id}, choose Menu, then Unlock Map, and enter the password, then choose Menu, then Remove Lock. After that, try again.`,
+  `Tell the person to open ${link}, choose Menu, then Unlock Map, and enter the password, then choose Menu, then Remove Lock. After that, try again.`,
   `When the changes are made they can lock it again with Menu, then Lock Map (Read-only). Guide: ${site}/docs/lock-a-story-map`,
 ].join(' ');
 
@@ -180,7 +181,7 @@ const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
   return inTurn(id, async () => {
     const data = await ctx.loadAndSerialize(id, env.host);
     if (!data) return problem(NO_MAP);
-    if (data.locked) return problem(lockedMap(env.site, id));
+    if (data.locked) return problem(lockedMap(env.site, linkFor(ctx, env.site, args.map)));
     const { backups, ...map } = data;
     const version = bare(args.version);
     if (needVersion && !version) return problem('Give the version from get_map, so the story map is not replaced after someone else changed it.');
@@ -796,7 +797,7 @@ export const TOOLS = [
       return inTurn(id, async () => {
         const data = await ctx.loadAndSerialize(id, env.host);
         if (!data) return problem(NO_MAP);
-        if (data.locked) return problem(lockedMap(env.site, id));
+        if (data.locked) return problem(lockedMap(env.site, linkFor(ctx, env.site, args.map)));
         if (limited(env, ctx.isBackupRateLimited)) return problem(TOO_MANY_BACKUPS);
         const note = String(args.note || '').trim().slice(0, 500);
         // A note that starts like one of the app's own would be taken for an automatic backup
@@ -820,7 +821,7 @@ export const TOOLS = [
       return inTurn(id, async () => {
         const data = await ctx.loadAndSerialize(id, env.host);
         if (!data) return problem(NO_MAP);
-        if (data.locked) return problem(lockedMap(env.site, id));
+        if (data.locked) return problem(lockedMap(env.site, linkFor(ctx, env.site, args.map)));
         const backup = (data.backups || []).find(b => b.id === String(args.backup || '').trim());
         if (!backup) return problem('No backup has that id. Use list_backups to see the backups there are.');
         const before = await ctx.makeBackup(id, env.host, 'Auto: before restore', { single: true });

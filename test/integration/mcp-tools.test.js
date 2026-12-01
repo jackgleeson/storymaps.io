@@ -338,6 +338,16 @@ test('a locked story map is read but not changed, and no password is asked for',
   ]) await refused(name, { map: id, ...args }, advice);
   assert.equal(versionOf(await ok('get_info', { map: id })), version);
 
+  // The steps give the link the story map was named by: the plain link for an ID, and the project
+  // link when it was named by one, so someone working in a project is sent back to it
+  const said = async (map) => (await call('add_cards', { map, slice: 'Later', step: 'Return', cards: [{ name: 'New' }] })).text;
+  assert.match(await said(id), new RegExp(`Tell the person to open \\S+/${id}, choose Menu`));
+  assert.doesNotMatch(await said(id), /\/p\//);
+  const project = /\/p\/([a-z0-9]{8})/.exec(await ok('create_project', { name: 'Shelf', maps: [id] }))[1];
+  assert.match(await said(`https://storymaps.io/p/${project}/${id}`), new RegExp(`Tell the person to open \\S+/p/${project}/${id}, choose Menu`));
+  // A project it is not in does not get named
+  assert.doesNotMatch(await said(`https://storymaps.io/p/zzzzzzzz/${id}`), /\/p\//);
+
   // A copy of a locked story map is not locked
   const copyId = idIn(await ok('copy_map', { map: id }));
   assert.match(await ok('rename_map', { map: copyId, name: 'Free to change' }), /^Renamed/);

@@ -68,7 +68,7 @@
         [
           {
             "name": "Drink list with prices",
-            "details": "**As a** customer\n**I want** to see every drink with its price\n**So that** I can choose before I reach the counter\n\nThe shop already has this list on its till. See [COF-55](https://example.com/COF-55) for the design.\n\n## Acceptance criteria\n- [x] Drinks are grouped by **hot**, **iced** and **tea**\n- [x] Each drink shows its price\n- [ ] A sold out drink shows **Sold out**\n- [ ] The search box clears with `Esc`"
+            "details": "The customer sees every drink with its price, and can choose before reaching the counter.\n\nThe shop already has this list on its till. See [COF-55](https://example.com/COF-55) for the design.\n\n## Done when\n- [x] Drinks are grouped by **hot**, **iced** and **tea**\n- [x] Each drink shows its price\n- [ ] A sold out drink shows **Sold out**\n- [ ] The search box clears with `Esc`"
           }
         ],
         [
@@ -79,7 +79,7 @@
         [
           {
             "name": "Order summary with total",
-            "details": "The last look before paying. The layout is in the [checkout designs](https://example.com/designs/checkout).\n\n## Acceptance criteria\n- [x] Lists each drink with its **size** and extras\n- [x] Shows the total, with tax included\n- [ ] The pay button says the amount, such as `Pay £4.20`\n- [ ] An empty cart sends the customer back to the menu\n\n> Agreed with the shop: no tipping in the first release."
+            "details": "The last look before paying. The layout is in the [checkout designs](https://example.com/designs/checkout).\n\n## Done when\n- [x] Lists each drink with its **size** and extras\n- [x] Shows the total, with tax included\n- [ ] The pay button says the amount, such as `Pay £4.20`\n- [ ] An empty cart sends the customer back to the menu\n\n> Agreed with the shop: no tipping in the first release."
           }
         ],
         [

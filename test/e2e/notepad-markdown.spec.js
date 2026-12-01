@@ -37,7 +37,7 @@ test('the notepad shows Markdown formatted, and a click leaves it formatted', as
   // A click on bold text leaves it bold, with the formatting bar saying so
   await notes(page).locator('.cm-md-bold').click();
   expect(await shown(page)).not.toContain('**');
-  await expect(page.locator('.md-bar [aria-pressed="true"]')).toHaveAttribute('data-format', 'bold');
+  await expect(page.locator('#notesBar [aria-pressed="true"]')).toHaveAttribute('data-format', 'bold');
 });
 
 test('two people type in the notepad at once, each seeing it formatted', async ({ page, createMap, openSecondTab, pullMap }) => {
@@ -211,9 +211,13 @@ test('selected text keeps its formatting, and the formatting bar shows and chang
   await openNotes(page);
   await notes(page).click();
   await page.keyboard.type('Ship the **card payment** flow first\nAsk the baristas');
-  const bar = page.locator('.md-bar');
+  // The bar is along the bottom of the notepad, under the notes, with nothing pressed on plain words
+  const bar = page.locator('#notesBar');
   const pressed = () => bar.locator('[aria-pressed="true"]').evaluateAll(buttons => buttons.map(button => button.dataset.format));
-  await expect(bar).toBeHidden();
+  await expect(bar).toBeVisible();
+  const editorBox = await page.locator('#notesEditor').boundingBox();
+  expect((await bar.boundingBox()).y).toBeGreaterThanOrEqual(editorBox.y + editorBox.height - 1);
+  expect(await pressed()).toEqual([]);
 
   // A selected bold word stays bold, with no symbols showing, and the bar says it is bold
   await notes(page).locator('.cm-md-bold').dblclick();
@@ -248,9 +252,74 @@ test('selected text keeps its formatting, and the formatting bar shows and chang
   await page.locator('.dialog-btn-ok').click();
   await expect.poll(async () => (await pullMap(id)).notes).toBe('Ship the *card payment* flow first\n- [ ] [Ask the baristas](https://example.com/baristas)');
 
-  // Nothing selected, no bar
+  // With the cursor on plain words nothing is pressed
   await page.keyboard.press('Control+Home');
-  await expect(bar).toBeHidden();
+  await expect.poll(pressed).toEqual([]);
+});
+
+test('Bold comes off a piece with the cursor at its edge, where the bar shows it on', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  await notes(page).click();
+  await page.keyboard.type('**Arun:** payouts need testing\nFlow for **card payment**');
+  const bar = page.locator('#notesBar');
+  const bold = bar.locator('[data-format="bold"]');
+
+  // At the start of the line, before the bold words
+  await page.keyboard.press('Control+Home');
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await bold.click();
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('Arun: payouts need testing\nFlow for **card payment**');
+  await expect(bold).toHaveAttribute('aria-pressed', 'false');
+
+  // At the end of the line, after the bold words, with the shortcut
+  await page.keyboard.press('Control+End');
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Control+b');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('Arun: payouts need testing\nFlow for card payment');
+});
+
+test('Code on several lines makes a block of code, and takes it off again', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  await notes(page).click();
+  await page.keyboard.type('The call\nPOST /orders/42/pay\nAccept: **json**\nThen wait');
+  const code = page.locator('#notesBar [data-format="code"]');
+  const saved = async () => (await pullMap(id)).notes;
+
+  // Two whole lines selected: Code stays enabled, where the other styles for words do not
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+End');
+  await expect(code).toBeEnabled();
+  await expect(page.locator('#notesBar [data-format="bold"]')).toBeDisabled();
+  await code.click();
+  await expect.poll(saved).toBe('The call\n```\nPOST /orders/42/pay\nAccept: **json**\n```\nThen wait');
+  // Inside the block the symbols stay as typed, and Code shows as on
+  await expect(notes(page).locator('.cm-md-bold')).toHaveCount(0);
+  await expect(code).toHaveAttribute('aria-pressed', 'true');
+
+  // A second click takes the block off and keeps the lines
+  await code.click();
+  await expect.poll(saved).toBe('The call\nPOST /orders/42/pay\nAccept: **json**\nThen wait');
+  await expect(code).toHaveAttribute('aria-pressed', 'false');
+
+  // The shortcut does the same, and with only a cursor in a block it takes the block off
+  await page.keyboard.press('Control+e');
+  await expect.poll(saved).toBe('The call\n```\nPOST /orders/42/pay\nAccept: **json**\n```\nThen wait');
+  await page.keyboard.press('ArrowLeft');
+  await expect(code).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Control+e');
+  await expect.poll(saved).toBe('The call\nPOST /orders/42/pay\nAccept: **json**\nThen wait');
+
+  // On one line, Code is still code inside a sentence
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('Shift+End');
+  await code.click();
+  await expect.poll(saved).toBe('`The call`\nPOST /orders/42/pay\nAccept: **json**\nThen wait');
 });
 
 test('with hidden symbols, the arrow keys and Backspace act on the letters, and typing beside bold text is plain', async ({ page, createMap, pullMap }) => {

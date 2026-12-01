@@ -164,7 +164,7 @@
         [
           {
             "name": "Select dates and guest count",
-            "details": "## Acceptance criteria\n- [x] Dates that are already booked can't be picked\n- [x] Check-out must be after check-in\n- [x] The guest count can't go over what the listing sleeps\n- [x] The price updates as the dates change",
+            "details": "## Done when\n- [x] Dates that are already booked can't be picked\n- [x] Check-out must be after check-in\n- [x] The guest count can't go over what the listing sleeps\n- [x] The price updates as the dates change",
             "status": "done",
             "points": 2,
             "tags": ["frontend"]
@@ -243,7 +243,7 @@
         [
           {
             "name": "Accept or decline booking",
-            "details": "**As a** host\n**I want** to accept or decline a booking request\n**So that** I stay in control of who stays\n\nThe host has **24 hours** to answer. After that the request expires and the guest is told.",
+            "details": "The host accepts or declines each booking request, so they stay in control of who stays.\n\nThe host has **24 hours** to answer. After that the request expires and the guest is told.",
             "status": "done",
             "points": 3,
             "tags": ["frontend", "backend"]

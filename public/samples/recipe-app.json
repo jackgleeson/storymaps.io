@@ -100,7 +100,7 @@
           },
           {
             "name": "Step-by-step instructions",
-            "details": "**As a** home cook\n**I want** one step on screen at a time\n**So that** I can follow along with messy hands\n\n- [x] Large text that reads from across the kitchen\n- [x] Swipe or tap to move on\n- [x] The ingredients for the step are shown with it",
+            "details": "One step on screen at a time, so a home cook can follow along with messy hands.\n\n- [x] Large text that reads from across the kitchen\n- [x] Swipe or tap to move on\n- [x] The ingredients for the step are shown with it",
             "url": "https://asana.com/test-company/REC-45",
             "status": "done",
             "points": 3,
@@ -151,7 +151,7 @@
           },
           {
             "name": "Add ingredients",
-            "details": "**As a** cook sharing a recipe\n**I want** to list the ingredients one per line\n**So that** others can shop for them\n\n## Acceptance criteria\n- [x] Each ingredient has an amount, a unit and a name\n- [x] Ingredients can be dragged into a new order\n- [x] A recipe can't be saved with no ingredients",
+            "details": "A cook sharing a recipe lists the ingredients one per line, so others can shop for them.\n\n## Done when\n- [x] Each ingredient has an amount, a unit and a name\n- [x] Ingredients can be dragged into a new order\n- [x] A recipe can't be saved with no ingredients",
             "url": "https://asana.com/test-company/REC-36",
             "status": "done",
             "points": 3,

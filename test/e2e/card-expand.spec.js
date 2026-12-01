@@ -245,12 +245,13 @@ test('Tab stays in the open card', async ({ page, createMap }) => {
 
   // Forward from the title, through the last control and round to the first
   const seen = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Tab');
     seen.push(await focused());
     await expect(modal.locator(':focus')).toHaveCount(1);
   }
-  expect(seen.slice(4)).toEqual(['card-expand-toggle', 'cardExpandCopyLink', 'cardExpandModalClose', 'cardExpandName']);
+  // The formatting bar is worked with the mouse or the shortcuts, so Tab passes it by
+  expect(seen).toEqual(['cm-content', 'card-expand-toggle', 'cardExpandCopyLink', 'cardExpandModalClose', 'cardExpandName']);
 
   // And back the other way from the first control
   await page.locator('#cardExpandCopyLink').focus();

@@ -18,7 +18,8 @@ const loadCodeMirror = () => {
 // textarea: the details textarea in the page.
 // onInput: called after the person types or pastes. onBlur: called when the box loses focus.
 // enterAction(text, from, to): what Enter does at the cursor, or null for a plain new line.
-export const createBodyBox = (textarea, { onInput, onBlur, enterAction }) => {
+// bar: the element that holds the formatting bar, which is empty until the editor has loaded.
+export const createBodyBox = (textarea, { onInput, onBlur, enterAction, bar }) => {
     let view = null;
     let readOnly = textarea.readOnly;
     let lock = null;
@@ -71,7 +72,7 @@ export const createBodyBox = (textarea, { onInput, onBlur, enterAction }) => {
         extensions: [
             cm.history(),
             // Formatting, shortcuts, links, lists and the clipboard (markdown-editor.js)
-            ...markdownExtensions(cm, { enterAction }),
+            ...markdownExtensions(cm, { enterAction, bar }),
             cm.keymap.of([...cm.defaultKeymap, ...cm.historyKeymap]),
             cm.EditorView.lineWrapping,
             cm.placeholder(textarea.placeholder),
@@ -151,8 +152,6 @@ export const createBodyBox = (textarea, { onInput, onBlur, enterAction }) => {
             textarea.readOnly = readOnly;
             if (view) view.dispatch({ effects: lock.reconfigure(lockExtensions()) });
         },
-        get selectionEnd() { return view ? view.state.selection.main.to : textarea.selectionEnd; },
-        resize: () => { if (!view) resizeTextarea(); },
-        replace
+        resize: () => { if (!view) resizeTextarea(); }
     };
 };

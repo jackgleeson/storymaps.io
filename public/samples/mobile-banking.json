@@ -155,7 +155,7 @@
         [
           {
             "name": "Email and password login",
-            "details": "**As a** customer\n**I want** to log in with my email and password\n**So that** only I can see my accounts\n\nSecurity asked for two things, and both are in:\n\n- Passwords are never shown or logged\n- The error is the same for a wrong email and a wrong password, so nobody can test which emails have accounts",
+            "details": "The customer logs in with their email and password, so only they can see their accounts.\n\nSecurity asked for two things, and both are in:\n\n- Passwords are never shown or logged\n- The error is the same for a wrong email and a wrong password, so nobody can test which emails have accounts",
             "url": "https://phabricator.com/test-company/T202",
             "status": "done",
             "points": 3,
@@ -199,7 +199,7 @@
         [
           {
             "name": "Summary screen",
-            "details": "The customer checks everything before any money moves.\n\n## Acceptance criteria\n- [x] Shows the recipient's name and account number\n- [x] Shows the amount and the account it leaves\n- [x] **Edit** goes back with nothing lost\n- [x] Nothing is sent until **Confirm** is pressed",
+            "details": "The customer checks everything before any money moves.\n\n## Done when\n- [x] Shows the recipient's name and account number\n- [x] Shows the amount and the account it leaves\n- [x] **Edit** goes back with nothing lost\n- [x] Nothing is sent until **Confirm** is pressed",
             "url": "https://phabricator.com/test-company/T275",
             "status": "done",
             "points": 2,

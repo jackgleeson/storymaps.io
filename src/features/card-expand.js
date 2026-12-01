@@ -9,7 +9,7 @@ import { getProvider } from '/src/core/yjs.js';
 import { showToast } from '/src/core/modals.js';
 import { CARD_COLORS, STATUS_OPTIONS, TITLE_MAX_LENGTH, el, isValidUrl, ownColor } from '/src/core/constants.js';
 import { createPointsInput, createTagEditor, markLegendSwatch, patchCardForItem, sliceClosedLabel } from '/src/ui/ui.js';
-import { STORY_LINES, addLines, enterAction } from '/src/core/story-lines.js';
+import { enterAction } from '/src/core/list-enter.js';
 import { createBodyBox } from '/src/features/body-editor.js';
 
 let _deps = {};
@@ -58,11 +58,7 @@ const autoResizeExpandName = () => {
 };
 
 
-// Story line chips are for cards in slices, not the user, activity and step rows above them
 const inCards = (cardMap, item) => Object.values(cardMap || {}).some(cards => cards.includes(item));
-const isSliceCard = (item) =>
-    state.slices.some(slice => inCards(slice.cards, item))
-    || state.partialMaps.some(pm => Object.values(pm.cards || {}).some(cards => inCards(cards, item)));
 
 // Where a card sits on the map: its step and slice, with the slice closed or complete if it is, or
 // the partial it's in. Cards in the user and activity rows have no place to show.
@@ -362,7 +358,6 @@ export const refreshFromRemote = () => {
     showText(dom.cardExpandName, card.name, autoResizeExpandName);
     body.show(card.details || '');
     setModalColour(shownColorOf(card));
-    dom.cardExpandChips.hidden = !_editable || !isSliceCard(card);
     renderPlace(card);
     if (footerValues(card) !== _footerShown) refreshFooter();
 };
@@ -432,7 +427,6 @@ const showEditors = () => {
     }
     dom.cardExpandEditing.replaceChildren(...pills);
     dom.cardExpandEditing.hidden = pills.length === 0;
-    dom.cardExpandChips.querySelectorAll('button').forEach(chip => { chip.disabled = body.readOnly; });
 };
 
 const watchEditors = () => {
@@ -447,7 +441,6 @@ const stopWatchingEditors = () => {
     _awareness?.off('change', showEditors);
     _awareness = null;
     dom.cardExpandEditing.hidden = true;
-    dom.cardExpandChips.querySelectorAll('button').forEach(chip => { chip.disabled = false; });
 };
 
 // What sits behind an open card. While a card is open none of it takes focus, so Tab can't land
@@ -487,7 +480,7 @@ const applyLock = () => {
     }
     dom.cardExpandName.readOnly = !editable;
     body.readOnly = !editable;
-    dom.cardExpandChips.hidden = !editable || !isSliceCard(_expandedItem);
+    dom.cardExpandBar.hidden = !editable;
     renderFooter(openCard, editable);
     showEditors();
 };
@@ -509,7 +502,7 @@ export const openExpandModal = (item, { readOnly = false, focus = true } = {}) =
     dom.cardExpandName.readOnly = !editable;
     body.readOnly = !editable;
     setModalColour(shownColorOf(item));
-    dom.cardExpandChips.hidden = !editable || !isSliceCard(item);
+    dom.cardExpandBar.hidden = !editable;
     renderPlace(item);
     renderFooter(openCard, editable);
     watchEditors();
@@ -580,17 +573,12 @@ export const initListeners = () => {
             claim('body');
         },
         onBlur: () => { if (_claimed === 'body') release(); },
-        enterAction: (text, from, to) => (_expandedItem ? enterAction(text, from, to) : null)
+        enterAction: (text, from, to) => (_expandedItem ? enterAction(text, from, to) : null),
+        bar: dom.cardExpandBar
     });
 
     dom.cardExpandName.addEventListener('input', () => claim('name'));
     dom.cardExpandName.addEventListener('blur', () => { if (_claimed === 'name') release(); });
-
-    dom.cardExpandChips.addEventListener('click', (e) => {
-        const chip = e.target.closest('[data-lines]');
-        if (!chip || !_expandedItem || body.readOnly) return;
-        body.replace(addLines(body.value, body.selectionEnd, STORY_LINES[chip.dataset.lines]));
-    });
 
     dom.cardExpandModal.addEventListener('keydown', keepTabInCard);
     onLockChange(applyLock);

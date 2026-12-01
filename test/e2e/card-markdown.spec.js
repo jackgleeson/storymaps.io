@@ -43,23 +43,31 @@ test('a description shows its Markdown formatted, with the symbols hidden', asyn
 test('a click on a formatted piece keeps it formatted, and the formatting bar says what it is', async ({ page, createMap }) => {
   await openMap(page, await createMap(MAP), 1);
   await open(page);
-  // Each editor has its own bar, and only the one in use shows
-  const bar = page.locator('.md-bar:visible');
+  // The bar sits under the details, above the status row
+  const bar = page.locator('#cardExpandBar');
+  await expect(bar).toBeVisible();
+  const boxes = await page.evaluate(() => ['.card-expand-md', '#cardExpandBar', '#cardExpandFooter'].map(s => document.querySelector(s).getBoundingClientRect().top));
+  expect(boxes[0]).toBeLessThan(boxes[1]);
+  expect(boxes[1]).toBeLessThan(boxes[2]);
   await description(page).locator('.cm-md-bold').click();
   let text = await shown(page);
   expect(text).toContain('no quick way');
   expect(text).not.toContain('**');
   expect(text).not.toContain('##');
-  await expect(bar).toHaveCount(1);
   await expect(bar.locator('[aria-pressed="true"]')).toHaveAttribute('data-format', 'bold');
 
-  // A heading keeps its symbols hidden with the cursor on it too, and has no bar until
-  // something is selected
+  // A heading keeps its symbols hidden with the cursor on it too, and the bar says it is one
   await page.keyboard.press('Control+Home');
   text = await shown(page);
   expect(text).toContain('Problem');
   expect(text).not.toContain('##');
-  await expect(bar).toHaveCount(0);
+  await expect(bar.locator('[aria-pressed="true"]')).toHaveAttribute('data-format', 'heading');
+  // Pressed again, the heading is plain words
+  await bar.locator('[data-format="heading"]').click();
+  await expect(description(page).locator('.cm-md-heading')).toHaveCount(0);
+  await expect(bar.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await bar.locator('[data-format="heading"]').click();
+  await expect(description(page).locator('.cm-md-heading')).toHaveText('Problem');
 
   // Esc leaves the details with the card still open, and a second Esc closes the card
   await page.keyboard.press('Escape');
@@ -264,19 +272,19 @@ test('opening a card and clicking the end of a line leave the last link as a lin
   expect(await shown(page)).toContain('[here](https://example.com/work)');
 });
 
-test('a card open when the story map is locked loses its template buttons and can no longer be typed in', async ({ page, createMap, request, pullMap }) => {
+test('a card open when the story map is locked loses its formatting bar and can no longer be typed in', async ({ page, createMap, request, pullMap }) => {
   const { createHash } = await import('node:crypto');
   const id = await createMap(MAP);
   await openMap(page, id, 1);
   await open(page);
-  const chips = page.locator('#cardExpandChips');
-  await expect(chips).toBeVisible();
+  const bar = page.locator('#cardExpandBar');
+  await expect(bar).toBeVisible();
 
   // Someone else locks the story map while the card is open
   const passwordHash = createHash('sha256').update('secret').digest('hex');
   expect((await request.post(`/api/lock/${id}`, { data: { passwordHash } })).status()).toBe(200);
   await expect(page.locator('body')).toHaveClass(/read-only-mode/, { timeout: 10000 });
-  await expect(chips).toBeHidden();
+  await expect(bar).toBeHidden();
   await expect(description(page)).toHaveAttribute('contenteditable', 'false');
 
   // A card opened straight from its link on the locked story map has none either
@@ -285,9 +293,9 @@ test('a card open when the story map is locked loses its template buttons and ca
   await page.goto(`/${id}#card-${cardId}`);
   await expect(page.locator('#cardExpandModal')).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/read-only-mode/);
-  await expect(chips).toBeHidden();
+  await expect(bar).toBeHidden();
   const before = JSON.stringify((await pullMap(id)).slices);
-  await chips.locator('button').first().evaluate(el => el.click());
+  await bar.locator('button').first().evaluate(el => el.click());
   await page.waitForTimeout(500);
   expect(JSON.stringify((await pullMap(id)).slices)).toBe(before);
 });

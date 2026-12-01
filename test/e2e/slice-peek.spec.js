@@ -437,5 +437,5 @@ test('in focus mode a card with a description keeps its expand button, in an ope
   await expect.poll(() => expand.evaluate(el => getComputedStyle(el).opacity)).toBe('0.5');
   await expand.click();
   await expect(page.locator('#cardExpandModal')).toBeVisible();
-  await expect(page.locator('#cardExpandChips')).toBeHidden();
+  await expect(page.locator('#cardExpandBar')).toBeHidden();
 });

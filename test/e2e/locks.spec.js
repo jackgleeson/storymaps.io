@@ -163,7 +163,7 @@ slices:
   await page.goto(`/${id}#card-${cardId}`);
   await expect(page.getByText('Enter your name for live collaboration')).toBeVisible();
   await expect(page.locator('#cardExpandModal')).toBeVisible();
-  await expect(page.locator('#cardExpandChips')).toBeHidden();
+  await expect(page.locator('#cardExpandBar')).toBeHidden();
   await expect(page.locator('#cardExpandName')).toHaveJSProperty('readOnly', true);
   await expect(page.locator('.card-expand-md .cm-content')).toHaveAttribute('contenteditable', 'false');
 });

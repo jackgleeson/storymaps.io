@@ -27,6 +27,18 @@ export const lineBlock = (line) => {
 // Backticks later on the line mean code inside a sentence that happens to start the line
 export const isFence = (line) => /^[ \t]*(```+[^`]*|~~~+.*)$/.test(line);
 
+// The block of code that holds lines "first" to "last", counted from 1. "fences" are the numbers
+// of the lines that open or close a block, in order: the first opens one, the next closes it, and
+// so on. Gives the lines that open and close the block, with close null for one that runs to the
+// end of the text. null when the lines aren't all in one block.
+export const codeBlockAt = (fences, first, last) => {
+    for (let i = 0; i < fences.length; i += 2) {
+        const open = fences[i], close = fences[i + 1] ?? null;
+        if (open <= first && (close === null || last <= close)) return { open, close };
+    }
+    return null;
+};
+
 // The formatted pieces of a line, from the offset "start" on (past a list or heading marker).
 // Each has its whole range (from, to), the symbols at each end (open, close) where it has any, a
 // type, and for a link its url.
@@ -187,9 +199,11 @@ const WORD_STYLES = new Set(['bold', 'italic', 'strike', 'code']);
 const styledPieces = (line) => inlineMarks(line).filter(mark => WORD_STYLES.has(mark.type) && mark.open);
 
 // The bold, italic, struck out or code piece with offset "at" among its words, not at their edge.
-// The innermost one, or the one of the given type.
-export const styledPieceAt = (line, at, type) => styledPieces(line)
-    .filter(mark => (!type || mark.type === type) && at > mark.open[1] && at < mark.close[0])
+// The innermost one, or the one of the given type. With "edges", a cursor right at either end of
+// the piece counts too, inside or outside its symbols: the formatting bar shows the style as on
+// there, so turning it off there has to find the piece.
+export const styledPieceAt = (line, at, type, edges = false) => styledPieces(line)
+    .filter(mark => (!type || mark.type === type) && (edges ? at >= mark.from && at <= mark.to : at > mark.open[1] && at < mark.close[0]))
     .sort((a, b) => (a.to - a.from) - (b.to - b.from))[0] || null;
 
 // Where a cursor at offset "at" goes so that it isn't among hidden symbols or just inside them,

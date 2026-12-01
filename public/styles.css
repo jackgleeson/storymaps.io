@@ -7527,52 +7527,59 @@ html.dark-mode .connection-notice.is-online::before {
     text-indent: 0;
 }
 
-/* The formatting bar above selected text in the notepad and in card details. Dark in both
-   themes, so it stands apart from the card or the note under it. */
+/* The formatting bar: a row of buttons that stays beside the text, under the details of an open
+   card and along the top of the notepad (src/features/markdown-editor.js). Its colours come from
+   where it sits. It is in two groups, which wrap onto two rows where one row is too narrow. */
 .md-bar {
-    position: fixed;
-    z-index: 2050;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 2px;
-    padding: 4px;
-    border-radius: 10px;
-    background: #1e293b;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3);
+    gap: 0 2px;
+    --bar-ink: var(--color-text-secondary);
+    --bar-hover: var(--color-border-subtle);
+    --bar-on: #0f766e;
+    --bar-on-ink: #ffffff;
+    --bar-line: var(--color-border);
 }
 
-.md-bar[hidden] {
+.md-bar[hidden],
+.md-bar:empty {
     display: none;
 }
 
-html.dark-mode .md-bar {
-    border: 1px solid #475569;
+.md-bar-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
 }
 
 .md-bar-button {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
-    height: 32px;
-    padding: 0 6px;
+    min-width: 28px;
+    height: 26px;
+    padding: 0 5px;
     border: none;
     border-radius: 6px;
     background: none;
-    color: #ffffff;
+    color: var(--bar-ink);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
 }
 
-.md-bar-button:hover {
-    background: #334155;
+@media (hover: hover) {
+    .md-bar-button:hover {
+        background: var(--bar-hover);
+    }
 }
 
 .md-bar-button[aria-pressed="true"] {
-    background: #0d9488;
+    background: var(--bar-on);
+    color: var(--bar-on-ink);
 }
 
 .md-bar-button:disabled {
@@ -7582,16 +7589,86 @@ html.dark-mode .md-bar {
 }
 
 .md-bar-bold { font-weight: 800; }
-.md-bar-italic { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 16px; }
+.md-bar-italic { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 15px; }
 .md-bar-strike { text-decoration: line-through; }
-.md-bar-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
-.md-bar-quote { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; padding-top: 8px; }
+.md-bar-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+.md-bar-quote { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; padding-top: 7px; }
 
 .md-bar-divider {
     width: 1px;
-    height: 20px;
-    margin: 0 4px;
-    background: #475569;
+    height: 16px;
+    margin: 0 5px;
+    background: var(--bar-line);
+}
+
+/* Under the details of an open card. Fixed colours taken from the card ink, like the footer,
+   because the card keeps its pastel colour in dark mode. */
+.card-expand-bar {
+    flex-shrink: 0;
+    margin: 8px 0 -6px -6px;
+    --bar-ink: var(--card-ink);
+    --bar-hover: rgba(255, 255, 255, 0.6);
+    --bar-on: rgba(0, 0, 0, 0.14);
+    --bar-on-ink: var(--card-ink);
+    --bar-line: rgba(0, 0, 0, 0.2);
+}
+
+.card-expand-bar .md-bar-button {
+    min-width: 30px;
+    height: 28px;
+    font-size: 14px;
+}
+
+.card-expand-bar .md-bar-button:focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 1px;
+}
+
+/* Along the bottom of the notepad, above the tabs, as it is under the details of a card. Not
+   there on a story map that can't be changed. */
+.notes-bar {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-top: 1px solid var(--color-border-subtle);
+    background: var(--color-bg-sunken);
+}
+
+.notes-bar.md-bar-locked {
+    display: none;
+}
+
+/* A finger needs more to press: the buttons are taller and share one row between them. */
+@media (pointer: coarse) {
+    .md-bar {
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+
+    .md-bar-group {
+        flex: 1 1 0;
+        gap: 0;
+    }
+
+    .md-bar-button,
+    .card-expand-bar .md-bar-button {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 40px;
+        padding: 0;
+        font-size: 15px;
+    }
+
+    .md-bar-divider {
+        display: none;
+    }
+
+    .card-expand-bar {
+        margin-left: 0;
+    }
+
+    .notes-bar {
+        padding: 2px 6px;
+    }
 }
 
 /* The name beside the cursor of someone else, which would take the indent of a list item and
@@ -7734,55 +7811,6 @@ html.dark-mode .notes-editor {
 .card-expand-name:read-only,
 .card-expand-body:read-only {
     cursor: default;
-}
-
-.card-expand-chip:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-/* Story line chips between the title and the body. Fixed colours, like the footer, because the
-   modal keeps its pastel card colour in dark mode. */
-.card-expand-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    flex-shrink: 0;
-    margin-bottom: 8px;
-}
-
-.card-expand-chips[hidden] {
-    display: none;
-}
-
-.card-expand-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 2px 9px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.55);
-    color: var(--card-ink);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.5;
-    cursor: pointer;
-}
-
-.card-expand-chip:hover {
-    background: rgba(255, 255, 255, 0.95);
-    color: var(--card-ink);
-}
-
-.card-expand-chip:focus-visible {
-    outline: 2px solid #0f766e;
-    outline-offset: 1px;
-}
-
-.card-expand-chip > span {
-    color: var(--card-muted);
 }
 
 .card-expand-name::-webkit-scrollbar,
@@ -8196,14 +8224,6 @@ button.card-expand-status-option:hover {
 
     .card-expand-show-less {
         padding: 8px 10px;
-    }
-
-    .card-expand-chips {
-        gap: 6px;
-    }
-
-    .card-expand-chip {
-        padding: 5px 12px;
     }
 
     .card-expand-status {

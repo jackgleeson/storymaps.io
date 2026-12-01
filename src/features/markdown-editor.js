@@ -6,7 +6,7 @@
 
 import { isValidUrl, withScheme } from '/src/core/constants.js';
 import { showPrompt, showAlert } from '/src/core/modals.js';
-import { lineBlock, isFence, inlineMarks, markdownToHtml, balanceSelection, balancedCopy, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
+import { lineBlock, isFence, codeBlockAt, inlineMarks, markdownToHtml, balanceSelection, balancedCopy, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
 
 const MAX_FORMATTED_DOC = 200_000;
 
@@ -109,7 +109,7 @@ const buildPreview = (cm) => {
         // With a mouse, clicked or selected text keeps its formatting and hides its symbols: the
         // formatting bar shows what is on and changes it. Symbols show only while they are being
         // typed by hand. A link still shows its Markdown with the cursor inside it, which is
-        // where its pencil puts it. On a touch screen there is no bar, and the cursor or a
+        // where its pencil puts it. On a touch screen the cursor or a
         // selection shows the symbols of the piece it is on.
         const cursors = !typing || (FINE_POINTER && pointerDown) ? [] : state.selection.ranges.filter(r => r.empty || !FINE_POINTER);
         const ranges = FINE_POINTER && !typingSymbols ? [] : cursors;
@@ -288,8 +288,8 @@ const wrapSelection = (v, sym) => {
     const line = v.state.doc.lineAt(from);
     if (to > line.to) return false;
     if (from === to) {
-        // A cursor inside a piece that has this style takes the style off the piece
-        const piece = FINE_POINTER && styledPieceAt(line.text, from - line.from, STYLE_OF[sym]);
+        // A cursor in a piece that has this style, or right at its edge, takes the style off the piece
+        const piece = styledPieceAt(line.text, from - line.from, STYLE_OF[sym], true);
         if (!piece) {
             v.dispatch({ changes: { from, insert: sym + sym }, selection: { anchor: from + sym.length }, userEvent: 'input' });
             return true;
@@ -379,100 +379,140 @@ const BAR_BUTTONS = [
     ['heading', 'Heading', 'H'], ['bullet', 'Bullet list', LIST_ICON], ['number', 'Numbered list', '1.'], ['task', 'Tick box', TICK_ICON], ['quote', 'Quote', '&rdquo;'],
 ];
 
+// The numbers of the lines that open or close a block of code, worked out once for each text
+const fenceCache = new WeakMap();
+const fenceLines = (doc) => {
+    let fences = fenceCache.get(doc);
+    if (!fences) {
+        fences = [];
+        let number = 0;
+        for (const text of doc.iterLines()) { number++; if (isFence(text)) fences.push(number); }
+        fenceCache.set(doc, fences);
+    }
+    return fences;
+};
+// The last line of a selection. One that ends at the very start of a line stops at the line before.
+const lastLineOf = (doc, from, to) => {
+    const line = doc.lineAt(to);
+    return to > from && to === line.from && line.number > 1 ? doc.line(line.number - 1) : line;
+};
+// The block of code the whole selection is in, if it is in one
+const codeBlockOf = (state, from, to) => codeBlockAt(fenceLines(state.doc), state.doc.lineAt(from).number, lastLineOf(state.doc, from, to).number);
+
+// Code for more than one line: the selected lines become a block of code, with a ``` line above
+// and below. In a block already, the two ``` lines come off and the lines stay.
+const toggleCodeBlock = (v) => {
+    if (v.state.readOnly) return false;
+    const { doc } = v.state;
+    const { from, to } = v.state.selection.main;
+    const block = codeBlockOf(v.state, from, to);
+    if (block) {
+        const open = doc.line(block.open);
+        const close = block.close ? doc.line(block.close) : null;
+        // Each ``` line goes with the line break after it, or the one before it at the end of the text
+        const changes = [open.to < doc.length ? { from: open.from, to: open.to + 1 } : { from: Math.max(open.from - 1, 0), to: open.to }];
+        if (close) changes.push(close.to < doc.length ? { from: close.from, to: close.to + 1 } : { from: close.from - 1 > open.to ? close.from - 1 : close.from, to: close.to });
+        const change = v.state.changes(changes);
+        v.dispatch({ changes: change, selection: v.state.selection.map(change), userEvent: 'input' });
+        return true;
+    }
+    const first = doc.lineAt(from);
+    const last = lastLineOf(doc, from, to);
+    // Lines that hold part of another block can't go inside a new one
+    if (fenceLines(doc).some(number => number >= first.number && number <= last.number)) return true;
+    v.dispatch({
+        changes: [{ from: first.from, insert: '```\n' }, { from: last.to, insert: '\n```' }],
+        selection: { anchor: first.from + 4, head: last.to + 4 },
+        userEvent: 'input',
+    });
+    return true;
+};
+
+// The Code button and its shortcut: code inside a sentence for words on one line, and a block of
+// code for a selection of several lines or for anything already in a block
+const toggleCode = (v) => {
+    const { from, to } = v.state.selection.main;
+    const severalLines = lastLineOf(v.state.doc, from, to).number > v.state.doc.lineAt(from).number;
+    return severalLines || codeBlockOf(v.state, from, to) ? toggleCodeBlock(v) : wrapSelection(v, '`');
+};
+
 export const applyFormat = (v, kind) => {
+    if (kind === 'code') return toggleCode(v);
     if (INLINE_SYMBOLS[kind]) return wrapSelection(v, INLINE_SYMBOLS[kind]);
     return kind === 'link' ? toggleLink(v) : setLineStyle(v, kind);
 };
 
-// The formatting bar: a small bar above selected text, with a mouse. Each button turns a style on
-// or off for the selection and shows as pressed while it is on, so the symbols never need to
-// show. It is not there on a touch screen, in a story map that is locked, or with nothing selected.
-const formatBar = (cm) => cm.ViewPlugin.fromClass(class {
+// The formatting bar: a row of buttons that stays beside the text, in the element the editor is
+// given for it. Each button turns a style on or off for the selection, or for the line or the
+// piece the cursor is in, and shows as pressed while it is on. In text that can't be changed the
+// bar is marked md-bar-locked and its buttons do nothing.
+const formatBar = (cm, bar) => cm.ViewPlugin.fromClass(class {
     constructor(view) {
         this.view = view;
-        this.bar = document.createElement('div');
-        this.bar.className = 'md-bar';
-        this.bar.setAttribute('role', 'toolbar');
-        this.bar.setAttribute('aria-label', 'Formatting');
-        this.bar.hidden = true;
-        this.bar.innerHTML = BAR_BUTTONS.map(button => (button
-            ? `<button type="button" class="md-bar-button md-bar-${button[0]}" data-format="${button[0]}" title="${button[1]}${button[3] ? ` (${MOD_KEY}+${button[3]})` : ''}" aria-label="${button[1]}" aria-pressed="false" tabindex="-1">${button[2]}</button>`
-            : '<span class="md-bar-divider" aria-hidden="true"></span>')).join('');
+        bar.classList.add('md-bar');
+        bar.setAttribute('role', 'toolbar');
+        bar.setAttribute('aria-label', 'Formatting');
+        // Two groups, styles for words then styles for lines, so a narrow bar wraps between them
+        const group = (buttons) => `<span class="md-bar-group">${buttons.map(button =>
+            `<button type="button" class="md-bar-button md-bar-${button[0]}" data-format="${button[0]}" title="${button[1]}${button[3] ? ` (${MOD_KEY}+${button[3]})` : ''}" aria-label="${button[1]}" aria-pressed="false" tabindex="-1">${button[2]}</button>`).join('')}</span>`;
+        const split = BAR_BUTTONS.indexOf(null);
+        bar.innerHTML = `${group(BAR_BUTTONS.slice(0, split))}<span class="md-bar-divider" aria-hidden="true"></span>${group(BAR_BUTTONS.slice(split + 1))}`;
         // A press on the bar must not take the cursor out of the text
-        this.bar.addEventListener('mousedown', (e) => e.preventDefault());
-        this.bar.addEventListener('click', (e) => {
+        this.onDown = (e) => e.preventDefault();
+        this.onClick = (e) => {
             const kind = e.target.closest('[data-format]')?.dataset.format;
-            if (!kind || e.target.closest('[disabled]')) return;
+            if (!kind || e.target.closest('[disabled]') || this.view.state.readOnly) return;
             // With a cursor and nothing selected, a style for words is for the piece the cursor is in
             const { main } = this.view.state.selection;
-            if (main.empty && (kind in INLINE_SYMBOLS || kind === 'link')) {
+            if (main.empty && (kind in INLINE_SYMBOLS || kind === 'link') && !codeBlockOf(this.view.state, main.head, main.head)) {
                 const line = this.view.state.doc.lineAt(main.head);
                 const piece = styledPieceAt(line.text, main.head - line.from);
                 if (piece) this.view.dispatch({ selection: { anchor: line.from + piece.open[1], head: line.from + piece.close[0] } });
             }
             applyFormat(this.view, kind);
             this.view.focus();
-        });
-        document.body.appendChild(this.bar);
+        };
+        bar.addEventListener('mousedown', this.onDown);
+        bar.addEventListener('click', this.onClick);
         this.onUp = () => {
             if (!pointerDown.delete(this.view)) return;
             // Nothing changes in the text, but the formatting and the bar are drawn again
             this.view.dispatch({});
         };
-        this.onMove = () => this.place();
         window.addEventListener('mouseup', this.onUp);
-        window.addEventListener('scroll', this.onMove, true);
-        window.addEventListener('resize', this.onMove);
+        this.show();
     }
 
-    update() { this.place(); }
+    update() { this.show(); }
 
-    place() {
-        const view = this.view;
-        const { state } = view;
-        const { from, to, empty } = state.selection.main;
+    show() {
+        const { state } = this.view;
+        const { from, to } = state.selection.main;
         const first = state.doc.lineAt(from);
-        // The bar is there for selected text, and for a cursor resting in bold, italic, struck out
-        // text or code, where it says which and takes it off. Not while symbols are typed by hand.
-        const resting = empty && !typingSymbols.has(view) && styledPieceAt(first.text, from - first.from);
-        if ((empty && !resting) || !view.hasFocus || state.readOnly || pointerDown.has(view)) { this.bar.hidden = true; return; }
         const oneLine = to <= first.to;
-        const on = oneLine ? formatState(first.text, from - first.from, to - first.from) : formatState(first.text, 0, 0);
-        this.bar.querySelectorAll('[data-format]').forEach(button => {
+        // Nothing is pressed while the cursor is somewhere else on the page
+        const on = !this.view.hasFocus ? {} : oneLine ? formatState(first.text, from - first.from, to - first.from) : formatState(first.text, 0, 0);
+        // Code is also on anywhere in a block of code
+        if (this.view.hasFocus && codeBlockOf(state, from, to)) on.code = true;
+        bar.classList.toggle('md-bar-locked', state.readOnly);
+        bar.querySelectorAll('[data-format]').forEach(button => {
             const kind = button.dataset.format;
             const inline = kind in INLINE_SYMBOLS || kind === 'link';
-            // The styles for words work within one line
-            button.disabled = inline && !oneLine;
+            // The styles for words work within one line. Code makes a block of several lines.
+            button.disabled = state.readOnly || (inline && !oneLine && kind !== 'code');
             button.setAttribute('aria-pressed', String(!!on[kind] && !button.disabled));
-        });
-        view.requestMeasure({
-            key: this,
-            read: () => ({ start: view.coordsAtPos(from, 1), end: view.coordsAtPos(to, -1), editor: view.scrollDOM.getBoundingClientRect() }),
-            write: ({ start, end, editor }) => {
-                // Selected text that has scrolled out of the editor takes the bar with it
-                if (!start || !end || end.bottom < editor.top || start.top > editor.bottom) { this.bar.hidden = true; return; }
-                this.bar.hidden = false;
-                const { width, height } = this.bar.getBoundingClientRect();
-                const above = start.top - height - 8;
-                this.bar.style.top = `${above >= 8 ? above : end.bottom + 8}px`;
-                // Starts at the selection, and stays within the editor and the window
-                this.bar.style.left = `${Math.max(8, Math.min(start.left, editor.right - width, window.innerWidth - width - 8))}px`;
-            },
         });
     }
 
     destroy() {
-        this.bar.remove();
+        bar.removeEventListener('mousedown', this.onDown);
+        bar.removeEventListener('click', this.onClick);
         window.removeEventListener('mouseup', this.onUp);
-        window.removeEventListener('scroll', this.onMove, true);
-        window.removeEventListener('resize', this.onMove);
     }
 }, {
     eventHandlers: {
         mousedown(e, view) {
-            if (e.button !== 0) return;
-            pointerDown.add(view);
-            this.bar.hidden = true;
+            if (e.button === 0) pointerDown.add(view);
         },
     },
 });
@@ -656,8 +696,9 @@ const deleteBesideSymbols = (view, direction) => {
 };
 
 // cm: the CodeMirror bundle. enterAction(text, from, to): what Enter does at the cursor, such as
-// starting the next item of a list, or null for a plain new line.
-export const markdownExtensions = (cm, { enterAction } = {}) => [
+// starting the next item of a list, or null for a plain new line. bar: the element that holds
+// the formatting bar.
+export const markdownExtensions = (cm, { enterAction, bar } = {}) => [
     cm.Prec.highest(cm.keymap.of([{
         key: 'Enter',
         run: (v) => {
@@ -678,11 +719,11 @@ export const markdownExtensions = (cm, { enterAction } = {}) => [
         { key: 'Mod-b', run: (v) => wrapSelection(v, '**') },
         { key: 'Mod-i', run: (v) => wrapSelection(v, '*') },
         { key: 'Mod-Shift-x', run: (v) => wrapSelection(v, '~~') },
-        { key: 'Mod-e', run: (v) => wrapSelection(v, '`') },
+        { key: 'Mod-e', run: toggleCode },
         { key: 'Mod-k', run: (v) => toggleLink(v) },
     ]),
     buildPreview(cm),
-    ...(FINE_POINTER ? [formatBar(cm)] : []),
+    ...(bar ? [formatBar(cm, bar)] : []),
     keepOutOfLinks(cm),
     keepOutOfSymbols(cm),
     keepPiecesWhole(cm),
