@@ -1,0 +1,344 @@
+{
+  "app": "storymap",
+  "v": 1,
+  "name": "Museum Visitor App",
+  "users": [
+    [
+      {
+        "name": "Visitor"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "activities": [
+    [
+      {
+        "name": "Plan a visit"
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "name": "Buy tickets"
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "name": "Find the way round"
+      }
+    ],
+    [],
+    [
+      {
+        "name": "Learn about exhibits"
+      }
+    ],
+    [],
+    []
+  ],
+  "steps": [
+    {
+      "name": "See What's On"
+    },
+    {
+      "name": "Check Opening and Access"
+    },
+    {
+      "name": "Pick a Date"
+    },
+    {
+      "name": "Choose Tickets"
+    },
+    {
+      "name": "Pay"
+    },
+    {
+      "name": "Get Tickets"
+    },
+    {
+      "name": "Arrive and Enter"
+    },
+    {
+      "name": "Find Way Round"
+    },
+    {
+      "name": "Find an Exhibit"
+    },
+    {
+      "name": "Learn About Exhibit"
+    },
+    {
+      "name": "Save and Share"
+    }
+  ],
+  "slices": [
+    {
+      "name": "MVP - Book and visit",
+      "cards": [
+        [
+          {
+            "name": "Exhibition list with dates",
+            "details": "Current and upcoming exhibitions, with image, title and run dates."
+          },
+          {
+            "name": "Exhibition detail page"
+          }
+        ],
+        [
+          {
+            "name": "Opening hours and address"
+          },
+          {
+            "name": "Accessibility information",
+            "details": "Step-free access, lifts, quiet hours, assistance contacts."
+          }
+        ],
+        [
+          {
+            "name": "Choose date and timed entry slot"
+          },
+          {
+            "name": "Slot sells out during checkout",
+            "details": "Hold the slot for a few minutes once tickets are in the basket?",
+            "color": "#fecdd3"
+          }
+        ],
+        [
+          {
+            "name": "Adult, child and concession tickets"
+          },
+          {
+            "name": "Set quantity per ticket type"
+          }
+        ],
+        [
+          {
+            "name": "Card checkout as a guest",
+            "details": "No account needed. Email address only, for the confirmation."
+          },
+          {
+            "name": "Payment fails or times out",
+            "color": "#fecdd3"
+          }
+        ],
+        [
+          {
+            "name": "QR ticket shown in the app"
+          },
+          {
+            "name": "Email confirmation with ticket"
+          }
+        ],
+        [
+          {
+            "name": "Show QR ticket at the entrance"
+          },
+          {
+            "name": "No signal at the door",
+            "details": "Ticket must be stored on the device and work offline.",
+            "color": "#fecdd3"
+          }
+        ],
+        [
+          {
+            "name": "Static floor map per level"
+          },
+          {
+            "name": "Toilets, cafe, lifts and exits on map"
+          }
+        ],
+        [
+          {
+            "name": "Scan QR code on exhibit label"
+          },
+          {
+            "name": "Type in exhibit number",
+            "details": "Fallback for anyone who can't or won't scan."
+          }
+        ],
+        [
+          {
+            "name": "Exhibit page with text and photo"
+          },
+          {
+            "name": "Who writes and maintains content?",
+            "details": "Is there an existing collections system to pull from, or does this need a CMS?",
+            "color": "#bef264"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "R2 - Richer visit",
+      "cards": [
+        [
+          {
+            "name": "Events and talks listing"
+          },
+          {
+            "name": "Filter what's on by date"
+          }
+        ],
+        [
+          {
+            "name": "Quiet and busy times"
+          }
+        ],
+        [
+          {
+            "name": "Reschedule a booking"
+          }
+        ],
+        [
+          {
+            "name": "Family ticket bundle"
+          },
+          {
+            "name": "Free tickets for members"
+          },
+          {
+            "name": "Add a donation with Gift Aid"
+          }
+        ],
+        [
+          {
+            "name": "Apple Pay and Google Pay"
+          },
+          {
+            "name": "Create account to keep bookings"
+          }
+        ],
+        [
+          {
+            "name": "Add ticket to phone wallet"
+          }
+        ],
+        [
+          {
+            "name": "Reminder with directions on the day"
+          }
+        ],
+        [
+          {
+            "name": "Search map for exhibit or facility"
+          },
+          {
+            "name": "Suggested routes by time available",
+            "details": "For example a one-hour highlights route or a family route."
+          }
+        ],
+        [
+          {
+            "name": "Browse exhibits by gallery"
+          }
+        ],
+        [
+          {
+            "name": "Audio guide per exhibit"
+          },
+          {
+            "name": "Content in other languages"
+          }
+        ],
+        [
+          {
+            "name": "Favourite exhibits during a visit"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "R3 - Smart guide",
+      "cards": [
+        [
+          {
+            "name": "Recommendations from past visits"
+          }
+        ],
+        [],
+        [],
+        [
+          {
+            "name": "Buy or renew membership"
+          }
+        ],
+        [
+          {
+            "name": "Self-service refund or cancellation"
+          }
+        ],
+        [],
+        [],
+        [
+          {
+            "name": "Live position on the map"
+          },
+          {
+            "name": "Step-free turn-by-turn route"
+          },
+          {
+            "name": "Beacons, wifi or something else?",
+            "details": "Indoor positioning needs hardware in the building. Cost and upkeep decide whether this slice is viable.",
+            "color": "#bef264"
+          }
+        ],
+        [
+          {
+            "name": "Point camera to recognise exhibit"
+          },
+          {
+            "name": "Show exhibits near me"
+          }
+        ],
+        [
+          {
+            "name": "Video and AR views of exhibits"
+          },
+          {
+            "name": "Kids' trail with challenges"
+          }
+        ],
+        [
+          {
+            "name": "Share an exhibit"
+          },
+          {
+            "name": "Visit recap with saved exhibits"
+          }
+        ]
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "color": "#fef08a",
+      "label": "Tasks"
+    },
+    {
+      "color": "#a5f3fc",
+      "label": "Notes"
+    },
+    {
+      "color": "#bef264",
+      "label": "Questions"
+    },
+    {
+      "color": "#fecdd3",
+      "label": "Edge cases"
+    }
+  ],
+  "notes": "## Slicing\n- **MVP - Book and visit**: the thinnest end-to-end journey. A visitor can see what's on, book a timed slot, get in, find the toilets and read about what's in front of them.\n- **R2 - Richer visit**: faster checkout, members and families, search and routes, audio and languages.\n- **R3 - Smart guide**: location-aware and personalised. Depends on indoor positioning hardware.\n\n## Open questions\n- Who writes and maintains exhibit content?\n- Which indoor positioning approach, if any?\n- Does the museum already have a ticketing system the app must integrate with?"
+}

@@ -336,7 +336,7 @@ function initCursors() {
         };
     }
 
-    const rngs = [mulberry32(12345), mulberry32(67890), mulberry32(24680)];
+    const rngs = [mulberry32(12345), mulberry32(67890), mulberry32(24680), mulberry32(13579), mulberry32(97531), mulberry32(86420)];
 
     const waypoints = [
         // Jessica - top half, backbone and upper cards
@@ -383,13 +383,44 @@ function initCursors() {
             { x: 55, y: 38, pause: 350 },
             { x: 72, y: 55, pause: 1600 },
             { x: 82, y: 45, pause: 250 },
+        ],
+        // The AI chats take turns, one on screen at a time, and keep to the lower half
+        // Claude - across the lower middle
+        [
+            { x: 40, y: 58, pause: 1500 },
+            { x: 54, y: 66, pause: 2200 },
+            { x: 46, y: 78, pause: 900 },
+            { x: 62, y: 84, pause: 2400 },
+            { x: 70, y: 70, pause: 1200 },
+            { x: 52, y: 60, pause: 1900 },
+        ],
+        // ChatGPT - the lower left
+        [
+            { x: 14, y: 80, pause: 1800 },
+            { x: 26, y: 68, pause: 1100 },
+            { x: 38, y: 82, pause: 2300 },
+            { x: 30, y: 60, pause: 1600 },
+            { x: 18, y: 72, pause: 1300 },
+            { x: 42, y: 88, pause: 2000 },
+        ],
+        // Gemini - the lower right
+        [
+            { x: 88, y: 60, pause: 1400 },
+            { x: 76, y: 68, pause: 2200 },
+            { x: 86, y: 80, pause: 1000 },
+            { x: 66, y: 86, pause: 2100 },
+            { x: 78, y: 76, pause: 1700 },
+            { x: 70, y: 62, pause: 1200 },
         ]
     ];
 
     const cursorEls = [
         document.getElementById('cursor-jessica'),
         document.getElementById('cursor-alex'),
-        document.getElementById('cursor-priya')
+        document.getElementById('cursor-priya'),
+        document.getElementById('cursor-claude'),
+        document.getElementById('cursor-chatgpt'),
+        document.getElementById('cursor-gemini')
     ];
 
     const states = cursorEls.map((el, i) => {
@@ -397,6 +428,8 @@ function initCursors() {
         const startIdx = Math.floor(rngs[i]() * wp.length);
         return {
             el, waypoints: wp, rng: rngs[i],
+            // The chats move a little slower than the people
+            slow: el.classList.contains('sim-cursor-ai') ? 1.5 : 1,
             x: wp[startIdx].x, y: wp[startIdx].y,
             targetIdx: startIdx, phase: 'pause', phaseStart: 0,
             phaseDuration: 800 + rngs[i]() * 1200,
@@ -407,6 +440,9 @@ function initCursors() {
     });
 
     let started = false, globalStart = 0, rafId = 0;
+    const aiEls = cursorEls.filter(el => el.classList.contains('sim-cursor-ai'));
+    const AI_TURN = 7000, AI_GAP = 900;
+    let aiShowing = -1;
 
     function calcControlPoint(fx, fy, tx, ty, rng) {
         const mx = (fx + tx) / 2, my = (fy + ty) / 2;
@@ -471,7 +507,7 @@ function initCursors() {
                     s.cpX = cp.x; s.cpY = cp.y;
                     s.phase = 'moving';
                     s.phaseStart = now;
-                    s.phaseDuration = moveDuration(s.fromX, s.fromY, s.toX, s.toY, s.rng);
+                    s.phaseDuration = moveDuration(s.fromX, s.fromY, s.toX, s.toY, s.rng) * s.slow;
                 }
             } else if (s.phase === 'moving') {
                 const eased = humanEase(progress);
@@ -494,6 +530,14 @@ function initCursors() {
             s.el.style.top = s.y + '%';
         });
 
+        // One chat shows at a time: each has a turn, with a short gap before the next
+        const turn = Math.floor(t / AI_TURN) % aiEls.length;
+        const showing = t % AI_TURN < AI_TURN - AI_GAP ? turn : -1;
+        if (showing !== aiShowing) {
+            aiShowing = showing;
+            aiEls.forEach((el, i) => el.classList.toggle('sim-cursor-on', i === showing));
+        }
+
         rafId = requestAnimationFrame(tick);
     }
 
@@ -508,6 +552,8 @@ function initCursors() {
             cancelAnimationFrame(rafId);
             started = false;
             globalStart = 0;
+            aiShowing = -1;
+            aiEls.forEach(el => el.classList.remove('sim-cursor-on'));
             container.classList.remove('cursors-visible');
         }
     }, { threshold: 0.3 });

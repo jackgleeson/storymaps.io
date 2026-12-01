@@ -4452,6 +4452,14 @@ html.dark-mode mark.highlight::after {
 .welcome-visual.cursors-visible .sim-cursor {
     opacity: 1;
 }
+/* The AI chats take turns: only the one whose turn it is shows */
+.welcome-visual.cursors-visible .sim-cursor-ai {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+.welcome-visual.cursors-visible .sim-cursor-ai.sim-cursor-on {
+    opacity: 1;
+}
 .sim-cursor svg {
     width: 16px;
     height: 20px;
