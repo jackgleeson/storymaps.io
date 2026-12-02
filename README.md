@@ -274,3 +274,5 @@ See [Contributing](CONTRIBUTING.md) for development setup, code style and contri
 
 ## License
 AGPL-3.0 - see [LICENCE](LICENCE) for details.
+
+The licence covers the code. The Storymaps.io name and logo are covered by the [trademark policy](TRADEMARKS.md).
