@@ -30,6 +30,7 @@ A larger product can span several story maps, grouped as a **project** so they s
 - **Import and export** - JSON, YAML and CSV files, and Jira, Asana, Phabricator, Linear and Azure DevOps by file or API
 - **Data links** - add `.json`, `.yaml` or `.csv` to any story map link to fetch it as data
 - **Build with AI** - turn a story map into a prompt for app builders, AI chats and AI coding agents
+- **MCP server** - connect Claude, ChatGPT or Gemini and have the chat make, read and change story maps
 - **Backups and locks** - named snapshots to roll back to, and a password lock against edits
 - **Partials** - shared steps written once and reused across a story map
 - **Finding your way around** - search, filters, bulk edit, frozen rows, focus mode, full screen and dark mode
@@ -48,12 +49,25 @@ npx storymaps push                        # send the changes back; people on the
 
 It also has `init`, `status`, `log`, `lock`, `backup`, `restore`, `validate` and `convert`, and works with self-hosted instances. See the [CLI docs](https://storymaps.io/docs/cli) for every command.
 
+## AI Chat (MCP Server)
+
+Storymaps.io has an MCP server, so an AI chat can work on a story map itself. Add this address to Claude, ChatGPT or Gemini as a custom connector:
+
+```text
+https://storymaps.io/mcp
+```
+
+Then describe an idea and the chat makes the story map, or give it the link to one you already have and ask for changes. There is no sign-up, and a chat never takes a password: a locked story map can be read but not changed. See [Make a story map with an AI chat](https://storymaps.io/docs/make-a-story-map-with-an-ai-chat) for the steps for each chat.
+
+A self-hosted instance has its own server at `/mcp`, switched on with `MCP_ENABLED`.
+
 ## Architecture
 
 The server entry point is `server.js`, which delegates to modules in `server/`:
 - **WebSocket** - Real-time collaboration via y-websocket
 - **Static files** - Serves the client app from `public/` and `src/`. Paths that can be a map, a project or a sample get the app page; anything else, like `/.env` or `/wp-login.php`, gets a 404
 - **REST API** - Route handlers in `server/routes/` for locks, backups, projects, activity log, stats, format endpoints (`.json`, `.yaml`, `.csv`), and server-proxied third-party imports/exports with SSE progress streaming. Requests to Jira, Asana, Phabricator, Linear and Azure DevOps go only to public addresses over HTTPS. The server checks the address of each host name before connecting, connects to the address it checked, and checks again on every redirect
+- **MCP server** - `server/mcp/` answers AI chats at `/mcp` over Streamable HTTP, with no sessions, no streams and no sign-in: each request holds one message and gets one answer. Each tool reads or changes a story map by its link. A story map can be read 120 times and changed 60 times a minute, and each address can send 600 requests a minute and ask for 20 story maps or projects that don't exist before it is refused for a minute
 - **Middleware** - Origin checks, body parsing, and rate limiting in `server/middleware.js` and `server/rate-limit.js`. Through the API, each address can create 10 maps or projects a minute and 500 a day, push a map, change a project or request a new map ID 60 times a minute, make or import a backup 60 times a minute, and use the import, export, lock and unlock routes 10 times a minute
 
 ### Real-time Sync (Yjs)
