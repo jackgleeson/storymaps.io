@@ -2,6 +2,11 @@ import { sendSSE } from '../http-helpers.js';
 import { cleanIssues, invalidIssues, createEach, errorText, uniqueLabels } from '../export-issues.js';
 import { githubTarget, githubFetch, writer } from '../github.js';
 
+// GitHub allows about 500 new issues, labels and closes an hour from one account. An export of
+// 200 cards stays near that, with a close for each done card.
+export const MAX_GITHUB_ISSUES = 200;
+const RATE_LIMITED = 'GitHub rate limit reached. Try again in a few minutes.';
+
 const json = (res, status, body) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
@@ -37,6 +42,9 @@ export default function register(ctx) {
     if (target.error) return json(res, 400, { error: target.error });
     const issues = cleanIssues(body.issues);
     if (!issues) return invalidIssues(res);
+    if (issues.length > MAX_GITHUB_ISSUES) {
+      return json(res, 400, { error: `GitHub takes up to ${MAX_GITHUB_ISSUES} issues in one export. Export a slice at a time.` });
+    }
     const { base, headers } = target;
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
     const stop = (error) => {
@@ -76,12 +84,18 @@ export default function register(ctx) {
       }
     }
 
+    // After a rate limit answer, more calls only fail. The cards left are skipped.
+    let limited = false;
     await createEach(res, issues, async (issue) => {
+      if (limited) throw new Error('Skipped: GitHub rate limit reached.');
       const input = { title: issue.title };
       if (issue.description) input.body = issue.description;
       const labels = [...new Set(issue.labels.map(name => labelNames.get(name.toLowerCase())).filter(Boolean))];
       if (labels.length) input.labels = labels;
-      const created = await write(`${base}/issues`, { method: 'POST', body: input });
+      const created = await write(`${base}/issues`, { method: 'POST', body: input }).catch((e) => {
+        if (e.message === RATE_LIMITED) limited = true;
+        throw e;
+      });
       const result = { key: `#${created.number}`, url: created.html_url };
       const leftOff = new Set(issue.labels.map(name => name.toLowerCase()).filter(name => !labelNames.has(name))).size;
       if (leftOff) result.note = `${leftOff} label${leftOff === 1 ? '' : 's'} left off`;

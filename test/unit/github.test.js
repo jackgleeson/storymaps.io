@@ -240,6 +240,28 @@ describe('GitHub export', () => {
     assert.equal(progress.find(p => p.status === 'created').note, '1 label left off');
   });
 
+  test('after a rate limit answer, the cards left are skipped with no more calls', async () => {
+    let posts = 0;
+    respond = github((req) => (req.method === 'POST' && req.path === '/repos/acme/shop/issues' && ++posts === 2
+      ? [403, { message: 'You have exceeded a secondary rate limit.' }, { 'retry-after': '600' }] : null));
+    const three = [{ title: 'A', labels: [] }, { title: 'B', labels: [] }, { title: 'C', labels: [] }];
+    const { progress, done } = await call('/api/export/github', { ...creds, issues: three });
+    assert.deepEqual(done, { created: 1, failed: 2 });
+    assert.equal(posts, 2);
+    assert.deepEqual(progress.filter(p => p.status === 'error').map(p => p.error), [
+      'GitHub rate limit reached. Try again in a few minutes.',
+      'Skipped: GitHub rate limit reached.',
+    ]);
+  });
+
+  test('more than 200 cards are refused before any call: GitHub allows about 500 new items an hour', async () => {
+    const many = Array.from({ length: 201 }, (_, i) => ({ title: `Card ${i}`, labels: [] }));
+    const { status, json } = await call('/api/export/github', { ...creds, issues: many });
+    assert.equal(status, 400);
+    assert.match(json.error, /200/);
+    assert.deepEqual(requests, []);
+  });
+
   test('a repository the token cannot see stops the export before any write', async () => {
     respond = () => [404, { message: 'Not Found' }];
     const { done } = await call('/api/export/github', { ...creds, issues });
