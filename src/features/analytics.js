@@ -54,6 +54,7 @@ export const CLICKS = [
     ['#importLinearCsvBtn', 'import-linear-csv'],
     ['#importAzureBtn', 'import-azure-devops'],
     ['#importAzureCsvBtn', 'import-azure-devops-csv'],
+    ['#importGithubBtn', 'import-github'],
 
     // Inside an issue tracker import window (the events above are for opening it)
     ['[id$="ImportFetchBtn"], [id$="ImportParseBtn"], [id$="ImportConfirmBtn"]', (el) => importStep(el.id)],
@@ -70,6 +71,7 @@ export const CLICKS = [
     ['#phabProxyExportRun', 'export-phabricator'],
     ['#linearProxyExportRun', 'export-linear'],
     ['#azureProxyExportRun', 'export-azure-devops'],
+    ['#githubProxyExportRun', 'export-github'],
 
     // Keeping work
     ['#createBackupBtn', 'backup-created'],
@@ -89,10 +91,10 @@ export const CLICKS = [
 // The steps inside an issue tracker import window. Fetch (through the API) and Continue (a file)
 // lead to the review step, and Import to Map is the last click. The last click has no way of its
 // own to tell a file from the API, so it is named after the way in that was clicked before it.
-const IMPORT_TRACKERS = { jira: 'jira', asana: 'asana', phab: 'phabricator', linear: 'linear', azure: 'azure-devops' };
+const IMPORT_TRACKERS = { jira: 'jira', asana: 'asana', phab: 'phabricator', linear: 'linear', azure: 'azure-devops', github: 'github' };
 const _importRoute = {};
 export const importStep = (id) => {
-    const [, key, csv, step] = /^(jira|asana|phab|linear|azure)(Csv)?Import(Fetch|Parse|Confirm)Btn$/.exec(id || '') || [];
+    const [, key, csv, step] = /^(jira|asana|phab|linear|azure|github)(Csv)?Import(Fetch|Parse|Confirm)Btn$/.exec(id || '') || [];
     if (!key) return null;
     const tracker = IMPORT_TRACKERS[key];
     if (step === 'Confirm') return `import-${tracker}${_importRoute[tracker] || ''}-confirmed`;

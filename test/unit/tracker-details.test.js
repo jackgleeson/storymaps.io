@@ -83,7 +83,7 @@ describe('the guide link in import and export windows', () => {
   const windows = [...page.matchAll(/<div class="modal-overlay" id="([A-Za-z]+(?:Export|Import)Modal)">([\s\S]*?)<\/h2>([\s\S]*?)<button class="modal-close"/g)];
 
   test('every tracker import and export window has one, opening in a new tab', () => {
-    assert.equal(windows.length, 13);
+    assert.equal(windows.length, 15);
     for (const [, id, , header] of windows) {
       const link = header.match(/<a class="modal-guide" href="[^"]+"[^>]* target="_blank" rel="noopener"/);
       assert.ok(link, id);
@@ -91,7 +91,9 @@ describe('the guide link in import and export windows', () => {
   });
 
   test('each one starts at a section that is on the guide, with everything for that screen below it', () => {
-    const connect = { jiraProxyExportModal: 'jira-api', asanaProxyExportModal: 'asana-api', azureProxyExportModal: 'azure-devops-api' };
+    const connect = { jiraProxyExportModal: 'jira-api', asanaProxyExportModal: 'asana-api', azureProxyExportModal: 'azure-devops-api', githubProxyExportModal: 'github-api' };
+    // GitHub imports through its API only, so its guide has no CSV section
+    const noCsv = ['githubImportModal'];
     for (const [, id, , header] of windows) {
       const [path, anchor] = header.match(/class="modal-guide" href="([^"]+)"/)[1].split('#');
       const guide = readFileSync(`public${path}.html`, 'utf8');
@@ -103,7 +105,7 @@ describe('the guide link in import and export windows', () => {
       assert.equal(later, connect[id], id);
       if (later) assert.ok(guide.includes(`id="${later}"`), id);
       // The sections an import window moves between as its title changes
-      if (id.includes('Import')) for (const section of ['import-a-csv-file', 'review-the-import']) assert.ok(guide.includes(`id="${section}"`), `${id} ${section}`);
+      if (id.includes('Import')) for (const section of ['import-a-csv-file', 'review-the-import'].slice(noCsv.includes(id) ? 1 : 0)) assert.ok(guide.includes(`id="${section}"`), `${id} ${section}`);
     }
   });
 

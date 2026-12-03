@@ -197,7 +197,7 @@ const loadFromStorage = () => {
 };
 
 const { exportMap, sanitizeFilename, formatTimestamp, createAutoBackup, hideImportModal, hideExportModal, hideExportYamlModal, hideExportCsvModal } = io;
-const { exportsMod, jiraImportsMod, asanaImportsMod, phabImportsMod, linearImportsMod, azureImportsMod } = io;
+const { exportsMod, jiraImportsMod, asanaImportsMod, phabImportsMod, linearImportsMod, azureImportsMod, githubImportsMod } = io;
 
 const {
     showJiraImportModal, hideJiraImportModal, confirmCloseJiraImportModal,
@@ -227,6 +227,12 @@ const {
     verifyAzureImport, fetchFromAzure, showAzureImportStage1, confirmAzureImport,
     showAzureCsvImportModal, handleAzureCsvFile,
 } = azureImportsMod;
+
+const {
+    showGithubImportModal, confirmCloseGithubImportModal,
+    verifyGithubImport, fetchFromGithub, showGithubImportStage1, confirmGithubImport,
+    handleGithubMappingModeChange, handleGithubStatusSourceChange,
+} = githubImportsMod;
 
 const { updateBackupBadge } = backups;
 
@@ -269,6 +275,7 @@ const initEventListeners = () => {
             phabricator: showPhabImportModal,
             linear: showLinearImportModal,
             'azure-devops': showAzureImportModal,
+            github: showGithubImportModal,
         };
         importMap[btn.dataset.import]?.();
     });
@@ -807,6 +814,31 @@ const initEventListeners = () => {
     });
     dom.azureCsvImportCancel.addEventListener('click', confirmCloseAzureImportModal);
 
+    // GitHub API Import
+    dom.importGithubBtn.addEventListener('click', async () => {
+        closeMainMenu();
+        if (lockState.isLocked && !lockState.sessionUnlocked) {
+            await showAlert('This map is read-only. Unlock it first to import.');
+            return;
+        }
+        showGithubImportModal();
+    });
+    dom.githubImportModalClose.addEventListener('click', confirmCloseGithubImportModal);
+    dom.githubImportModal.addEventListener('click', (e) => {
+        if (e.target === dom.githubImportModal) confirmCloseGithubImportModal();
+    });
+    dom.githubImportCancel.addEventListener('click', confirmCloseGithubImportModal);
+    dom.githubImportVerifyBtn.addEventListener('click', verifyGithubImport);
+    dom.githubImportFetchBtn.addEventListener('click', fetchFromGithub);
+    dom.githubImportBack.addEventListener('click', showGithubImportStage1);
+    dom.githubImportConfirmBtn.addEventListener('click', confirmGithubImport);
+    dom.githubImportMappingMode.addEventListener('change', (e) => {
+        if (e.target.name === 'githubMappingMode') handleGithubMappingModeChange(e.target.value);
+    });
+    dom.githubImportStatusSource.addEventListener('change', (e) => {
+        if (e.target.name === 'githubStatusSource') handleGithubStatusSourceChange(e.target.value);
+    });
+
     // Issue tracker exports: each menu item opens its own export window
     [
         ['exportJiraBtn', 'jiraCsv'], ['exportJiraProxyBtn', 'jiraApi'],
@@ -814,6 +846,7 @@ const initEventListeners = () => {
         ['exportPhabProxyBtn', 'phabApi'],
         ['exportLinearProxyBtn', 'linearApi'],
         ['exportAzureCsvBtn', 'azureCsv'], ['exportAzureProxyBtn', 'azureApi'],
+        ['exportGithubProxyBtn', 'githubApi'],
     ].forEach(([buttonId, kind]) => {
         dom[buttonId].addEventListener('click', () => {
             if (dom[buttonId].disabled) return;

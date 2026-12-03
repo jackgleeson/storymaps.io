@@ -15,7 +15,8 @@ const ISSUES_QUERY = `query($owner: String!, $name: String!, $after: String) {
       totalCount
       nodes {
         number title body url state
-        labels(first: 20) { nodes { name } }
+        status { name category { key } }
+        labels(first: 100) { nodes { name } }
         milestone { number title url }
         parent { number repository { nameWithOwner } }
         subIssuesSummary { total }
@@ -77,6 +78,9 @@ export default function register(ctx) {
         description: issue.body || undefined,
         url: issue.url,
         status: statusFromState(issue.state),
+        // Backlog, planned, started, completed, not_planned or duplicate. Only repositories with
+        // issue statuses have one; the app chooses between this and open or closed.
+        statusCategory: issue.status?.category?.key?.toLowerCase(),
         labels: (issue.labels?.nodes || []).map(l => l.name),
         parentNumber: parent,
         hasChildren: (issue.subIssuesSummary?.total || 0) > 0,

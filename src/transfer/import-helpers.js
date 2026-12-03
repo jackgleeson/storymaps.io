@@ -45,8 +45,10 @@ export const verifyConnection = async (verifyUrl, body, statusEl, verifyBtn) => 
         });
         const data = await res.json();
         if (data.ok) {
-            statusEl.className = 'export-verify-status success';
-            statusEl.textContent = `Connected as ${data.displayName || data.userName || data.name || 'Unknown'}`;
+            // A warning means the connection works but something on the other side will get in the way
+            const name = `Connected as ${data.displayName || data.userName || data.name || 'Unknown'}`;
+            statusEl.className = `export-verify-status ${data.warning ? 'error' : 'success'}`;
+            statusEl.textContent = data.warning ? `${name}. ${data.warning}` : name;
         } else {
             statusEl.className = 'export-verify-status error';
             statusEl.textContent = data.error || 'Verification failed';

@@ -2,8 +2,14 @@ import { describe, test, beforeEach, afterEach, mock } from 'node:test';
 import { strict as assert } from 'node:assert';
 
 delete process.env.DISABLE_SSRF_CHECK;
+// The import module also holds the import window; stub the page so it loads
+globalThis.document ??= { getElementById: () => null };
+globalThis.window ??= { location: { hostname: 'storymaps.io' } };
+globalThis.location ??= { hostname: 'storymaps.io' };
 
 const { fakeHttps } = await import('./fake-https.js');
+const { githubRepository } = await import('/src/transfer/export-issues.js');
+const { groupGithubIssues } = await import('/src/transfer/github-imports.js');
 const { timing } = await import('../../server/github.js');
 const registerImport = (await import('../../server/routes/import-github.js')).default;
 const registerExport = (await import('../../server/routes/export-github.js')).default;
@@ -101,6 +107,18 @@ describe('GitHub import', () => {
     assert.equal(done.issues[2].parentNumber, undefined);
   });
 
+  test('each issue carries its GitHub status category too, when the repository has statuses', async () => {
+    respond = () => issuePage([
+      issue(1, { status: { name: 'In review', category: { key: 'started' } } }),
+      issue(2, { state: 'CLOSED', status: null }),
+    ]);
+    const { done } = await call('/api/import/github', creds);
+    assert.match(requests[0].json.query, /status \{ name category \{ key \} \}/);
+    assert.equal(done.issues[0].statusCategory, 'started');
+    assert.equal(done.issues[0].status, 'planned');
+    assert.equal(done.issues[1].statusCategory, undefined);
+  });
+
   test('a repository with issues turned off ends with an error', async () => {
     respond = () => issuePage([], { repository: { hasIssuesEnabled: false } });
     const { error } = await call('/api/import/github', creds);
@@ -151,12 +169,29 @@ describe('GitHub token check', () => {
     assert.equal(requests[0].headers.Authorization, 'Bearer ghp_secret');
   });
 
-  test('with a repository, the check also says when the token cannot change its issues', async () => {
-    respond = (req) => (req.path === '/user' ? [200, { login: 'alex-example' }]
-      : req.path === '/repos/acme/shop' ? [200, { full_name: 'acme/shop', has_issues: true, permissions: { push: false, triage: false } }] : [404, {}]);
+  // GitHub reports the role of the account on the repository, not what the token may do
+  const readOnly = (req) => (req.path === '/user' ? [200, { login: 'alex-example' }]
+    : req.path === '/repos/acme/shop' ? [200, { full_name: 'acme/shop', has_issues: true, permissions: { push: false, triage: false } }] : [404, {}]);
+
+  test('with a repository, the check also says when the account cannot change its issues', async () => {
+    respond = readOnly;
     const { status, json } = await call('/api/export/github/verify', creds);
     assert.equal(status, 200);
-    assert.deepEqual(json, { ok: true, name: 'alex-example', warning: 'This token can read acme/shop but cannot add labels or close issues there.' });
+    assert.deepEqual(json, { ok: true, name: 'alex-example', warning: 'Your account cannot add labels in acme/shop, so GitHub drops them from new issues.' });
+  });
+
+  // GitHub sets labels on a new issue only for accounts with push access, and drops them silently otherwise
+  test('an account with triage access is warned too, because labels need push access', async () => {
+    respond = (req) => (req.path === '/user' ? [200, { login: 'alex-example' }]
+      : req.path === '/repos/acme/shop' ? [200, { full_name: 'acme/shop', has_issues: true, permissions: { push: false, triage: true } }] : [404, {}]);
+    const { json } = await call('/api/export/github/verify', creds);
+    assert.match(json.warning, /cannot add labels in acme\/shop/);
+  });
+
+  test('for an import, read access is enough and gets no warning', async () => {
+    respond = readOnly;
+    const { json } = await call('/api/export/github/verify', { ...creds, forImport: true });
+    assert.deepEqual(json, { ok: true, name: 'alex-example' });
   });
 
   test('the token check needs a token', async () => {
@@ -214,6 +249,23 @@ describe('GitHub export', () => {
     ]);
   });
 
+  test('with statuses on, each new issue gets the GitHub status of its card; a done card is still closed', async () => {
+    respond = github((req) => (req.method === 'PATCH' ? [200, { number: 45, state: 'closed' }] : null));
+    const cards = ['none', 'planned', 'in-progress', 'blocked', 'done'].map(status => ({ title: status, status, labels: [] }));
+    const { done } = await call('/api/export/github', { ...creds, useStatuses: true, issues: cards });
+    assert.deepEqual(done, { created: 5, failed: 0 });
+    assert.deepEqual(writes().map(r => [r.method, r.path, r.json]), [
+      ['POST', '/repos/acme/shop/issues', { title: 'none', status: 'Backlog' }],
+      ['POST', '/repos/acme/shop/issues', { title: 'planned', status: 'Todo' }],
+      ['POST', '/repos/acme/shop/issues', { title: 'in-progress', status: 'In progress' }],
+      // GitHub has no Blocked status
+      ['POST', '/repos/acme/shop/issues', { title: 'blocked', status: 'Todo' }],
+      // A new issue can't start as Done. Closing it as completed moves it to Done.
+      ['POST', '/repos/acme/shop/issues', { title: 'done' }],
+      ['PATCH', '/repos/acme/shop/issues/45', { state: 'closed', state_reason: 'completed' }],
+    ]);
+  });
+
   test('an issue that is made but cannot be closed still counts, with a note', async () => {
     respond = github((req) => (req.method === 'PATCH' ? [403, { message: 'Resource not accessible by personal access token' }] : null));
     const { progress, done } = await call('/api/export/github', { ...creds, issues: [{ title: 'Shipped', status: 'done', labels: [] }] });
@@ -254,6 +306,20 @@ describe('GitHub export', () => {
     ]);
   });
 
+  test('a rate limit answer on the close of a done card also skips the cards left', async () => {
+    let posts = 0;
+    respond = github((req) => {
+      if (req.method === 'POST' && req.path === '/repos/acme/shop/issues') posts++;
+      return req.method === 'PATCH' ? [403, { message: 'You have exceeded a secondary rate limit.' }, { 'retry-after': '600' }] : null;
+    });
+    const two = [{ title: 'A', status: 'done', labels: [] }, { title: 'B', labels: [] }];
+    const { progress, done } = await call('/api/export/github', { ...creds, issues: two });
+    assert.deepEqual(done, { created: 1, failed: 1 });
+    assert.equal(posts, 1);
+    assert.match(progress.find(p => p.status === 'created').note, /^left open: /);
+    assert.deepEqual(progress.filter(p => p.status === 'error').map(p => p.error), ['Skipped: GitHub rate limit reached.']);
+  });
+
   test('more than 200 cards are refused before any call: GitHub allows about 500 new items an hour', async () => {
     const many = Array.from({ length: 201 }, (_, i) => ({ title: `Card ${i}`, labels: [] }));
     const { status, json } = await call('/api/export/github', { ...creds, issues: many });
@@ -274,5 +340,78 @@ describe('GitHub export', () => {
     const { done } = await call('/api/export/github', { ...creds, issues });
     assert.equal(done.error, 'Issues are turned off in this repository.');
     assert.deepEqual(writes(), []);
+  });
+});
+
+describe('GitHub issues in groups', () => {
+  // As the import route sends them
+  const row = (number, more = {}) => ({ number, identifier: `#${number}`, summary: `Issue ${number}`, url: `https://github.com/acme/shop/issues/${number}`, status: 'planned', labels: [], hasChildren: false, ...more });
+  const issues = [
+    row(1, { summary: 'Checkout', hasChildren: true, milestoneNumber: 2 }),
+    row(2, { summary: 'Pay by card', parentNumber: 1, milestoneNumber: 2, labels: ['pay'], description: 'Visa first', status: 'done' }),
+    row(3, { summary: 'Pay in cash', parentNumber: 1, milestoneNumber: 3 }),
+    row(4, { summary: 'Loose bug' }),
+  ];
+  const milestones = [{ number: 2, title: 'MVP', url: 'https://github.com/acme/shop/milestone/2' }, { number: 3, title: 'Later', url: 'https://github.com/acme/shop/milestone/3' }];
+  const view = (epics) => epics.map(epic => [epic.key, epic.summary, epic.cards.map(card => card.key)]);
+
+  test('by milestone: each milestone is a group, and parent issues are left out', () => {
+    assert.deepEqual(view(groupGithubIssues(issues, milestones, 'milestone')), [
+      ['milestone-2', 'MVP', ['#2']],
+      ['milestone-3', 'Later', ['#3']],
+      [null, 'No milestone', ['#4']],
+    ]);
+  });
+
+  test('by parent issue: each parent issue is a group, with its sub-issues', () => {
+    const epics = groupGithubIssues(issues, milestones, 'parent');
+    assert.deepEqual(view(epics), [
+      ['#1', 'Checkout', ['#2', '#3']],
+      [null, 'No parent issue', ['#4']],
+    ]);
+    assert.deepEqual(epics[0].cards[0], { key: '#2', summary: 'Pay by card', description: 'Visa first', status: 'done', labels: ['pay'] });
+  });
+
+  test('the card status comes from the GitHub status, or from open and closed when that is chosen or missing', () => {
+    const keys = ['backlog', 'planned', 'started', 'completed', 'not_planned', 'duplicate', undefined];
+    // The three last categories are closed issues
+    const closed = ['completed', 'not_planned', 'duplicate'];
+    const rows = keys.map((statusCategory, i) => row(i + 1, { statusCategory, status: closed.includes(statusCategory) ? 'done' : 'planned' }));
+    const statuses = (useStatuses) => groupGithubIssues(rows, [], 'milestone', { useStatuses })[0].cards.map(card => card.status);
+    // The import knows planned, in progress and done. A backlog issue is planned, as in the Linear import.
+    assert.deepEqual(statuses(true), ['planned', 'planned', 'in-progress', 'done', 'done', 'done', 'planned']);
+    assert.deepEqual(statuses(false), ['planned', 'planned', 'planned', 'done', 'done', 'done', 'planned']);
+  });
+
+  test('by parent issue, sub-issues several levels deep all go under the top parent issue', () => {
+    const rows = [
+      row(1, { summary: 'Checkout', hasChildren: true }),
+      row(2, { summary: 'Payments', hasChildren: true, parentNumber: 1 }),
+      row(3, { summary: 'Pay by card', parentNumber: 2 }),
+      row(4, { summary: 'Receipt', parentNumber: 1 }),
+    ];
+    assert.deepEqual(view(groupGithubIssues(rows, [], 'parent')), [['#1', 'Checkout', ['#2', '#3', '#4']]]);
+  });
+
+  test('an issue whose sub-issues all sit in another repository is a plain card, not an empty group', () => {
+    const rows = [row(1, { summary: 'Shared epic', hasChildren: true, milestoneNumber: 2 }), row(2, { milestoneNumber: 2 })];
+    assert.deepEqual(view(groupGithubIssues(rows, milestones, 'milestone')), [['milestone-2', 'MVP', ['#1', '#2']]]);
+    assert.deepEqual(view(groupGithubIssues(rows, milestones, 'parent')), [[null, 'No parent issue', ['#1', '#2']]]);
+  });
+});
+
+describe('GitHub repository field', () => {
+  test('owner/name is read from what people paste: the name, a link, or a clone address', () => {
+    for (const input of ['acme/shop', ' acme/shop ', 'https://github.com/acme/shop', 'github.com/acme/shop/', 'https://github.com/acme/shop/issues/12',
+      'https://github.com/acme/shop.git', 'git@github.com:acme/shop.git', 'https://www.github.com/acme/shop?tab=readme']) {
+      assert.equal(githubRepository(input), 'acme/shop', input);
+    }
+    assert.equal(githubRepository('acme/shop.js'), 'acme/shop.js');
+  });
+
+  test('anything else gives no repository', () => {
+    for (const input of ['', 'acme', 'https://gitlab.com/acme/shop', 'https://github.com/acme', 'acme/shop/extra', undefined]) {
+      assert.equal(githubRepository(input), '', String(input));
+    }
   });
 });

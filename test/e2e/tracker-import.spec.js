@@ -181,6 +181,71 @@ test('the Azure DevOps API import fetches the work items of a project and review
   await expect(page.locator('#azureCsvOrganization')).toHaveValue('acme');
 });
 
+test('the GitHub import groups issues by milestone or parent issue, and takes the status from GitHub statuses or from open and closed', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  let sent;
+  await page.route('**/api/import/github', async (route) => {
+    sent = route.request().postDataJSON();
+    const issue = (number, summary, extra) => ({ number, identifier: `#${number}`, summary, url: `https://github.com/acme/coffee/issues/${number}`, status: 'planned', labels: [], hasChildren: false, ...extra });
+    const issues = [
+      issue(1, 'Ordering', { hasChildren: true, milestoneNumber: 1 }),
+      issue(2, 'Drink list with prices', { parentNumber: 1, milestoneNumber: 1, statusCategory: 'started', labels: ['frontend'] }),
+      issue(3, 'Gift cards', { milestoneNumber: 2, status: 'done', statusCategory: 'completed' }),
+      issue(4, 'Alert sound for new orders?', { statusCategory: 'backlog' }),
+    ];
+    const milestones = [{ number: 1, title: 'MVP', url: 'https://github.com/acme/coffee/milestone/1' }, { number: 2, title: 'Later', url: 'https://github.com/acme/coffee/milestone/2' }];
+    const events = [['progress', { phase: 'issues', fetched: 4, total: 4 }], ['done', { repository: 'acme/coffee', issues, milestones, issueCount: 4 }]];
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('') });
+  });
+  await page.locator('#menuBtn').click();
+  await page.locator('#importSubmenuTrigger').click();
+  await page.locator('#importSubmenu [data-integration="github"]').click();
+  await page.locator('#importGithubBtn').click();
+  await expect(page.locator('#githubImportModal .modal-guide')).toHaveAttribute('href', '/docs/user-story-mapping-for-github#import-through-the-api');
+  await page.locator('#githubImportFetchBtn').click();
+  await expect(page.locator('#githubImportVerifyStatus')).toHaveText('Please fill in all fields');
+  await page.locator('#githubImportRepository').fill('https://github.com/acme/coffee/issues');
+  await page.locator('#githubImportToken').fill('ghp-secret');
+
+  // A warning from the token check shows next to the name, as a problem
+  let verified;
+  await page.route('**/api/export/github/verify', async (route) => {
+    verified = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, name: 'alex-example', warning: 'Issues are turned off in acme/coffee.' }) });
+  });
+  await page.locator('#githubImportVerifyBtn').click();
+  await expect(page.locator('#githubImportVerifyStatus')).toHaveText('Connected as alex-example. Issues are turned off in acme/coffee.');
+  await expect(page.locator('#githubImportVerifyStatus')).toHaveClass(/error/);
+  expect(verified).toEqual({ repository: 'acme/coffee', token: 'ghp-secret', forImport: true });
+
+  await page.locator('#githubImportFetchBtn').click();
+
+  // Two milestones: grouped by milestone, and the parent issue stands back for its sub-issue
+  const review = page.locator('#githubImportStage2');
+  await expect(review.locator('input[name="githubMappingMode"][value="milestone"]')).toBeChecked();
+  const rows = review.locator('.import-row:not(.import-row-head)');
+  await expect(rows.locator('.import-row-name')).toHaveText(['MVP', 'Drink list with prices', 'Later', 'Gift cards', 'Alert sound for new orders?']);
+  await expect(rows.locator('.import-row-status')).toHaveText(['', 'In progress', '', 'Closed', 'Not started']);
+  expect(sent).toEqual({ repository: 'acme/coffee', token: 'ghp-secret' });
+
+  // Open and closed only: an open issue is Open, whatever its GitHub status
+  await review.locator('input[name="githubStatusSource"][value="state"]').check();
+  await expect(rows.locator('.import-row-status')).toHaveText(['', 'Open', '', 'Closed', 'Open']);
+
+  // By parent issue, the parent issue is the group. As with every group, a key such as #1 is not shown.
+  await review.locator('input[name="githubMappingMode"][value="parent"]').check();
+  await expect(rows.locator('.import-row-name')).toHaveText(['Ordering', 'Drink list with prices', 'Gift cards', 'Alert sound for new orders?']);
+  await expect(rows.locator('.import-row-key')).toHaveText(['', '#2', '#3', '#4']);
+
+  await review.locator('#githubImportMode label', { hasText: 'Replace this story map' }).click();
+  await page.locator('#githubImportConfirmBtn').click();
+  await acceptDialog(page);
+  await expect.poll(async () => JSON.stringify(await pullMap(id))).toContain('https://github.com/acme/coffee/issues/2');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('trackerDetails')))).toEqual({ 'github.repository': 'https://github.com/acme/coffee/issues' });
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('ghp-secret');
+});
+
 test('Phabricator CSV import makes one card per task and no blank group cards', async ({ page, createMap, pullMap }) => {
   const id = await createMap();
   await openMap(page, id);
