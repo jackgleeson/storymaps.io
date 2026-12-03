@@ -339,6 +339,19 @@ const refreshSliceGutter = (slice) => {
     if (!container) return;
     const nameEl = container.querySelector('.slice-label');
     if (nameEl) setSliceNameText(nameEl, slice.name);
+    // A complete or closed slice also shows its name in the banner, before the status
+    const statusEl = container.querySelector('.slice-completed-banner .slice-completed-text');
+    if (statusEl) {
+        const status = slice.closedReason === 'closed' ? 'Closed' : 'Complete';
+        let bannerName = container.querySelector('.slice-completed-banner .slice-completed-name');
+        if (slice.name && !bannerName) {
+            bannerName = el('span', 'slice-completed-name');
+            statusEl.before(bannerName);
+        }
+        if (slice.name) bannerName.textContent = slice.name;
+        else bannerName?.remove();
+        statusEl.textContent = slice.name ? ` - ${status}` : status;
+    }
     container.querySelectorAll('.slice-info').forEach(info => info.remove());
     if (!slice.goal && !slice.targetDate) return;
     if (!container.classList.contains('slice-collapsed')) {

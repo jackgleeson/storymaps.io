@@ -439,3 +439,24 @@ test('in focus mode a card with a description keeps its expand button, in an ope
   await expect(page.locator('#cardExpandModal')).toBeVisible();
   await expect(page.locator('#cardExpandBar')).toBeHidden();
 });
+
+test('renaming a closed slice updates the name on its banner', async ({ page, createMap, pullMap }) => {
+  const id = await createMap(MAP);
+  await openMap(page, id);
+  await expect(banner(page).locator('.slice-completed-name')).toHaveText('Phase 1');
+
+  await firstSlice(page).locator('.btn-slice-menu').click();
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await page.locator('.slice-details-name').fill('Launch');
+  await expect(banner(page).locator('.slice-completed-name')).toHaveText('Launch');
+  await expect(banner(page).locator('.slice-completed-text')).toHaveText(' - Complete');
+
+  // With no name the banner shows the status alone, and a new name comes back before it
+  await page.locator('.slice-details-name').fill('');
+  await expect(banner(page).locator('.slice-completed-name')).toHaveCount(0);
+  await expect(banner(page).locator('.slice-completed-text')).toHaveText('Complete');
+  await page.locator('.slice-details-name').fill('Pilot');
+  await expect(banner(page).locator('.slice-completed-name')).toHaveText('Pilot');
+  await expect(banner(page).locator('.slice-completed-text')).toHaveText(' - Complete');
+  await expect.poll(async () => (await pullMap(id)).slices[0].name).toBe('Pilot');
+});
