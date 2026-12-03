@@ -22,6 +22,7 @@ import * as asanaImportsMod from '/src/transfer/asana-imports.js';
 import * as phabImportsMod from '/src/transfer/phabricator-imports.js';
 import * as linearImportsMod from '/src/transfer/linear-imports.js';
 import * as azureImportsMod from '/src/transfer/azure-imports.js';
+import * as githubImportsMod from '/src/transfer/github-imports.js';
 
 let _deps = {};
 
@@ -90,10 +91,11 @@ export const init = (deps) => {
     phabImportsMod.init({ onImportComplete });
     linearImportsMod.init({ onImportComplete });
     azureImportsMod.init({ onImportComplete });
+    githubImportsMod.init({ onImportComplete });
 };
 
 // Re-export integration modules for listener wiring in app.js
-export { exportsMod, jiraImportsMod, asanaImportsMod, phabImportsMod, linearImportsMod, azureImportsMod };
+export { exportsMod, jiraImportsMod, asanaImportsMod, phabImportsMod, linearImportsMod, azureImportsMod, githubImportsMod };
 
 // Utility functions
 export const sanitizeFilename = (name) => {

@@ -106,4 +106,14 @@ test('an issue tracker import reports the step to the review and the last click,
       assert.ok(importStep(id), id);
     }
   }
+  // GitHub imports through its API only, so it has no file step
+  assert.equal(importStep('githubImportFetchBtn'), 'import-github-continued');
+  assert.equal(importStep('githubImportConfirmBtn'), 'import-github-confirmed');
+  for (const id of ['githubImportFetchBtn', 'githubImportConfirmBtn']) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('the GitHub menu items and the GitHub export report their own events', () => {
+  assert.equal(clickEvent(button('#importGithubBtn')), 'import-github');
+  assert.equal(clickEvent(button('#githubProxyExportRun')), 'export-github');
+  assert.equal(clickEvent(button('[data-import]', { dataset: { import: 'github' } })), 'import-github-homepage');
 });

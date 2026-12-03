@@ -17,6 +17,7 @@ export const DETAILS = {
     'linear.teamKey': ['linearImportTeamKey', 'linearProxyTeamKey'],
     'azure.organization': ['azureImportOrganization', 'azureCsvOrganization', 'azureProxyOrganization'],
     'azure.project': ['azureImportProject', 'azureCsvProject', 'azureProxyProject'],
+    'github.repository': ['githubImportRepository', 'githubProxyRepository'],
 };
 
 // Browser storage can be off or full, such as in a private window. Then nothing is remembered.

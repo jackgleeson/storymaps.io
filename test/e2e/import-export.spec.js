@@ -82,6 +82,10 @@ test('with tracker APIs turned off, the menus offer only the CSV options', async
   await page.locator('#importSubmenu [data-integration="azure-devops"]').click();
   await expect(page.locator('#importAzureCsvBtn')).toBeVisible();
   await expect(page.locator('#importAzureBtn')).toBeHidden();
+  // GitHub has no CSV import or export, so it leaves both menus
+  await expect(page.locator('#importSubmenu [data-integration="github"]')).toBeHidden();
+  await page.locator('#exportSubmenuTrigger').click();
+  await expect(page.locator('#exportSubmenu [data-integration="github"]')).toBeHidden();
 });
 
 test('with tracker APIs turned off, the welcome page imports from CSV', async ({ page }) => {
@@ -89,12 +93,16 @@ test('with tracker APIs turned off, the welcome page imports from CSV', async ({
   await page.goto('/');
   await page.locator('.welcome-integration[data-import="jira"]').click();
   await expect(page.locator('#jiraImportTitle')).toHaveText('Import from Jira CSV');
+  await expect(page.locator('.welcome-integration[data-import="github"]')).toBeHidden();
 });
 
 test('with tracker APIs on, the welcome page imports through the API', async ({ page }) => {
   await page.goto('/');
   await page.locator('.welcome-integration[data-import="jira"]').click();
   await expect(page.locator('#jiraImportTitle')).toHaveText('Import from Jira');
+  await page.reload();
+  await page.locator('.welcome-integration[data-import="github"]').click();
+  await expect(page.locator('#githubImportTitle')).toHaveText('Import from GitHub');
 });
 
 const trackerMap = `name: Tracker export
@@ -314,6 +322,51 @@ test('the Azure DevOps API export sends the organization, the project and one wo
   expect(await page.evaluate(() => localStorage.getItem('trackerDetails'))).not.toContain('pat-secret');
 });
 
+test('the GitHub export sends the repository, one issue per card and the status choice', async ({ page, createMap }) => {
+  await openMap(page, await createMap(trackerMap), 2);
+  let sent;
+  await page.route('**/api/export/github', async (route) => {
+    sent = route.request().postDataJSON();
+    const events = [
+      ...sent.issues.map((issue, i) => ['progress', { type: 'issue', title: issue.title, status: 'created', key: `#${40 + i}`, url: `https://github.com/acme/shop/issues/${40 + i}` }]),
+      ['done', { created: 3, failed: 0 }],
+    ];
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('') });
+  });
+  await openExport(page, 'github', 'exportGithubProxyBtn');
+  const modal = page.locator('#githubProxyExportModal');
+  await expect(modal.locator('.modal-guide')).toHaveAttribute('href', '/docs/user-story-mapping-for-github#export-to-github');
+  // Issue statuses by default; open and closed only on request
+  await expect(modal.locator('.export-example-type')).toHaveText('Issue, status Done');
+  await page.locator('#githubProxyStatuses').selectOption('state');
+  await expect(modal.locator('.export-example-type')).toHaveText('Issue, status Closed');
+  await modal.locator('[data-export="next"]').click();
+  await expect(modal.locator('[data-export="summary"]')).toHaveText('Exporting 3 issues');
+
+  // A repository field that names no repository is caught before anything is sent
+  await page.locator('#githubProxyRepository').fill('https://github.com/acme');
+  await page.locator('#githubProxyToken').fill('ghp-secret');
+  await modal.locator('[data-export="verify"]').click();
+  await expect(modal.locator('[data-export="verify-status"]')).toHaveText('Enter the repository as owner/name, or paste its link.');
+  expect(sent).toBeUndefined();
+
+  await page.locator('#githubProxyRepository').fill('https://github.com/acme/shop.git');
+  await page.locator('#githubProxyExportRun').click();
+  await expect(modal.locator('.export-done-summary')).toContainText('3 issues created');
+  await expect(modal.locator('.export-progress-item.done a').first()).toHaveAttribute('href', 'https://github.com/acme/shop/issues/40');
+  expect(sent.repository).toBe('acme/shop');
+  expect(sent.token).toBe('ghp-secret');
+  expect(sent.useStatuses).toBe(false);
+  expect(sent.issues.map(i => [i.title, i.status, i.labels])).toEqual([
+    ['Drink list', 'done', ['mvp', 'browse-menu', 'frontend']],
+    ['Card payment', 'planned', ['mvp', 'pay']],
+    ['Waiting on the bank', 'blocked', ['mvp', 'pay']],
+  ]);
+  const saved = await page.evaluate(() => localStorage.getItem('trackerDetails'));
+  expect(JSON.parse(saved)).toEqual({ 'github.repository': 'https://github.com/acme/shop.git' });
+  expect(saved).not.toContain('ghp-secret');
+});
+
 test('an export starts with only the task cards, and one tick brings the rest in', async ({ page }) => {
   // The coffee shop as it works today: 10 yellow cards, and 17 problems, opportunities and questions
   await page.goto('/sample/type-now');
@@ -339,6 +392,7 @@ test('every tracker export lists blocked cards, and the Status filter can leave 
     ['linear', 'exportLinearProxyBtn', 'linearProxyExportModal', 'Backlog', '3 issues'],
     ['azure-devops', 'exportAzureCsvBtn', 'azureExportModal', 'New', '3 work items'],
     ['azure-devops', 'exportAzureProxyBtn', 'azureProxyExportModal', 'New', '3 work items'],
+    ['github', 'exportGithubProxyBtn', 'githubProxyExportModal', 'Todo', '3 issues'],
   ];
   for (const [integration, itemId, modalId, status, total] of kinds) {
     await openExport(page, integration, itemId);

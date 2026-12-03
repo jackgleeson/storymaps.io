@@ -177,6 +177,8 @@ import registerImportAsana from './server/routes/import-asana.js';
 import registerImportLinear from './server/routes/import-linear.js';
 import registerImportAzureDevops from './server/routes/import-azure-devops.js';
 import registerImportPhabricator from './server/routes/import-phabricator.js';
+import registerExportGithub from './server/routes/export-github.js';
+import registerImportGithub from './server/routes/import-github.js';
 
 // Static routes before parameterized ones
 registerStats(ctx);
@@ -184,7 +186,7 @@ registerMaps(ctx);    // /api/maps/new-id must register before /api/maps/:id
 registerLocks(ctx);
 registerBackups(ctx);
 registerProjects(ctx);
-// Imports and exports through the APIs of Jira, Asana, Phabricator, Linear and Azure DevOps make this server
+// Imports and exports through the APIs of Jira, Asana, Phabricator, Linear, Azure DevOps and GitHub make this server
 // call addresses that people type in. IMPORT_EXPORT_ENABLED=false turns them off, and the app
 // hides them. Imports and exports of files still work.
 const IMPORT_EXPORT_ENABLED = process.env.IMPORT_EXPORT_ENABLED !== 'false';
@@ -203,6 +205,8 @@ if (IMPORT_EXPORT_ENABLED) {
   registerImportLinear(ctx);
   registerImportAzureDevops(ctx);
   registerImportPhabricator(ctx);
+  registerExportGithub(ctx);
+  registerImportGithub(ctx);
 }
 
 // =============================================================================

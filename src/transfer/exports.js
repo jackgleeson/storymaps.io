@@ -1,7 +1,7 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
-// Issue tracker exports: Jira, Linear, Asana, Phabricator and Azure DevOps, by file or by API.
+// Issue tracker exports: Jira, Linear, Asana, Phabricator, Azure DevOps and GitHub, by file or by API.
 // Every export makes one issue per card. The slice and the step go across as labels.
-// All nine windows share one layout: filters, one example of what a card becomes, the
+// All export windows share one layout: filters, one example of what a card becomes, the
 // label choices, and the list of cards, closed until it's wanted.
 
 import { el } from '/src/core/constants.js';
@@ -13,7 +13,7 @@ import { readSSE, verifyConnection } from '/src/transfer/import-helpers.js';
 import {
     STATUSES, STATUS_NAMES, PHAB_STATUS, collectCards, cardLabels, descriptionLines, toIssue,
     jiraCsv, asanaCsv, parsePhabTags, parsePhabParent, extractAsanaProjectGid,
-    azureCsv, azureOrganization, AZURE_PROCESSES,
+    azureCsv, azureOrganization, AZURE_PROCESSES, githubRepository,
 } from '/src/transfer/export-issues.js';
 
 export { extractAsanaProjectGid };
@@ -41,6 +41,20 @@ const azureCredentials = () => {
     const c = { organization: azureOrganization(value('azureProxyOrganization')), project: value('azureProxyProject'), token: value('azureProxyToken') };
     return Object.values(c).every(Boolean) ? c : null;
 };
+
+// GitHub issues are open or closed, and a done card is closed after it is made. Repositories
+// with issue statuses also take the status a new issue starts in; the others ignore it.
+const githubStatuses = () => byId('githubProxyStatuses')?.value !== 'state';
+const GITHUB_STATUS = { none: 'Backlog', planned: 'Todo', 'in-progress': 'In progress', blocked: 'Todo', done: 'Done' };
+const githubStatusText = (status) => (githubStatuses() ? GITHUB_STATUS[status] : status === 'done' ? 'Closed' : 'Open');
+const githubCredentials = () => {
+    const c = { repository: githubRepository(value('githubProxyRepository')), token: value('githubProxyToken') };
+    return c.repository && c.token ? { ...c, useStatuses: githubStatuses() } : null;
+};
+// The repository field takes a link too. One that names no repository gets its own message.
+const githubMissing = () => (value('githubProxyRepository') && value('githubProxyToken')
+    ? 'Enter the repository as owner/name, or paste its link.'
+    : 'Please fill in the repository and your token.');
 
 const jiraCsvStatusNames = () => ({
     none: value('jiraStatusNone'), planned: value('jiraStatusPlanned'), 'in-progress': value('jiraStatusInProgress'),
@@ -155,6 +169,19 @@ const KINDS = {
             return c ? { url: '/api/export/azure-devops/verify', body: c } : 'Please fill in all fields first';
         },
         resultUrl: null, // the server sends the link with each work item
+    },
+    githubApi: {
+        modal: 'githubProxyExportModal', tracker: 'GitHub', noun: ['issue', 'issues'], typeName: 'Issue',
+        labels: 'Labels', listHeading: 'Labels', statusHeading: 'GitHub status',
+        statusText: githubStatusText,
+        endpoint: '/api/export/github',
+        credentials: githubCredentials,
+        missing: githubMissing,
+        verify: () => {
+            const c = githubCredentials();
+            return c ? { url: '/api/export/github/verify', body: { repository: c.repository, token: c.token } } : githubMissing();
+        },
+        resultUrl: null, // the server sends the link with each issue
     },
 };
 
@@ -705,6 +732,9 @@ export const init = (deps) => {
 
     // Azure DevOps CSV: the process decides the work item type and the first state
     byId('azureExportProcess')?.addEventListener('change', () => { if (sessions.azureCsv) refresh('azureCsv'); });
+
+    // GitHub: statuses or open and closed only, in the example and the card list
+    byId('githubProxyStatuses')?.addEventListener('change', () => { if (sessions.githubApi) refresh('githubApi'); });
 
     byId('phabProxyTokenHelpLink')?.addEventListener('click', async (e) => {
         e.preventDefault();

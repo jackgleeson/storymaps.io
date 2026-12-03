@@ -166,6 +166,19 @@ export const azureProject = (input) => {
     try { return decodeURIComponent(link[1]); } catch { return link[1]; }
 };
 
+// The repository as owner/name, from the name itself or from a link to it: github.com/acme/shop,
+// a page inside it such as github.com/acme/shop/issues/12, or a clone address. Empty when the
+// text names no repository.
+const GITHUB_NAME = /^([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9._-]{1,100})$/;
+export const githubRepository = (input) => {
+    let text = String(input || '').trim();
+    const link = text.match(/^(?:https?:\/\/)?(?:www\.)?github\.com[/:]([^/?#]+)\/([^/?#]+)/i) || text.match(/^git@github\.com:([^/]+)\/([^/?#]+)/i);
+    if (link) text = `${link[1]}/${link[2].replace(/\.git$/i, '')}`;
+    else if (/[:@]|\.(com|org|net|io)\//i.test(text)) return '';
+    const name = text.match(GITHUB_NAME);
+    return name && name[2] !== '.' && name[2] !== '..' ? text : '';
+};
+
 export const PHAB_STATUS = { none: 'open', planned: 'open', 'in-progress': 'progress', blocked: 'stalled', done: 'resolved' };
 
 // Phabricator tags are projects that must already exist, so a comma-separated list is all there is

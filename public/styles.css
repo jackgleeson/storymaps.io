@@ -800,10 +800,13 @@ body:not(.welcome-visible) #themeMenuBtn {
 }
 
 /* The server has imports and exports through issue tracker APIs turned off (IMPORT_EXPORT_ENABLED=false).
-   Linear exports only through its API, so Linear leaves the Export menu. */
-[data-integrations="off"] :is(#importJiraBtn, #importAsanaBtn, #importPhabBtn, #importLinearBtn, #importAzureBtn,
-    #exportJiraProxyBtn, #exportAsanaProxyBtn, #exportPhabProxyBtn, #exportLinearProxyBtn, #exportAzureProxyBtn),
-[data-integrations="off"] #exportSubmenu [data-integration="linear"] {
+   Linear exports only through its API, so Linear leaves the Export menu. GitHub imports and
+   exports only through its API, so GitHub leaves both menus and the home page. */
+[data-integrations="off"] :is(#importJiraBtn, #importAsanaBtn, #importPhabBtn, #importLinearBtn, #importAzureBtn, #importGithubBtn,
+    #exportJiraProxyBtn, #exportAsanaProxyBtn, #exportPhabProxyBtn, #exportLinearProxyBtn, #exportAzureProxyBtn, #exportGithubProxyBtn),
+[data-integrations="off"] #exportSubmenu [data-integration="linear"],
+[data-integrations="off"] :is(#importSubmenu, #exportSubmenu) [data-integration="github"],
+[data-integrations="off"] .welcome-integration[data-import="github"] {
     display: none;
 }
 

@@ -13,7 +13,7 @@ test('the home page says what the tool does below the welcome area', async ({ pa
     'The big picture on the story map, the detail in the card',
     'Import a backlog, export a plan',
   ]);
-  await expect(about(page).locator('.welcome-about-tool')).toHaveText(['Jira', 'Linear', 'Asana', 'Azure DevOps', 'Phabricator']);
+  await expect(about(page).locator('.welcome-about-tool')).toHaveText(['Jira', 'Linear', 'Asana', 'Azure DevOps', 'GitHub', 'Phabricator']);
   await expect(about(page).locator('.welcome-about-faq h3')).toHaveCount(3);
 
   // One screenshot per row shows, and it loads
@@ -42,7 +42,7 @@ test('the text is in the page as served, and its links lead to pages that exist'
 test('links in the text lead to guides, and the questions are also in the structured data', async ({ page, request }) => {
   await page.goto('/');
   const hrefs = await about(page).locator('.welcome-about-row a').evaluateAll(as => as.map(a => a.getAttribute('href')));
-  expect(hrefs).toHaveLength(11);
+  expect(hrefs).toHaveLength(12);
   for (const href of hrefs) expect((await request.get(href)).status(), href).toBe(200);
 
   const shown = await about(page).locator('.welcome-about-faq > div').evaluateAll(rows => rows.map(r => [r.querySelector('h3').textContent, r.querySelector('p').textContent]));

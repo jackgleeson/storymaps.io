@@ -3,6 +3,7 @@
 // import turns that format into Markdown and an export turns Markdown back into it:
 //
 //   Linear          Markdown, so nothing to do
+//   GitHub          Markdown, so nothing to do
 //   Jira            wiki markup in CSV files, Atlassian Document Format (ADF) over the API
 //   Azure DevOps    HTML
 //   Asana           a small set of HTML over the API, plain text in CSV files
