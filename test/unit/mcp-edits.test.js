@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   EditError, stepAt, sliceAt, cardsOf, placesOf, pickCard, findCards, applyFields, addCards, updateCards,
-  setStatus, moveCards, deleteCards, addStep, addSlice, setNotes, renameMap,
+  setStatus, moveCards, deleteCards, addStep, addSlice, updateSlice, setNotes, renameMap,
 } from '../../server/mcp/edits.js';
 
 // A library app: three steps, two slices, and two cards with the same name
@@ -210,6 +210,37 @@ describe('steps, slices, notes and the name', () => {
     assert.deepEqual(map.slices[1].cards, [[], [], []]);
     assert.deepEqual(map.partialMaps[0].cards, [[[{ name: 'In first' }]], [[]], [[{ name: 'In later' }]], [[]]]);
     says(() => addSlice(map, { name: 'later' }), /already a slice named "later"/);
+  });
+
+  test('a slice takes a goal and a target date when it is added, and both are checked', () => {
+    const map = library();
+    addSlice(map, { name: 'Someday', goal: ' Lend e-books too ', date: '2027-03-31' });
+    assert.deepEqual(map.slices.at(-1), { name: 'Someday', cards: [[], [], []], goal: 'Lend e-books too', targetDate: '2027-03-31' });
+    addSlice(map, { name: 'Plain' });
+    assert.deepEqual(Object.keys(map.slices.at(-1)), ['name', 'cards']);
+    says(() => addSlice(map, { name: 'Bad date', date: 'next March' }), /Give the date as YYYY-MM-DD/);
+    says(() => addSlice(map, { name: 'Long goal', goal: 'x'.repeat(201) }), /A goal takes up to 200 characters/);
+    assert.equal(map.slices.some(slice => slice.name === 'Bad date' || slice.name === 'Long goal'), false);
+  });
+
+  test('a slice is renamed and its goal and date are set, changed and cleared', () => {
+    const map = library();
+    assert.deepEqual(updateSlice(map, { slice: 'later', goal: 'Return a book without queuing', date: '2027-06-30' }), { at: 1, changed: ['goal', 'date'] });
+    assert.equal(map.slices[1].goal, 'Return a book without queuing');
+    assert.equal(map.slices[1].targetDate, '2027-06-30');
+    assert.deepEqual(updateSlice(map, { slice: 'Later', date: '2027-06-30' }), { at: 1, changed: [] });
+    assert.deepEqual(updateSlice(map, { slice: 'Later', name: 'Second release', goal: '' }), { at: 1, changed: ['name', 'goal'] });
+    assert.equal(map.slices[1].name, 'Second release');
+    assert.equal('goal' in map.slices[1], false);
+    assert.equal(map.slices[1].targetDate, '2027-06-30');
+    assert.deepEqual(updateSlice(map, { slice: 'Second release', date: '' }), { at: 1, changed: ['date'] });
+    assert.equal('targetDate' in map.slices[1], false);
+    says(() => updateSlice(map, { slice: 'Second release', name: 'first release' }), /already a slice named "first release"/);
+    says(() => updateSlice(map, { slice: 'Second release' }), /Say what to change: name, goal or date/);
+    says(() => updateSlice(map, { slice: 'Second release', date: '31/03/2027' }), /Give the date as YYYY-MM-DD/);
+    says(() => updateSlice(map, { slice: 'Second release', date: '2027-02-31', name: 'Renamed' }), /Give the date as YYYY-MM-DD/);
+    assert.equal(map.slices[1].name, 'Second release');
+    says(() => updateSlice(map, { slice: 'Nope', goal: 'x' }), /No slice is named "Nope"/);
   });
 
   test('notes are replaced, added to and cleared', () => {

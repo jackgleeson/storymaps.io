@@ -7,7 +7,7 @@
 // A problem the chat can act on is thrown as an EditError. Its message goes back to the chat, so
 // it says what to do next.
 
-import { STATUS_OPTIONS, normalizePoints, isValidUrl, withScheme, shownColor } from '../../src/core/constants.js';
+import { STATUS_OPTIONS, normalizePoints, isValidUrl, withScheme, shownColor, normalizeSliceDate, SLICE_GOAL_MAX_LENGTH } from '../../src/core/constants.js';
 
 export class EditError extends Error {}
 
@@ -270,21 +270,70 @@ export const addStep = (map, { name, after } = {}) => {
   return at;
 };
 
-// Adds a slice, at the end or straight after another slice. A partial keeps a row of cards for
-// each slice, so each partial gets an empty row in the same place.
-export const addSlice = (map, { name, after } = {}) => {
+// A date as YYYY-MM-DD that is a day in the calendar, so not 31 February
+const realDate = (value) => normalizeSliceDate(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+// The goal and the target date of a slice, as the app keeps them. Each is checked only when it is
+// given. An empty one clears it.
+const sliceDetails = ({ goal, date } = {}) => {
+  const details = {};
+  if (goal != null) {
+    if (typeof goal !== 'string') throw new EditError('The goal is text.');
+    if (clean(goal).length > SLICE_GOAL_MAX_LENGTH) throw new EditError(`A goal takes up to ${SLICE_GOAL_MAX_LENGTH} characters. Keep it to one short sentence.`);
+    details.goal = clean(goal);
+  }
+  if (date != null) {
+    if (clean(date) && !realDate(clean(date))) throw new EditError('Give the date as YYYY-MM-DD, such as 2027-03-31.');
+    details.targetDate = clean(date);
+  }
+  return details;
+};
+const setSliceDetails = (slice, details) => {
+  for (const [key, value] of Object.entries(details)) {
+    if (value) slice[key] = value;
+    else delete slice[key];
+  }
+};
+
+// Adds a slice, at the end or straight after another slice, with a goal and a target date when
+// they are given. A partial keeps a row of cards for each slice, so each partial gets an empty
+// row in the same place.
+export const addSlice = (map, { name, after, goal, date } = {}) => {
   if (typeof name !== 'string' || !clean(name)) throw new EditError('A slice needs a name.');
   if (clean(name).length > MAX_NAME) throw new EditError(`A slice name takes up to ${MAX_NAME} characters.`);
+  const details = sliceDetails({ goal, date });
   map.slices = map.slices || [];
   if (map.slices.some(slice => same(slice.name, name))) throw new EditError(`There is already a slice named ${quote(clean(name))}.`);
   const at = clean(after) ? sliceAt(map, after) + 1 : map.slices.length;
-  map.slices.splice(at, 0, { name: clean(name), cards: (map.steps || []).map(() => []) });
+  const added = { name: clean(name), cards: (map.steps || []).map(() => []) };
+  setSliceDetails(added, details);
+  map.slices.splice(at, 0, added);
   (map.partialMaps || []).forEach((partial) => {
     if (!Array.isArray(partial.cards)) return;
     while (partial.cards.length < at) partial.cards.push((partial.steps || []).map(() => []));
     partial.cards.splice(at, 0, (partial.steps || []).map(() => []));
   });
   return at;
+};
+
+// Renames a slice, or sets its goal or its target date. Only what is given changes, and an empty
+// goal or date clears it. Gives back where the slice is and what changed.
+export const updateSlice = (map, { slice, name, goal, date } = {}) => {
+  if (name == null && goal == null && date == null) throw new EditError('Say what to change: name, goal or date.');
+  const at = sliceAt(map, slice);
+  const target = map.slices[at];
+  const changed = [];
+  if (name != null) {
+    if (typeof name !== 'string' || !clean(name)) throw new EditError('A slice needs a name.');
+    if (clean(name).length > MAX_NAME) throw new EditError(`A slice name takes up to ${MAX_NAME} characters.`);
+    if (map.slices.some((other, i) => i !== at && same(other.name, name))) throw new EditError(`There is already a slice named ${quote(clean(name))}.`);
+  }
+  const details = sliceDetails({ goal, date });
+  if (name != null && clean(name) !== (target.name || '')) { target.name = clean(name); changed.push('name'); }
+  if ('goal' in details && details.goal !== (target.goal || '')) changed.push('goal');
+  if ('targetDate' in details && details.targetDate !== (target.targetDate || '')) changed.push('date');
+  setSliceDetails(target, details);
+  return { at, changed };
 };
 
 // Complete or closed for a slice that has been closed in the app, open for one that has not

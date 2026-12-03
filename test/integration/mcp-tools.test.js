@@ -185,6 +185,29 @@ test('add_cards, update_cards, move_cards and delete_cards change only the cards
   await refused('add_cards', { map: id, step: 'Return', cards: [{ name: 'No slice named' }] }, /Say which slice/);
 });
 
+test('a slice gets a goal and a target date, which the reads then show', async () => {
+  const id = await makeLibrary();
+  assert.match(await ok('add_slice', { map: id, name: 'Someday', goal: 'Lend e-books too', date: '2027-09-30' }), /^Added the slice "Someday"\./);
+  const set = await ok('update_slice', { map: id, slice: 'First release', goal: 'Find a book and borrow it', date: '2027-03-31' });
+  assert.match(set, /Set the goal of the slice "First release": Find a book and borrow it\nSet the target date of the slice "First release" to 2027-03-31\./);
+  const yaml = await ok('get_map', { map: id });
+  assert.match(yaml, /name: First release\n\s+goal: Find a book and borrow it\n\s+targetDate: "?2027-03-31"?/);
+  assert.match(yaml, /name: Someday\n\s+goal: Lend e-books too\n\s+targetDate: "?2027-09-30"?/);
+  assert.match(await ok('get_info', { map: id }), /- First release: \d+ cards, target date 2027-03-31, goal: Find a book and borrow it/);
+  assert.match(await ok('get_progress', { map: id }), /First release: .*target date 2027-03-31; goal: Find a book and borrow it/);
+  assert.match(await ok('update_slice', { map: id, slice: 'First release', name: 'MVP', date: '' }), /Renamed the slice to "MVP"\.\nCleared the target date of the slice "MVP"\./);
+  assert.match(await ok('get_log', { map: id }), /AI chat: Changed slice "MVP": name, target date/);
+  await refused('update_slice', { map: id, slice: 'MVP', date: 'soon' }, /Give the date as YYYY-MM-DD/);
+  await refused('update_slice', { map: id, slice: 'MVP' }, /Say what to change/);
+});
+
+test('create_map keeps the goal and the target date of each slice in the YAML', async () => {
+  const made = await ok('create_map', { yaml: NEW_MAP_TEMPLATE });
+  const yaml = await ok('get_map', { map: idIn(made) });
+  assert.match(yaml, /name: MVP\n\s+goal: Find a recipe and cook from it\n\s+targetDate: "?2027-03-31"?/);
+  assert.match(yaml, /name: V1\n\s+goal: Find any recipe by name\n/);
+});
+
 test('set_slice_state marks a slice complete, closed or open, and asks about cards that are not done', async () => {
   const id = await makeLibrary();
   // One card in the first release is planned, so the person has to choose first
@@ -332,6 +355,7 @@ test('a locked story map is read but not changed, and no password is asked for',
     ['delete_cards', { cards: [{ name: 'Search by title' }] }],
     ['add_step', { name: 'Collect' }],
     ['add_slice', { name: 'Someday' }],
+    ['update_slice', { slice: 'Later', goal: 'A goal' }],
     ['set_slice_state', { slice: 'Later', state: 'closed' }],
     ['create_backup', {}],
     ['restore_backup', { backup: backupId }],
