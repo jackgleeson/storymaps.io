@@ -36,6 +36,7 @@ import { answerBody, MAX_BATCH } from './server/mcp/protocol.js';
 import { limitSaid } from './server/mcp/tools.js';
 import { mcpAnalytics } from './server/mcp/analytics.js';
 import { readLog, readIds, logToMap, writeMap, createMap } from './server/map-write.js';
+import { watchLoads } from './server/open-docs.js';
 import { makeBackup } from './server/routes/backups.js';
 
 // Shared client modules: pure transform functions used by both server (format URLs,
@@ -48,6 +49,8 @@ import { exportToCsv } from './src/transfer/csv.js';
 // Set YPERSISTENCE *before* importing y-websocket utils, which reads it at load time
 process.env.YPERSISTENCE = DATA_DIR;
 const { setupWSConnection, docs, getPersistence } = await import('y-websocket/bin/utils');
+// So a map that is being opened is not read before its content has loaded
+watchLoads(getPersistence());
 
 // =============================================================================
 // SQLite Map Index

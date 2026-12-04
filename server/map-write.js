@@ -10,6 +10,7 @@
 // count of what differs.
 
 import { storedToCurrent, currentKeys } from '../src/core/constants.js';
+import { openDoc } from './open-docs.js';
 
 export const writeMap = async (ctx, mapId, given, { src = 'cli', restored = false, logText = '' } = {}) => {
   // A push or a backup from before "stories" became "cards" is still taken
@@ -21,7 +22,7 @@ export const writeMap = async (ctx, mapId, given, { src = 'cli', restored = fals
     if (entry) { ctx.appendLogEntry(doc, entry.text, entry.ids, src); logged = true; }
   };
 
-  const existingDoc = ctx.docs.get(mapId);
+  const existingDoc = await openDoc(ctx.docs, mapId);
   if (existingDoc) {
     const oldSnapshot = ctx.serializeDoc(existingDoc);
     ctx.writeDocFromJson(existingDoc, body, ctx.Y);
@@ -66,7 +67,7 @@ export const createMap = async (ctx, given, { src = 'cli', logText = 'Created ma
 // The activity log of a map, newest first: null when there is no such map, undefined when the
 // data can't be reached. Only reads, so asking for the log of a map that isn't there stores nothing.
 export const readLog = async (ctx, mapId) => {
-  let doc = ctx.docs.get(mapId);
+  let doc = await openDoc(ctx.docs, mapId);
   let loaded = false;
   if (!doc) {
     const persistence = ctx.getPersistence();
@@ -83,7 +84,7 @@ export const readLog = async (ctx, mapId) => {
 // slice, and each card in a slice (cards[slice][step][card]). The JSON itself carries no IDs, so
 // this is how a tool names one card. Null when there is no such map.
 export const readIds = async (ctx, mapId) => {
-  let doc = ctx.docs.get(mapId);
+  let doc = await openDoc(ctx.docs, mapId);
   let loaded = false;
   if (!doc) {
     const persistence = ctx.getPersistence();
@@ -106,7 +107,7 @@ export const readIds = async (ctx, mapId) => {
 // Add an entry to a map's activity log, as a push does. An open map gets it straight away and
 // counts it as an edit when it next saves; a closed one is loaded, given the entry and saved.
 export const logToMap = async (ctx, mapId, text, src = 'cli') => {
-  const open = ctx.docs.get(mapId);
+  const open = await openDoc(ctx.docs, mapId);
   if (open) { ctx.appendLogEntry(open, text, [], src); return; }
   const persistence = ctx.getPersistence();
   if (!persistence) return;

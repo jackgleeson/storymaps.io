@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import WebSocket from 'ws';
 import { startServer } from './server-process.js';
 import { NEW_MAP_TEMPLATE } from '../../server/mcp/tools.js';
 
@@ -412,6 +413,30 @@ test('changes sent at the same time all land', async () => {
   const answers = await Promise.all(Array.from({ length: 8 }, (_, i) => call('add_cards', { map: id, slice: 'Later', step: 'Return', cards: [{ name: `Card ${i}` }] })));
   assert.equal(answers.every(answer => !answer.isError), true);
   assert.match(await ok('find_cards', { map: id, slice: 'Later', step: 'Return' }), /^8 cards/);
+});
+
+// A story map someone has just opened is held by the server before its content has loaded from
+// disk. A tool that runs in that moment waits for the content.
+test('a story map that is being opened in a browser is read and changed in full', async () => {
+  const id = await makeLibrary();
+  const open = () => new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${server.wsBase}/${id}`, { origin: 'http://localhost:3000' });
+    ws.on('open', () => resolve(ws));
+    ws.on('error', reject);
+  });
+  const closed = (ws) => new Promise((resolve) => { ws.on('close', resolve); ws.close(); });
+  for (let round = 0; round < 25; round++) {
+    const opening = open();
+    const [read, added] = await Promise.all([
+      call('get_map', { map: id }),
+      call('add_cards', { map: id, slice: 'Later', step: 'Return', cards: [{ name: `Round ${round}` }] }),
+    ]);
+    assert.match(read.text, /name: Library app\n/, `round ${round}: ${read.text.slice(0, 200)}`);
+    assert.equal(added.isError, false, `round ${round}: ${added.text}`);
+    assert.match(added.text, /- Round \d+ \| id: [a-z0-9]{8} \|/, `round ${round}: ${added.text}`);
+    await closed(await opening);
+  }
+  assert.match(await ok('find_cards', { map: id, text: 'Round' }), /^25 cards/);
 });
 
 test('a locked story map is read but not changed, and no password is asked for', async () => {

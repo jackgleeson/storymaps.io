@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { generateCardId } from './data.js';
+import { openDoc } from './open-docs.js';
 import { keepStepIds, keepSliceIds, keepCardIds, groupsByColumn } from './keep-ids.js';
 import { copySliceDetails, normalizePoints, ownColor, STORED_CARDS, STORED_DETAILS, storedToCurrent, currentToStored } from '../src/core/constants.js';
 
@@ -97,7 +98,7 @@ export const contentEtag = (data) => {
 
 export const loadAndSerialize = async (mapId, host, { Y, docs, getPersistence, readJson, LOCK_FILE, getBackupFile }) => {
   // Try in-memory first (active WebSocket connections)
-  let doc = docs.get(mapId);
+  let doc = await openDoc(docs, mapId);
   let data;
   if (doc) {
     data = serializeDoc(doc);
