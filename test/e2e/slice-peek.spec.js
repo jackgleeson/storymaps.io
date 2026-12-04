@@ -371,6 +371,39 @@ slices:
   await expect(dimmed).toHaveCount(0);
 });
 
+test('resting on the Users, Activities or Steps label dims every slice and leaves the top rows clear', async ({ page, createMap }) => {
+  const id = await createMap(`name: Dim
+users:
+  - name: Customer
+    step: Browse
+activities:
+  - name: Order
+    step: Browse
+steps:
+  - Browse
+slices:
+  - name: First
+    cards:
+      Browse:
+        - name: Drink list
+  - name: Second
+    cards:
+      Browse:
+        - name: Pick size
+`);
+  await openMap(page, id, 1);
+  const opacity = (loc) => loc.evaluate(el => getComputedStyle(el).opacity);
+  const slices = page.locator('.slice-container');
+  for (const name of ['Users', 'Activities', 'Steps']) {
+    await page.locator('.row-type-label', { hasText: name }).hover();
+    await expect.poll(() => opacity(slices.first())).toBe('0.25');
+    await expect.poll(() => opacity(slices.nth(1))).toBe('0.25');
+    await expect(page.locator('.map-top-inner .slice-name-dimmed')).toHaveCount(0);
+    await slices.first().locator('.story-card').hover();
+    await expect(page.locator('.slice-name-dimmed')).toHaveCount(0);
+  }
+});
+
 test('resting on a slice name dims the rest of a locked story map, and a click opens nothing', async ({ page, createMap, request }) => {
   const id = await createMap(`name: Dim
 steps:

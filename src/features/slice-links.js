@@ -17,21 +17,30 @@ export const init = (deps) => {
 };
 
 // While the pointer is on a slice name the rest of the map is dimmed: each row of the top part and
-// each other slice gets .slice-name-dimmed, which the stylesheet reads. Marking those few elements
-// keeps the restyle to them. A class on the map, or :has() in the stylesheet, has the browser
-// restyle every card. Every move onto another element checks again, so a name that was redrawn or
-// removed under the pointer can't leave the map dimmed.
+// each other slice gets .slice-name-dimmed, which the stylesheet reads. On the Users, Activities or
+// Steps label it is every slice that is dimmed, so the top rows stand apart from the cards below.
+// Marking those few elements keeps the restyle to them. A class on the map, or :has() in the
+// stylesheet, has the browser restyle every card. Every move onto another element checks again, so
+// a name that was redrawn or removed under the pointer can't leave the map dimmed.
+const TOP_ROWS = 'top';
 const watchSliceNameHover = () => {
     const map = dom.storyMap;
     let standsOut = null;
-    const dimAllBut = (slice) => {
-        if (slice === standsOut) return;
-        standsOut = slice;
-        for (const part of map.querySelectorAll('.map-top-inner > *, .map-body > *')) {
-            part.classList.toggle('slice-name-dimmed', !!slice && part !== slice);
+    const dimAllBut = (keep) => {
+        if (keep === standsOut) return;
+        standsOut = keep;
+        for (const part of map.querySelectorAll('.map-top-inner > *')) {
+            part.classList.toggle('slice-name-dimmed', !!keep && keep !== TOP_ROWS);
+        }
+        for (const part of map.querySelectorAll('.map-body > *')) {
+            part.classList.toggle('slice-name-dimmed', !!keep && part !== keep);
         }
     };
-    map.addEventListener('mouseover', (e) => dimAllBut(e.target.closest?.('.slice-label')?.closest('.map-body > *') ?? null));
+    map.addEventListener('mouseover', (e) => {
+        const slice = e.target.closest?.('.slice-label')?.closest('.map-body > *');
+        const topLabel = !slice && e.target.closest?.('.map-top-inner .row-type-label');
+        dimAllBut(slice ?? (topLabel ? TOP_ROWS : null));
+    });
     map.addEventListener('mouseleave', () => dimAllBut(null));
 };
 
