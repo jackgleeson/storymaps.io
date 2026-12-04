@@ -130,6 +130,61 @@ test('get_info gives the facts about a story map', async () => {
   assert.match(await ok('get_progress', { map: id }), /Overall: 1 of 4 task cards done \(25%\); 1 planned; 3 of 8 points done/);
 });
 
+test('set_backbone names the steps an import leaves blank, sets users and activities, and keeps every card', async () => {
+  const yaml = `name: Import
+steps:
+  - "[0]"
+  - "[1]"
+  - "[2]"
+  - "[3]"
+slices:
+  - name: Imported
+    cards:
+      "[0]":
+        - name: Drink list
+        - name: Pay by card
+      "[1]":
+        - name: Choose size
+      "[2]":
+        - name: Order summary
+      "[3]":
+        - name: Notify when ready
+`;
+  const id = idIn(await ok('create_map', { yaml }));
+  assert.match(await ok('get_info', { map: id }), /Steps: 4\n/);
+
+  const set = await ok('set_backbone', {
+    map: id,
+    steps: ['Browse Menu', 'Pay', 'Pick Up Order'],
+    users: [{ name: 'Customer', step: 'Browse Menu' }],
+    activities: [{ name: 'Order coffee', step: 'Browse Menu' }, { name: 'Collect coffee', step: 'Pick Up Order' }],
+  });
+  assert.match(set, /^Set the backbone: 3 steps, 1 user, 2 activities\.\nSteps, in order: "Browse Menu", "Pay", "Pick Up Order"\.\n1 step with no name was removed\. Anything under it is now under the first step\.\nCards that were under a step with no name are still under it, by chance and not by choice\./);
+
+  const map = await ok('get_map', { map: id });
+  assert.match(map, /users:\n  - name: Customer\n    step: Browse Menu\nactivities:\n  - name: Order coffee\n    step: Browse Menu\n  - name: Collect coffee\n    step: Pick Up Order\nsteps:\n  - Browse Menu\n  - Pay\n  - Pick Up Order\n/);
+  // All five cards are still there, the one from the removed step now under the first
+  assert.match(await ok('find_cards', { map: id }), /^5 cards/);
+  assert.match(await ok('find_cards', { map: id, step: 'Browse Menu' }), /^3 cards\n- Drink list[^\n]*\n- Pay by card[^\n]*\n- Notify when ready/);
+
+  // The chat then places the cards
+  await ok('move_cards', { map: id, cards: [{ name: 'Pay by card' }], to_step: 'Pay' });
+  await ok('move_cards', { map: id, cards: [{ name: 'Notify when ready' }], to_step: 'Pick Up Order' });
+  assert.match(await ok('find_cards', { map: id, step: 'Pick Up Order' }), /^2 cards\n- Order summary[^\n]*\n- Notify when ready/);
+  assert.match(await ok('get_log', { map: id }), /AI chat: Set the backbone \(3 steps, 1 user, 2 activities\)/);
+
+  await refused('set_backbone', { map: id, steps: ['Browse Menu', 'Pay'] }, /The step "Pick Up Order" is on the story map and not in the list/);
+  await refused('set_backbone', { map: id }, /Give the steps, the users or the activities to set/);
+
+  // One change to the backbone that is now there
+  const changed = await ok('update_backbone', { map: id, steps: [{ name: 'Pay', set: { name: 'Checkout' } }], add_users: [{ name: 'Barista', step: 'Pick Up Order' }], activities: [{ name: 'Collect coffee', set: { name: 'Collect the order' } }] });
+  assert.match(changed, /^Changed the backbone: 1 step renamed, 1 user added, 1 activity changed\./);
+  const after = await ok('get_map', { map: id });
+  assert.match(after, /users:\n  - name: Customer\n    step: Browse Menu\n  - name: Barista\n    step: Pick Up Order\nactivities:\n  - name: Order coffee\n    step: Browse Menu\n  - name: Collect the order\n    step: Pick Up Order\nsteps:\n  - Browse Menu\n  - Checkout\n  - Pick Up Order\n/);
+  assert.match(await ok('find_cards', { map: id, step: 'Checkout' }), /^2 cards\n- Choose size[^\n]*\n- Pay by card/);
+  await refused('update_backbone', { map: id, steps: [{ name: 'Pay', set: { name: 'Till' } }] }, /No step is named "Pay"/);
+});
+
 test('find_cards finds cards and gives their IDs and links', async () => {
   const id = await makeLibrary();
   const all = await ok('find_cards', { map: id });

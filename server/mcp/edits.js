@@ -270,6 +270,189 @@ export const addStep = (map, { name, after } = {}) => {
   return at;
 };
 
+// A column that is a step: not one that shows a partial, and not a hidden spacer
+const isStep = (step) => !step.partialMapId && !step.hidden;
+const named = (card) => !!clean(card?.name);
+
+const backboneNames = (list, what) => {
+  if (!Array.isArray(list) || !list.length) throw new EditError(`Give the ${what} as a list of names, in order.`);
+  if (list.length > 200) throw new EditError(`Give up to 200 ${what}.`);
+  list.forEach((name) => {
+    if (typeof name !== 'string' || !clean(name)) throw new EditError('Every step needs a name.');
+    if (clean(name).length > MAX_NAME) throw new EditError(`A step name takes up to ${MAX_NAME} characters.`);
+  });
+  const twice = list.find((name, i) => list.findIndex(other => same(other, name)) !== i);
+  if (twice) throw new EditError(`The step ${quote(clean(twice))} is in the list twice.`);
+  return list.map(clean);
+};
+
+// Makes the steps exactly the ones given, in that order. A step that exists keeps what is under
+// it, a blank step takes the next name that is new, and the blank steps left over go, with
+// anything named under them moved to the first step so nothing is lost. A named step is never
+// removed. Columns that are not steps (partials, spacers) stay after the step they followed.
+const setSteps = (map, given) => {
+  const names = backboneNames(given, 'steps');
+  const old = map.steps || [];
+  const real = old.map((step, at) => ({ step, at })).filter(({ step }) => isStep(step));
+  const dropped = real.filter(({ step }) => named(step) && !names.some(name => same(name, step.name)));
+  if (dropped.length) {
+    throw new EditError(`${dropped.length === 1 ? 'The step' : 'The steps'} ${dropped.map(({ step }) => quote(clean(step.name))).join(', ')} ${dropped.length === 1 ? 'is' : 'are'} on the story map and not in the list. Give every step to keep, in order. A named step is not removed here: someone deletes it in the app.`);
+  }
+  const blanks = real.filter(({ step }) => !named(step)).map(({ at }) => at);
+  let renamed = 0;
+  let added = 0;
+  // Where each new step comes from: an old column, or null for a new one
+  const sources = names.map((name) => {
+    const kept = real.find(({ step }) => named(step) && same(step.name, name));
+    if (kept) return kept.at;
+    if (blanks.length) { renamed++; return blanks.shift(); }
+    added++;
+    return null;
+  });
+  const removed = blanks;
+
+  // The new columns, as [name, old place]. Columns that are not steps go back after the step
+  // they followed, or at the start when they came first.
+  const order = names.map((name, i) => ({ name, from: sources[i] }));
+  old.forEach((step, at) => {
+    if (isStep(step)) return;
+    let before = -1;
+    for (let j = at - 1; j >= 0 && before < 0; j--) before = order.findIndex(col => col.from === j);
+    order.splice(before + 1, 0, { keep: step, from: at });
+  });
+
+  const first = order.findIndex(col => !col.keep);
+  const rebuild = (row) => {
+    const cells = Array.isArray(row) ? row : [];
+    const next = order.map(col => (col.from == null ? [] : (cells[col.from] || [])));
+    removed.forEach((at) => (cells[at] || []).filter(named).forEach(card => next[first].push(card)));
+    return next;
+  };
+  map.steps = order.map(col => col.keep || { ...(col.from == null ? {} : old[col.from]), name: col.name });
+  map.users = rebuild(map.users);
+  map.activities = rebuild(map.activities);
+  (map.slices || []).forEach((slice) => { slice.cards = rebuild(slice.cards); });
+  return { steps: names.length, renamed, added, removed: removed.length };
+};
+
+// Makes a backbone row (the users or the activities) exactly the ones given, each over its step.
+// One that is already there by name keeps its details and colour.
+const setBackboneRow = (map, key, given, what) => {
+  if (!Array.isArray(given)) throw new EditError(`Give the ${what} as a list, each with a name and the step it is over.`);
+  if (given.length > 200) throw new EditError(`Give up to 200 ${what}.`);
+  const have = (map[key] || []).flat().filter(named);
+  const next = (map.steps || []).map(() => []);
+  given.forEach((item) => {
+    if (!item || typeof item !== 'object' || typeof item.name !== 'string' || !clean(item.name)) throw new EditError(`Each of the ${what} needs a name.`);
+    if (clean(item.name).length > MAX_NAME) throw new EditError(`A name takes up to ${MAX_NAME} characters.`);
+    if (!clean(item.step)) throw new EditError(`Say which step ${quote(clean(item.name))} is over.`);
+    const at = stepAt(map, item.step);
+    const found = have.findIndex(card => same(card.name, item.name));
+    next[at].push(found < 0 ? { name: clean(item.name) } : { ...have.splice(found, 1)[0], name: clean(item.name) });
+  });
+  map[key] = next;
+  return given.length;
+};
+
+// Sets the backbone: the steps in order, and the users and the activities over them. Each part
+// is changed only when it is given. Gives what changed.
+export const setBackbone = (map, { steps, users, activities } = {}) => {
+  if (steps == null && users == null && activities == null) throw new EditError('Give the steps, the users or the activities to set.');
+  const done = {};
+  if (steps != null) done.steps = setSteps(map, steps);
+  if (users != null) done.users = setBackboneRow(map, 'users', users, 'users');
+  if (activities != null) done.activities = setBackboneRow(map, 'activities', activities, 'activities');
+  return done;
+};
+
+// One user or activity in a backbone row, by name, and by the step it is over when two share a name
+const pickInRow = (map, key, ref, what) => {
+  if (!ref || typeof ref !== 'object' || !clean(ref.name)) throw new EditError(`Name the ${what} to change.`);
+  let hits = (map[key] || []).flatMap((cell, at) => (cell || []).map((card, k) => ({ card, at, k }))).filter(({ card }) => same(card.name, ref.name));
+  if (clean(ref.step)) { const at = stepAt(map, ref.step); hits = hits.filter(hit => hit.at === at); }
+  if (!hits.length) {
+    const there = (map[key] || []).flat().filter(named).map(card => quote(clean(card.name)));
+    throw new EditError(`There is no ${what} named ${quote(clean(ref.name))}${clean(ref.step) ? ' over that step' : ''}. ${there.length ? `The story map has: ${there.join(', ')}.` : `The story map has none yet.`}`);
+  }
+  if (hits.length > 1) throw new EditError(`${hits.length} are named ${quote(clean(ref.name))}. Say which one by the step it is over.`);
+  return hits[0];
+};
+
+const rowFields = (set, what) => {
+  if (!set || typeof set !== 'object' || !['name', 'step', 'details'].some(key => set[key] != null)) throw new EditError(`Give what to change on the ${what}: its name, its step or its details.`);
+  const extra = Object.keys(set).filter(key => !['name', 'step', 'details'].includes(key));
+  if (extra.length) throw new EditError(`A ${what} does not take ${extra.map(quote).join(', ')}. It takes: name, step, details.`);
+  if (set.name != null && (typeof set.name !== 'string' || !clean(set.name))) throw new EditError(`A ${what} needs a name.`);
+  if (set.name != null && clean(set.name).length > MAX_NAME) throw new EditError(`A name takes up to ${MAX_NAME} characters.`);
+  if (set.details != null && (typeof set.details !== 'string' || set.details.length > MAX_DETAILS)) throw new EditError(`The details are text, up to ${MAX_DETAILS} characters.`);
+  return set;
+};
+
+const list = (value, what) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) throw new EditError(`Give the ${what} as a list.`);
+  if (value.length > 100) throw new EditError(`Give up to 100 ${what} at a time.`);
+  return value;
+};
+
+// Small changes to a backbone that is there: users and activities taken away, changed and added,
+// and steps renamed. Every name in the call is the name as it is before the call. Gives the counts.
+export const updateBackbone = (map, args = {}) => {
+  const rows = [['users', 'user'], ['activities', 'activity']];
+  const done = { renamed: 0 };
+  const any = ['steps', ...rows.flatMap(([key]) => [key, `add_${key}`, `remove_${key}`])].some(key => args[key] != null);
+  if (!any) throw new EditError('Give a change to make: steps to rename, or users or activities to change, add or remove.');
+
+  // Renames are checked now and made last, so every other name in the call is as it is now
+  const renames = list(args.steps, 'steps').map((item) => {
+    if (!item || typeof item !== 'object' || !clean(item.name)) throw new EditError('Name the step to rename.');
+    const to = item.set?.name;
+    if (typeof to !== 'string' || !clean(to)) throw new EditError(`Give the new name of the step ${quote(clean(item.name))}.`);
+    if (clean(to).length > MAX_NAME) throw new EditError(`A step name takes up to ${MAX_NAME} characters.`);
+    return { at: stepAt(map, item.name), to: clean(to) };
+  });
+  renames.forEach(({ at, to }) => {
+    const clash = (map.steps || []).findIndex((step, i) => i !== at && isStep(step) && same(step.name, to) && !renames.some(r => r.at === i));
+    if (clash >= 0 || renames.some(r => r.at !== at && same(r.to, to))) throw new EditError(`There is already a step named ${quote(to)}.`);
+  });
+
+  rows.forEach(([key, what]) => {
+    const removed = list(args[`remove_${key}`], key).map(name => pickInRow(map, key, typeof name === 'string' ? { name } : name, what));
+    removed.forEach(({ card }) => { map[key] = map[key].map(cell => (cell || []).filter(c => c !== card)); });
+    done[`${key}Removed`] = removed.length;
+
+    const changed = list(args[key], key).map((item) => ({ hit: pickInRow(map, key, item, what), set: rowFields(item.set, what) }));
+    changed.forEach(({ hit, set }) => {
+      if (set.name != null) hit.card.name = clean(set.name);
+      if (set.details != null) { if (set.details) hit.card.details = set.details; else delete hit.card.details; }
+      if (clean(set.step)) {
+        const to = stepAt(map, set.step);
+        map[key][hit.at] = map[key][hit.at].filter(c => c !== hit.card);
+        while (map[key].length <= to) map[key].push([]);
+        map[key][to].push(hit.card);
+      }
+    });
+    done[`${key}Changed`] = changed.length;
+
+    const added = list(args[`add_${key}`], key);
+    added.forEach((item) => {
+      if (!item || typeof item !== 'object') throw new EditError(`Each ${what} to add has a name and the step it is over.`);
+      rowFields({ name: item.name, details: item.details }, what);
+      if (!clean(item.name)) throw new EditError(`A ${what} needs a name.`);
+      if (!clean(item.step)) throw new EditError(`Say which step ${quote(clean(item.name))} is over.`);
+      const to = stepAt(map, item.step);
+      map[key] = map[key] || [];
+      while (map[key].length <= to) map[key].push([]);
+      map[key][to].push({ name: clean(item.name), ...(item.details ? { details: item.details } : {}) });
+    });
+    done[`${key}Added`] = added.length;
+  });
+
+  renames.forEach(({ at, to }) => { map.steps[at].name = to; });
+  done.renamed = renames.length;
+  return done;
+};
+
 // A date as YYYY-MM-DD that is a day in the calendar, so not 31 February
 const realDate = (value) => normalizeSliceDate(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 

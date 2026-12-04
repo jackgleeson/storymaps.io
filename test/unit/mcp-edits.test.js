@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   EditError, stepAt, sliceAt, cardsOf, placesOf, pickCard, findCards, applyFields, addCards, updateCards,
-  setStatus, moveCards, deleteCards, addStep, addSlice, updateSlice, setNotes, renameMap,
+  setStatus, moveCards, deleteCards, addStep, addSlice, updateSlice, setNotes, renameMap, setBackbone, updateBackbone,
 } from '../../server/mcp/edits.js';
 
 // A library app: three steps, two slices, and two cards with the same name
@@ -257,5 +257,140 @@ describe('steps, slices, notes and the name', () => {
     const map = library();
     assert.equal(renameMap(map, '  City library  '), 'City library');
     says(() => renameMap(map, ' '), /needs a name/);
+  });
+});
+
+// A story map straight after an import: four steps with no names, and the cards dealt across them
+const imported = () => ({
+  name: 'Import',
+  steps: [{ name: '' }, { name: '' }, { name: '' }, { name: '' }],
+  users: [[{ name: '' }], [], [], []],
+  activities: [[{ name: '' }], [], [], []],
+  slices: [{ name: 'Imported', cards: [[{ name: 'One' }, { name: 'Five' }], [{ name: 'Two' }], [{ name: 'Three' }], [{ name: 'Four' }]] }],
+});
+const stepNames = (map) => map.steps.map(step => step.name);
+
+describe('setting the backbone', () => {
+  test('steps with no name take the names in order, and the ones left over go with their cards moved to the first step', () => {
+    const map = imported();
+    const done = setBackbone(map, { steps: ['Browse', 'Pay'] });
+    assert.deepEqual(stepNames(map), ['Browse', 'Pay']);
+    assert.deepEqual(done.steps, { steps: 2, renamed: 2, added: 0, removed: 2 });
+    assert.deepEqual(names(map, 0, 0), ['One', 'Five', 'Three', 'Four']);
+    assert.deepEqual(names(map, 0, 1), ['Two']);
+    assert.equal(map.users.length, 2);
+    assert.equal(map.activities.length, 2);
+  });
+
+  test('more names than steps adds steps at the end, with a place in every row', () => {
+    const map = imported();
+    const done = setBackbone(map, { steps: ['A', 'B', 'C', 'D', 'E', 'F'] });
+    assert.deepEqual(stepNames(map), ['A', 'B', 'C', 'D', 'E', 'F']);
+    assert.deepEqual(done.steps, { steps: 6, renamed: 4, added: 2, removed: 0 });
+    assert.deepEqual(map.slices[0].cards.map(cell => cell.length), [2, 1, 1, 1, 0, 0]);
+    assert.equal(map.users.length, 6);
+  });
+
+  test('a step that is there keeps its cards, wherever it lands in the new order', () => {
+    const map = library();
+    setBackbone(map, { steps: ['Join', 'Reserve', 'Search', 'Return'] });
+    assert.deepEqual(stepNames(map), ['Join', 'Reserve', 'Search', 'Return']);
+    assert.deepEqual(names(map, 0, 1), ['Reserve a book', 'Send a reminder']);
+    assert.deepEqual(names(map, 0, 2), ['Search by title']);
+    assert.deepEqual(names(map, 0, 0), []);
+    // The user and the activity stay over their step
+    assert.deepEqual(map.users.map(cell => cell.map(card => card.name)), [[], [], ['Reader'], []]);
+  });
+
+  test('a named step left out of the list is refused, and nothing changes', () => {
+    const map = library();
+    says(() => setBackbone(map, { steps: ['Search', 'Return'] }), /^The step "Reserve" is on the story map and not in the list\. Give every step to keep, in order\./);
+    assert.deepEqual(map, library());
+    says(() => setBackbone(map, { steps: ['Search', 'search', 'Reserve', 'Return'] }), /The step "search" is in the list twice/);
+    says(() => setBackbone(map, { steps: [] }), /Give the steps as a list of names/);
+    says(() => setBackbone(map, {}), /Give the steps, the users or the activities to set/);
+  });
+
+  test('users and activities replace their row, each over its step, and one already there keeps its details', () => {
+    const map = library();
+    map.users[0][0].details = 'Borrows two books a month';
+    const done = setBackbone(map, { users: [{ name: 'Librarian', step: 'Return' }, { name: 'reader', step: 'Search' }], activities: [{ name: 'Borrow', step: 'Search' }, { name: 'Give back', step: 'Return' }] });
+    assert.deepEqual(done, { users: 2, activities: 2 });
+    assert.deepEqual(map.users, [[{ name: 'reader', details: 'Borrows two books a month' }], [], [{ name: 'Librarian' }]]);
+    assert.deepEqual(map.activities.map(cell => cell.map(card => card.name)), [['Borrow'], [], ['Give back']]);
+    says(() => setBackbone(map, { users: [{ name: 'Guest', step: 'Pay' }] }), /No step is named "Pay"/);
+    says(() => setBackbone(map, { users: [{ name: 'Guest' }] }), /Say which step "Guest" is over/);
+  });
+
+  test('the steps, users and activities can be set together, the users over the new steps', () => {
+    const map = imported();
+    setBackbone(map, { steps: ['Browse', 'Pay', 'Collect'], users: [{ name: 'Customer', step: 'Browse' }], activities: [{ name: 'Order', step: 'Browse' }, { name: 'Pick up', step: 'Collect' }] });
+    assert.deepEqual(stepNames(map), ['Browse', 'Pay', 'Collect']);
+    assert.deepEqual(map.users, [[{ name: 'Customer' }], [], []]);
+    assert.deepEqual(map.activities, [[{ name: 'Order' }], [], [{ name: 'Pick up' }]]);
+  });
+
+  test('a spacer column and a partial stay after the step they followed', () => {
+    const map = library();
+    map.steps.splice(1, 0, { name: '', hidden: true });
+    map.steps.push({ name: 'Checkout', partialMapId: 'p1' });
+    [map.users, map.activities, ...map.slices.map(slice => slice.cards)].forEach((row) => { row.splice(1, 0, []); row.push([]); });
+    setBackbone(map, { steps: ['Welcome', 'Search', 'Reserve', 'Return'] });
+    assert.deepEqual(map.steps.map(step => step.hidden ? '(spacer)' : step.partialMapId ? '(partial)' : step.name), ['Welcome', 'Search', '(spacer)', 'Reserve', 'Return', '(partial)']);
+    assert.deepEqual(names(map, 0, 1), ['Search by title']);
+    assert.deepEqual(names(map, 0, 3), ['Reserve a book', 'Send a reminder']);
+  });
+});
+
+describe('changing the backbone', () => {
+  test('a step is renamed and keeps its cards, and nothing else moves', () => {
+    const map = library();
+    const done = updateBackbone(map, { steps: [{ name: 'reserve', set: { name: 'Hold a book' } }] });
+    assert.equal(done.renamed, 1);
+    assert.deepEqual(map.steps.map(step => step.name), ['Search', 'Hold a book', 'Return']);
+    assert.deepEqual(names(map, 0, 1), ['Reserve a book', 'Send a reminder']);
+    says(() => updateBackbone(map, { steps: [{ name: 'Search', set: { name: 'Return' } }] }), /There is already a step named "Return"/);
+    says(() => updateBackbone(map, { steps: [{ name: 'Pay', set: { name: 'Checkout' } }] }), /No step is named "Pay"/);
+    says(() => updateBackbone(map, { steps: [{ name: 'Search', set: {} }] }), /Give the new name of the step "Search"/);
+  });
+
+  test('two steps can swap names in one call', () => {
+    const map = library();
+    updateBackbone(map, { steps: [{ name: 'Search', set: { name: 'Return' } }, { name: 'Return', set: { name: 'Search' } }] });
+    assert.deepEqual(map.steps.map(step => step.name), ['Return', 'Reserve', 'Search']);
+  });
+
+  test('a user is renamed, moved and given details, and one is added and one removed', () => {
+    const map = library();
+    const done = updateBackbone(map, {
+      users: [{ name: 'Reader', set: { name: 'Member', step: 'Reserve', details: 'Has a card' } }],
+      add_users: [{ name: 'Librarian', step: 'Return' }],
+      add_activities: [{ name: 'Give it back', step: 'Return', details: 'At the desk' }],
+      remove_activities: ['Find a book'],
+    });
+    assert.deepEqual(map.users, [[], [{ name: 'Member', details: 'Has a card' }], [{ name: 'Librarian' }]]);
+    assert.deepEqual(map.activities, [[], [], [{ name: 'Give it back', details: 'At the desk' }]]);
+    assert.deepEqual([done.usersChanged, done.usersAdded, done.usersRemoved, done.activitiesAdded, done.activitiesRemoved, done.renamed], [1, 1, 0, 1, 1, 0]);
+    // The cards are untouched
+    assert.deepEqual(names(map, 0, 0), ['Search by title']);
+  });
+
+  test('names in a call are the names before it, so a user can go over a step renamed in the same call', () => {
+    const map = library();
+    updateBackbone(map, { steps: [{ name: 'Return', set: { name: 'Give back' } }], add_users: [{ name: 'Librarian', step: 'Return' }] });
+    assert.deepEqual(map.steps.map(step => step.name), ['Search', 'Reserve', 'Give back']);
+    assert.deepEqual(map.users[2], [{ name: 'Librarian' }]);
+  });
+
+  test('what is not there, or not clear, is refused with what the story map has', () => {
+    const map = library();
+    says(() => updateBackbone(map, { users: [{ name: 'Guest', set: { name: 'Visitor' } }] }), /There is no user named "Guest"\. The story map has: "Reader"\./);
+    says(() => updateBackbone(map, { users: [{ name: 'Reader', set: { colour: 'red' } }] }), /Give what to change on the user/);
+    says(() => updateBackbone(map, { add_users: [{ name: 'Guest' }] }), /Say which step "Guest" is over/);
+    says(() => updateBackbone(map, {}), /Give a change to make/);
+    map.users[2].push({ name: 'Reader' });
+    says(() => updateBackbone(map, { remove_users: ['Reader'] }), /2 are named "Reader"\. Say which one by the step it is over\./);
+    updateBackbone(map, { users: [{ name: 'Reader', step: 'Return', set: { name: 'Returner' } }] });
+    assert.deepEqual(map.users.map(cell => cell.map(card => card.name)), [['Reader'], [], ['Returner']]);
   });
 });
