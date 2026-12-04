@@ -73,7 +73,7 @@ describe('the MCP protocol', () => {
 
   test('tools/list gives every tool with a schema, a read or write mark, and no code', async () => {
     const { tools } = (await ask('tools/list')).result;
-    const reads = ['get_map', 'get_info', 'get_progress', 'get_log', 'find_cards', 'list_backups', 'get_backup', 'get_project'];
+    const reads = ['get_map', 'get_info', 'get_progress', 'get_log', 'find_cards', 'get_card', 'list_backups', 'get_backup', 'get_project'];
     const writes = ['create_map', 'copy_map', 'update_map', 'rename_map', 'set_notes', 'add_cards', 'update_cards', 'set_status', 'move_cards', 'delete_cards', 'add_step', 'add_slice', 'update_slice', 'set_slice_state', 'create_backup', 'restore_backup', 'create_project', 'add_to_project', 'remove_from_project', 'reorder_project', 'rename_project', 'delete_project'];
     assert.deepEqual(tools.map(t => t.name).sort(), [...reads, ...writes].sort());
     for (const tool of tools) {

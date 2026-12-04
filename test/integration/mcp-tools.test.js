@@ -142,6 +142,34 @@ test('find_cards finds cards and gives their IDs and links', async () => {
   await refused('find_cards', { map: id, step: 'Pay' }, /No step is named "Pay"/);
 });
 
+test('get_card reads one card in full, by its link or its id', async () => {
+  const id = await makeLibrary();
+  const card = await cardId(id, { legend: 'Questions' });
+  await ok('update_cards', { map: id, cards: [{ id: card, set: { details: 'Ask the **librarians**.\n\n- two weeks\n- a month', url: 'https://example.org/T1', tags: ['policy'] } }] });
+
+  const link = `${server.base}/${id}#card-${card}`;
+  const full = await ok('get_card', { map: link, card: link });
+  assert.equal(full, `Name: How long is a book held?\nID: ${card}\nSlice: Later\nStep: Reserve\nTags: policy\nLegend: Questions\nLink on the card: https://example.org/T1\nLink to the card: ${link}\nDetails:\nAsk the **librarians**.\n\n- two weeks\n- a month`);
+  assert.equal(await ok('get_card', { card, map: id }), full);
+
+  // A card with nothing more than a name and a status
+  const plain = await ok('get_card', { card: await cardId(id, { status: 'planned' }), map: id });
+  assert.match(plain, /^Name: Reserve a book\nID: [a-z0-9]+\nSlice: First release\nStep: Reserve\nStatus: planned\nPoints: 5\nLink to the card: \S+\nDetails: none$/);
+
+  // The list shows the legend entry and the link on the card too, with no details
+  assert.match(await ok('find_cards', { map: id, legend: 'Questions' }), /^1 card\n- How long is a book held\? \| id: [a-z0-9]+ \| slice: Later \| step: Reserve \| tags: policy \| legend: Questions \| url: https:\/\/example\.org\/T1 \| http:\S+#card-[a-z0-9]+$/);
+
+  // A step name with a line break in it, as old story maps have, stays on one line
+  const old = idIn(await ok('create_map', { yaml: 'name: Old\nsteps:\n  - "Set up\\n(build, run)"\nslices:\n  - name: V1\n    cards:\n      "Set up\\n(build, run)":\n        - name: Make a rule\n' }));
+  assert.match(await ok('find_cards', { map: old }), /^1 card\n- Make a rule \| id: [a-z0-9]+ \| slice: V1 \| step: Set up \(build, run\) \| http:\S+$/);
+  assert.match(await ok('get_card', { map: old, card: await cardId(old, {}) }), /\nStep: Set up \(build, run\)\n/);
+
+  await refused('get_card', { card }, /Give the ID of the story map/);
+  await refused('get_card', { map: id, card: 'not a card!' }, /Give the link to the card/);
+  await refused('get_card', { card: 'zzzzzzzz', map: id }, /No card in the slices of that story map has the id "zzzzzzzz"/);
+  await refused('get_card', { map: `${server.base}/zzzzzzzz#card-${card}`, card }, /No story map was found/);
+});
+
 test('set_status marks cards by ID or by name, and a shared name is refused until it is clear', async () => {
   const id = await makeLibrary();
   const reserve = await cardId(id, { text: 'Reserve a book' });

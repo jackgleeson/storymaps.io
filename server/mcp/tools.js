@@ -154,14 +154,38 @@ const quoted = (name, max = 30) => {
 // A log entry about cards: the card by name when there is one, a count when there are more
 const cardLog = (one, many, cards) => (cards.length === 1 ? `${one}${quoted(cards[0].name)}` : many(cards.length));
 
-const cardLine = (link, place) => {
+// A name on one line: old story maps have names with line breaks in them
+const oneLine = (name) => String(name || '').replace(/\s*\n\s*/g, ' ').trim();
+// The legend entry of a card that has a colour of its own, by its label
+const legendOf = (map, card) => (card.color ? (map?.legend || []).find(e => String(e.color || '').toLowerCase() === String(card.color).toLowerCase())?.label || '' : '');
+
+const cardLine = (link, place, map) => {
   const { card } = place;
-  const bits = [`id: ${place.id || '(none)'}`, `slice: ${place.slice}`, `step: ${place.step}`];
+  const bits = [`id: ${place.id || '(none)'}`, `slice: ${oneLine(place.slice)}`, `step: ${oneLine(place.step)}`];
   if (card.status) bits.push(`status: ${card.status}`);
   if (card.points != null) bits.push(`points: ${card.points}`);
   if (card.tags?.length) bits.push(`tags: ${card.tags.join(', ')}`);
+  const legend = legendOf(map, card);
+  if (legend) bits.push(`legend: ${legend}`);
+  if (card.url) bits.push(`url: ${card.url}`);
   if (place.id) bits.push(`${link}#card-${place.id}`);
-  return `- ${card.name || '(no name)'} | ${bits.join(' | ')}`;
+  return `- ${oneLine(card.name) || '(no name)'} | ${bits.join(' | ')}`;
+};
+
+// One card in full, for get_card
+const cardInFull = (link, place, map) => {
+  const { card } = place;
+  const lines = [`Name: ${oneLine(card.name) || '(no name)'}`, `ID: ${place.id}`, `Slice: ${oneLine(place.slice)}`, `Step: ${oneLine(place.step)}`];
+  if (card.status) lines.push(`Status: ${card.status}`);
+  if (card.points != null) lines.push(`Points: ${card.points}`);
+  if (card.tags?.length) lines.push(`Tags: ${card.tags.join(', ')}`);
+  const legend = legendOf(map, card);
+  if (legend) lines.push(`Legend: ${legend}`);
+  else if (card.color) lines.push(`Colour: ${card.color}`);
+  if (card.url) lines.push(`Link on the card: ${card.url}`);
+  lines.push(`Link to the card: ${link}#card-${place.id}`);
+  lines.push(card.details ? `Details:\n${card.details}` : 'Details: none');
+  return lines.join('\n');
 };
 
 // Loads a story map for a tool that reads, or answers with the problem
@@ -211,7 +235,7 @@ const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
     if (result.touched?.length) {
       const ids = await ctx.readIds(id);
       const places = placesOf(next, result.touched).map(place => ({ ...place, id: ids?.cards?.[place.si]?.[place.ci]?.[place.k] || null }));
-      lines.push(...places.map(place => cardLine(linkFor(ctx, env.site, args.map), place)));
+      lines.push(...places.map(place => cardLine(linkFor(ctx, env.site, args.map), place, next)));
     }
     if (result.lines?.length) lines.push(...result.lines);
     // Only what this change wrote is checked: the cards it touched, or the whole story map when it was replaced
@@ -523,7 +547,7 @@ export const TOOLS = [
   {
     name: 'find_cards',
     title: 'Find cards',
-    description: 'Finds cards in the slices of a story map and gives each with its id, slice, step, status, points, tags and link. Filter by text in the name or details, status, tag, slice, step or legend entry. With no filter it lists every card. Use the ids with set_status, update_cards, move_cards and delete_cards.',
+    description: 'Finds cards in the slices of a story map and gives each on one line with its id, slice, step, status, points, tags, legend entry and links, without its details. Filter by text in the name or details, status, tag, slice, step or legend entry. With no filter it lists every card. Use the ids with set_status, update_cards, move_cards and delete_cards. To read one card in full, use get_card.',
     inputSchema: input({
       map: MAP,
       text: { type: 'string', description: 'Text to look for in the name or the details' },
@@ -546,10 +570,30 @@ export const TOOLS = [
       if (!found.length) return text('No cards match.');
       const limit = Math.min(Math.max(Number(args?.limit) || 100, 1), 500);
       const link = linkFor(ctx, env.site, args.map);
-      const lines = found.slice(0, limit).map(place => cardLine(link, place));
+      const lines = found.slice(0, limit).map(place => cardLine(link, place, map));
       const more = found.length > limit ? [`${found.length - limit} more cards match. Narrow the search or raise the limit.`] : [];
       return text([`${found.length} ${found.length === 1 ? 'card' : 'cards'}`, ...lines, ...more].join('\n'));
     }),
+  },
+  {
+    name: 'get_card',
+    title: 'Read a card',
+    description: 'Reads one card in the slices of a story map in full: its name, slice, step, status, points, tags, legend entry, the link on the card and its details. Use this when someone gives the link to a card, such as https://storymaps.io/abcd1234#card-wxyz5678, in place of reading the whole story map: give that link as both the story map and the card.',
+    inputSchema: input({
+      map: { type: 'string', description: 'The ID or the link of the story map. The link to the card works here too' },
+      card: { type: 'string', description: 'The link to the card, or its id from find_cards' },
+    }, ['map', 'card']),
+    annotations: READ,
+    run: (ctx, args, env) => {
+      const given = String(args?.card || '').trim();
+      const cardId = (/#card-([a-z0-9]+)$/i.exec(given)?.[1] || (/^[a-z0-9]+$/i.test(given) ? given : '')).toLowerCase();
+      if (!cardId) return problem('Give the link to the card, such as https://storymaps.io/abcd1234#card-wxyz5678, or its id from find_cards.');
+      return withMap(ctx, args, env, async (map, id) => {
+        const place = cardsOf(map, await ctx.readIds(id)).find(p => p.id === cardId);
+        if (!place) return problem(`No card in the slices of that story map has the id "${cardId}". It may have been deleted. Use find_cards to search for it.`);
+        return text(cardInFull(linkFor(ctx, env.site, args.map), place, map));
+      });
+    },
   },
 
   // ---------------------------------------------------------------------------------------------
