@@ -145,6 +145,10 @@ function updateBuildPrompt() {
     const scope = sliceRef('"');
     // The map on the site this app is served from, so a self-hosted copy points at itself
     const mapUrl = `${window.location.origin}/${encodeURIComponent(state.mapId)}`;
+    // In a project, the link the agent reads is the project link to the map, as the address bar shows it.
+    // The pull keeps the plain link: with a project link the CLI asks a question and writes into storymaps/
+    const project = _deps.project?.();
+    const yamlUrl = `${project ? `${window.location.origin}/p/${encodeURIComponent(project.id)}/${encodeURIComponent(state.mapId)}` : mapUrl}.yaml`;
     let prompt;
     if (isCli) {
         const cmd = cliCommands[targetId];
@@ -155,7 +159,7 @@ function updateBuildPrompt() {
             if (extra) inner += ` ${shellEscape(extra)}`;
             prompt = `npx storymaps pull --force ${mapUrl} && ${cmd} "${inner}"`;
         } else {
-            let inner = `The YAML at ${mapUrl}.yaml describes a product plan in user story map format. Use it as a structured specification. Your task: ${task(cliScope, "'")}`;
+            let inner = `The YAML at ${yamlUrl} describes a product plan in user story map format. Use it as a structured specification. Your task: ${task(cliScope, "'")}`;
             if (extra) inner += ` ${shellEscape(extra)}`;
             prompt = `${cmd} "${inner}"`;
         }
@@ -164,7 +168,7 @@ function updateBuildPrompt() {
         if (hasPromptSuffix && isPrototype) instructions += ' Output a single self-contained HTML file with inline CSS and JavaScript. Do not use frameworks that require a build step.';
         if (hasPromptSuffix && !isPrototype) instructions += ' Pick the tech stack yourself and provide the code.';
         if (extra) instructions += ` ${extra}`;
-        prompt = `${instructions}\n\n${mapUrl}.yaml`;
+        prompt = `${instructions}\n\n${yamlUrl}`;
     } else {
         let instructions = `The YAML below describes a product plan in user story map format.\nUse it as a structured specification. Your task: ${task(scope)}`;
         if (hasPromptSuffix && isPrototype) instructions += ' Output a single self-contained HTML file with inline CSS and JavaScript. Do not use frameworks that require a build step.';

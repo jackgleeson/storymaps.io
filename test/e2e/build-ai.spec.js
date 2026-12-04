@@ -27,6 +27,41 @@ test('Build with AI links to the map on this site, not storymaps.io', async ({ p
   expect(await prompt.inputValue()).not.toContain('storymaps.io');
 });
 
+// In a project, the link in the prompt is the project link to the story map
+test('Build with AI gives the project link when the story map is open in a project', async ({ page, createMap, request }) => {
+  const id = await createMap();
+  const other = await createMap();
+  const headers = { origin: 'http://localhost' };
+  const project = (await (await request.post('/api/projects', { data: { mapIds: [id, other], name: 'Cafe' }, headers })).json()).project.id;
+  await page.goto(`/p/${project}/${id}`);
+  await expect(page.locator('#projectTabs .project-tab')).toHaveCount(2);
+  const origin = new URL(page.url()).origin;
+  await page.locator('#buildAiBtn').click();
+  const prompt = page.locator('#buildAiPrompt');
+  const pick = (target) => page.locator(`.build-ai-target[data-target="${target}"]`).click();
+
+  // An assistant that fetches the URL, and the link serves the story map
+  await pick('cursor');
+  await expect(prompt).toHaveValue(new RegExp(`${origin}/p/${project}/${id}\\.yaml$`));
+  const yaml = await request.get(`/p/${project}/${id}.yaml`);
+  expect(yaml.ok()).toBe(true);
+  expect(yaml.headers()['content-type']).toContain('text/yaml');
+
+  // The pull keeps the plain link, so it writes storymap.yml and asks nothing
+  await pick('claude-code');
+  await expect(prompt).toHaveValue(new RegExp(`^npx storymaps pull --force ${origin}/${id} && claude "The storymap file @storymap\\.yml`));
+
+  // A terminal agent reading the YAML by its link
+  await page.locator('#buildAiCliToggleRow .build-ai-toggle-switch').click();
+  await expect(prompt).toHaveValue(new RegExp(`^claude "The YAML at ${origin}/p/${project}/${id}\\.yaml describes`));
+
+  // The same story map opened by its own link gives the plain link
+  await openMap(page, id);
+  await page.locator('#buildAiBtn').click();
+  await pick('cursor');
+  await expect(prompt).toHaveValue(new RegExp(`${origin}/${id}\\.yaml$`));
+});
+
 test('Build with AI puts the map in the prompt as YAML when the assistant cannot fetch it', async ({ page, createMap }) => {
   const id = await createMap();
   await openMap(page, id);

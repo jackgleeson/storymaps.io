@@ -1540,7 +1540,7 @@ sliceLinks.init({
 });
 
 // Wire build-with-AI module
-build.init({ state, showPrompt });
+build.init({ state, showPrompt, project: () => projects.current() });
 
 // Wire backups module
 backups.init({
