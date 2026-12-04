@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Take a photo of a story map made with cards or sticky notes, share it with Claude, ChatGPT or Gemini, and get a digital story map back to carry on from.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"Make a story map from a photo","item":"https://storymaps.io/docs/make-a-story-map-from-a-photo"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Make a story map from a photo","description":"Take a photo of a story map made with cards or sticky notes, share it with Claude, ChatGPT or Gemini, and get a digital story map back to carry on from.","url":"https://storymaps.io/docs/make-a-story-map-from-a-photo","inLanguage":"en","dateModified":"2026-12-02","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Make a story map from a photo","description":"Take a photo of a story map made with cards or sticky notes, share it with Claude, ChatGPT or Gemini, and get a digital story map back to carry on from.","url":"https://storymaps.io/docs/make-a-story-map-from-a-photo","inLanguage":"en","dateModified":"2026-12-04","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -209,17 +209,20 @@
             <a href="#carry-on-from-it">Carry on from it</a>
             <a href="#what-to-know">What to know</a></nav></details>
 <p>A story map made on a wall or a table lasts as long as the notes stay up. Take a photo of it, share the photo with an AI chat <a href="/docs/make-a-story-map-with-an-ai-chat" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>connected</span> to Storymaps.io</a>, and the chat makes you a digital version preserving the plan as a story map the whole team can open and carry on from.</p>
+<figure class="diagram">
+<div class="diagram-pic diagram-photos"><div class="photos"><img src="/docs/img/photo-of-a-story-map.jpg?v=c04d3003" alt="Someone taking a photo on a phone of a story map made with sticky notes on a whiteboard" loading="lazy"></div></div>
+<figcaption>Only the story map is in the frame on the phone. The people stand to the side.</figcaption>
+</figure>
 <h2 id="take-the-photo">Take the photo</h2>
-<ul><li><strong>Stand face on,</strong> with the whole story map in the frame and nothing in front of it.</li><li><strong>Check the light.</strong> Glare from a window or a lamp hides the writing on glossy notes.</li><li><strong>Zoom in on the photo.</strong> If you can't read a note, the chat can't either.</li><li><strong>Take a big wall in parts,</strong> from left to right, with one column of notes repeated between each photo and the next.</li><li><strong>Show the release lines.</strong> If tape or string marks the releases, keep it in the frame.</li></ul>
+<ul><li><strong>Stand face on,</strong> with the whole story map in the frame.</li><li><strong>Check the light.</strong> Glare from a window or a lamp hides the writing on glossy notes.</li><li><strong>Zoom in on the photo.</strong> If you can't read a note, the chat can't either.</li><li><strong>Take a big wall in parts,</strong> from left to right, with one column of notes repeated between each photo and the next.</li><li><strong>Show the release lines.</strong> If tape or string marks the releases, keep it in the frame.</li></ul>
 <h2 id="ask-the-chat">Ask the chat</h2>
 <p>Attach the photo and say what it shows. Add what the photo can't show: what each row is, what the colours mean, and the names of the releases.</p>
 <pre class="sample" tabindex="0"><code>This is a photo of a story map we made with sticky notes. Make it as a
-story map in Storymaps.io, called Museum App.
+story map in Storymaps.io, called Coffee App.
 
-The top row is the users, then the activities, then the steps. The notes
-under each step are the tasks. The two lines of tape split them into
-three releases: MVP, R2 and R3. Pink notes are edge cases and green notes
-are questions.
+The blue notes in the top row are the steps. The yellow notes under each
+step are the tasks. Each row of tasks is a release: MVP, v1.0 and v2.0,
+from the top.
 
 Keep our wording and the order of the notes. Tell me which notes you
 couldn't read.</code></pre>
@@ -228,11 +231,11 @@ couldn't read.</code></pre>
 <h2 id="check-it-against-the-wall">Check it against the wall</h2>
 <p>Handwriting gets misread, so check before the notes come down.</p>
 <ol class="steps"><li><span class="num">1</span><span>Open the link beside the photo and read across the backbone, then down each step.</span></li><li><span class="num">2</span><span>Ask the chat: &quot;How many notes did you count, and which were you unsure of?&quot;</span></li><li><span class="num">3</span><span>Fix what is wrong in the same chat, or on the story map.</span></li></ol>
-<pre class="sample" tabindex="0"><code>The third step is Pick a Date, not Pick a Gate. Timed entry slot belongs
-in the MVP, above the tape.</code></pre>
+<pre class="sample" tabindex="0"><code>The third step is Add To Cart, not Add To Card. Choose size belongs in
+the MVP, the top row of tasks.</code></pre>
 <h2 id="notes-that-aren-t-a-story-map-yet">Notes that aren't a story map yet</h2>
 <p>A session can end with a wall of ideas and no journey: notes in groups, or in no order at all. The chat can bring those in too. Say how you want them kept.</p>
-<ul><li>&quot;Keep each group as a step, in the order they are on the wall.&quot;</li><li>&quot;Arrange these into the journey a visitor takes, and tell me which notes didn't fit.&quot;</li><li>&quot;Put what we marked with a dot in the first slice, and everything else in a slice called Later.&quot;</li></ul>
+<ul><li>&quot;Keep each group as a step, in the order they are on the wall.&quot;</li><li>&quot;Arrange these into the journey a customer takes, and tell me which notes didn't fit.&quot;</li><li>&quot;Put what we marked with a dot in the first slice, and everything else in a slice called Later.&quot;</li></ul>
 <h2 id="carry-on-from-it">Carry on from it</h2>
 <ul><li><a href="/docs/share-a-story-map" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Share</span> the link</a> with everyone who was in the room.</li><li>Mark the session with a <a href="/docs/back-up-and-restore-a-story-map" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>backup</span></a>, with a note such as &quot;As it was on the wall&quot;.</li><li>Keep going in the same chat. <a href="/docs/ask-ai-about-a-story-map" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Ask</span> what is missing</a>, or have it add what came up after the session.</li><li><a href="/docs/plan-releases-with-story-map-slices" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Plan</span> the releases</a> with a goal and a date for each slice.</li></ul>
 <h2 id="what-to-know">What to know</h2>
