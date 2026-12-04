@@ -7,7 +7,7 @@
 // A problem the chat can act on is thrown as an EditError. Its message goes back to the chat, so
 // it says what to do next.
 
-import { STATUS_OPTIONS, normalizePoints, isValidUrl, withScheme, shownColor, normalizeSliceDate, SLICE_GOAL_MAX_LENGTH } from '../../src/core/constants.js';
+import { STATUS_OPTIONS, CARD_COLORS, DEFAULT_CARD_COLORS, normalizePoints, isValidUrl, withScheme, shownColor, normalizeSliceDate, SLICE_GOAL_MAX_LENGTH } from '../../src/core/constants.js';
 
 export class EditError extends Error {}
 
@@ -598,6 +598,114 @@ export const setSliceState = (map, { slice, state, unfinished } = {}) => {
   target.collapsed = true;
   target.closedReason = state;
   return { at, state, moved, to };
+};
+
+// The legend says what each card colour means. Its colours are the ones the app offers.
+export const LEGEND_COLOR_NAMES = Object.keys(CARD_COLORS);
+export const MAX_LEGEND_LABEL = 50;
+const TASK_COLOR = DEFAULT_CARD_COLORS.story;
+export const legendColorName = (hex) => LEGEND_COLOR_NAMES.find(name => CARD_COLORS[name] === String(hex || '').toLowerCase()) || '';
+
+// A colour for a legend entry, given by its name (cyan) or its hex digits (#a5f3fc)
+const legendHex = (given) => {
+  const value = clean(given).toLowerCase();
+  const hex = CARD_COLORS[value] || (legendColorName(value) ? value : '');
+  if (!hex) throw new EditError(`A legend color is one of: ${LEGEND_COLOR_NAMES.join(', ')}.`);
+  return hex;
+};
+
+const legendLabel = (given) => {
+  if (typeof given !== 'string' || !clean(given)) throw new EditError('A legend entry needs a label.');
+  if (clean(given).length > MAX_LEGEND_LABEL) throw new EditError(`A legend label takes up to ${MAX_LEGEND_LABEL} characters.`);
+  return clean(given);
+};
+
+// Adds, renames, recolours and removes legend entries. Every label in the call is the label as it
+// is before the call. A card belongs to an entry by its colour, so the cards of an entry that
+// changes colour change with it. The cards of an entry that is removed keep their colour.
+export const updateLegend = (map, { entries, add, remove } = {}) => {
+  const list = (value, what) => {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value)) throw new EditError(`${what} is a list.`);
+    return value;
+  };
+  const changes = list(entries, 'entries');
+  const adds = list(add, 'add');
+  const removes = list(remove, 'remove');
+  if (!changes.length && !adds.length && !removes.length) throw new EditError('Give a change to make: entries to rename or recolor, add to add entries, or remove to take entries away.');
+
+  const legend = map.legend = map.legend || [];
+  const labels = () => legend.map(entry => quote(entry.label || '')).join(', ');
+  const pick = (label) => {
+    const hits = legend.filter(entry => same(entry.label, label));
+    if (hits.length === 1) return hits[0];
+    if (hits.length > 1) throw new EditError(`${hits.length} legend entries are named ${quote(clean(label))}, so it is not clear which one. Rename one of them in the app first.`);
+    throw new EditError(`The legend has no entry named ${quote(clean(label))}. ${legend.length ? `It has: ${labels()}.` : 'This story map has no legend.'}`);
+  };
+
+  // Work out every change before making any, so a problem with one leaves all of them alone
+  const changed = changes.map((change) => {
+    if (!change || typeof change !== 'object' || !change.set || typeof change.set !== 'object') throw new EditError('Each entry to change has a label and the fields to set.');
+    const unknown = Object.keys(change.set).filter(key => !['label', 'color'].includes(key));
+    if (unknown.length) throw new EditError(`A legend entry does not take ${unknown.map(key => `"${key}"`).join(', ')}. It takes: label, color.`);
+    const entry = pick(change.label);
+    const next = {
+      label: change.set.label === undefined ? entry.label : legendLabel(change.set.label),
+      color: change.set.color === undefined ? entry.color : legendHex(change.set.color),
+    };
+    if (change.set.label === undefined && change.set.color === undefined) throw new EditError(`Give the new label or color of the entry ${quote(entry.label || '')}.`);
+    return { entry, next };
+  });
+  const removed = removes.map(pick);
+  const touched = [...changed.map(({ entry }) => entry), ...removed];
+  if (new Set(touched).size !== touched.length) throw new EditError('The same legend entry is named twice.');
+  const added = adds.map((entry) => {
+    if (!entry || typeof entry !== 'object') throw new EditError('Each entry to add has a label and a color.');
+    const unknown = Object.keys(entry).filter(key => !['label', 'color'].includes(key));
+    if (unknown.length) throw new EditError(`A legend entry does not take ${unknown.map(key => `"${key}"`).join(', ')}. It takes: label, color.`);
+    if (entry.color === undefined) throw new EditError(`Give the color of the entry ${quote(clean(entry.label))}: one of ${LEGEND_COLOR_NAMES.join(', ')}.`);
+    return { label: legendLabel(entry.label), color: legendHex(entry.color) };
+  });
+
+  // The legend as it will be, checked before anything changes: no two entries with one label or one colour
+  const after = [
+    ...legend.filter(entry => !removed.includes(entry)).map((entry) => {
+      const change = changed.find(c => c.entry === entry);
+      return { ...(change ? change.next : { label: entry.label, color: entry.color }), fresh: !!change };
+    }),
+    ...added.map(entry => ({ ...entry, fresh: true })),
+  ];
+  if (after.length > LEGEND_COLOR_NAMES.length) throw new EditError(`A legend takes up to ${LEGEND_COLOR_NAMES.length} entries, one for each color.`);
+  after.forEach((entry, at) => {
+    if (!entry.fresh) return;
+    const twin = after.find((other, i) => i !== at && same(other.label, entry.label));
+    if (twin) throw new EditError(`There is already a legend entry named ${quote(entry.label)}.`);
+    const shared = after.find((other, i) => i !== at && same(other.color, entry.color));
+    if (shared) throw new EditError(`The color ${legendColorName(entry.color)} is taken by the entry ${quote(shared.label || '')}. A card belongs to an entry by its color, so each entry has its own. Free colors: ${LEGEND_COLOR_NAMES.filter(name => !after.some(e => same(e.color, CARD_COLORS[name]))).join(', ') || 'none'}.`);
+  });
+
+  // Cards follow the colour of their entry. All at once, so two entries can swap colours.
+  const moves = new Map(changed.filter(({ entry, next }) => !same(entry.color, next.color)).map(({ entry, next }) => [clean(entry.color).toLowerCase(), next.color]));
+  let recolored = 0;
+  if (moves.size) {
+    for (const { card } of cardsOf(map)) {
+      const to = card.color && moves.get(String(card.color).toLowerCase());
+      if (to) { card.color = to; recolored++; }
+    }
+  }
+  const counts = {
+    added: added.length,
+    renamed: changed.filter(({ entry, next }) => entry.label !== next.label).length,
+    recolored: changed.filter(({ entry, next }) => !same(entry.color, next.color)).length,
+    removed: removed.length,
+  };
+  // Cards with no colour of their own show in the task colour, and stay as they are
+  const plainLeft = moves.has(TASK_COLOR) ? cardsOf(map).filter(({ card }) => !card.color).length : 0;
+  const left = removed.map(entry => ({ label: entry.label || '', color: entry.color, cards: cardsOf(map).filter(({ card }) => same(shownColor(card), entry.color)).length })).filter(entry => entry.cards);
+
+  changed.forEach(({ entry, next }) => Object.assign(entry, next));
+  map.legend = [...legend.filter(entry => !removed.includes(entry)), ...added];
+  return { ...counts, cards: recolored, plainLeft, left };
 };
 
 // Replaces the notes, or adds to the end of them

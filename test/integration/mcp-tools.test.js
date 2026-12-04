@@ -415,6 +415,29 @@ test('changes sent at the same time all land', async () => {
   assert.match(await ok('find_cards', { map: id, slice: 'Later', step: 'Return' }), /^8 cards/);
 });
 
+test('update_legend adds, renames, recolors and removes entries, and the cards follow', async () => {
+  const id = await makeLibrary();
+  const info = await ok('get_info', { map: id });
+  const first = /Legend:\n- (.+) \(/.exec(info)[1];
+  const added = await ok('update_legend', { map: id, add: [{ label: 'Risks', color: 'purple' }] });
+  assert.match(added, /^Changed the legend: 1 entry added\.\n/);
+  assert.match(added, /- Risks \(purple\)/);
+  await ok('add_cards', { map: id, slice: 'Later', step: 'Return', cards: [{ name: 'Books get lost', legend: 'Risks' }] });
+
+  const changed = await ok('update_legend', { map: id, entries: [{ label: 'Risks', set: { label: 'Open risks', color: 'pink' } }] });
+  assert.match(changed, /^Changed the legend: 1 entry renamed, 1 entry recolored\.\n1 card changed color with the entry\./);
+  assert.match(await ok('find_cards', { map: id, legend: 'Open risks' }), /^1 card\n- Books get lost .* legend: Open risks/);
+  assert.match(await ok('get_map', { map: id }), /color: "#f9a8d4"\n\s+label: Open risks/);
+
+  const removed = await ok('update_legend', { map: id, remove: ['Open risks'] });
+  assert.match(removed, /1 card that was "Open risks" keep the color pink, with no legend entry\./);
+  assert.doesNotMatch(await ok('get_info', { map: id }), /Open risks/);
+  assert.match(await ok('get_log', { map: id }), /Removed legend entry/);
+
+  await refused('update_legend', { map: id, add: [{ label: first, color: 'red' }] }, /There is already a legend entry named/);
+  await refused('update_legend', { map: id }, /Give a change to make/);
+});
+
 // A story map someone has just opened is held by the server before its content has loaded from
 // disk. A tool that runs in that moment waits for the content.
 test('a story map that is being opened in a browser is read and changed in full', async () => {

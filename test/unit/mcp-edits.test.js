@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   EditError, stepAt, sliceAt, cardsOf, placesOf, pickCard, findCards, applyFields, addCards, updateCards,
-  setStatus, moveCards, deleteCards, addStep, addSlice, updateSlice, setNotes, renameMap, setBackbone, updateBackbone,
+  setStatus, moveCards, deleteCards, addStep, addSlice, updateSlice, setNotes, renameMap, setBackbone, updateBackbone, updateLegend,
 } from '../../server/mcp/edits.js';
 
 // A library app: three steps, two slices, and two cards with the same name
@@ -392,5 +392,85 @@ describe('changing the backbone', () => {
     says(() => updateBackbone(map, { remove_users: ['Reader'] }), /2 are named "Reader"\. Say which one by the step it is over\./);
     updateBackbone(map, { users: [{ name: 'Reader', step: 'Return', set: { name: 'Returner' } }] });
     assert.deepEqual(map.users.map(cell => cell.map(card => card.name)), [['Reader'], [], ['Returner']]);
+  });
+});
+
+describe('changing the legend', () => {
+  test('an entry is added with a color by name or by its hex digits', () => {
+    const map = library();
+    const done = updateLegend(map, { add: [{ label: ' Risks ', color: 'Rose' }, { label: 'Notes', color: '#A5F3FC' }] });
+    assert.equal(done.added, 2);
+    assert.deepEqual(map.legend.slice(2), [{ label: 'Risks', color: '#fecdd3' }, { label: 'Notes', color: '#a5f3fc' }]);
+    says(() => updateLegend(map, { add: [{ label: 'Ideas', color: 'beige' }] }), /A legend color is one of: red, rose, /);
+    says(() => updateLegend(map, { add: [{ label: 'Ideas' }] }), /Give the color of the entry "Ideas"/);
+    says(() => updateLegend(map, { add: [{ label: '', color: 'red' }] }), /A legend entry needs a label/);
+    says(() => updateLegend(map, { add: [{ label: 'questions', color: 'red' }] }), /There is already a legend entry named "questions"/);
+    says(() => updateLegend(map, { add: [{ label: 'Ideas', color: 'lime' }] }), /The color lime is taken by the entry "Questions".*Free colors: red, orange/);
+    says(() => updateLegend(map, { add: [{ label: 'Ideas', color: 'red', icon: 'x' }] }), /does not take "icon"/);
+  });
+
+  test('an entry is renamed, and its cards stay with it', () => {
+    const map = library();
+    const done = updateLegend(map, { entries: [{ label: 'questions', set: { label: 'Open questions' } }] });
+    assert.deepEqual([done.renamed, done.recolored, done.cards], [1, 0, 0]);
+    assert.deepEqual(map.legend[1], { color: '#bef264', label: 'Open questions' });
+    assert.equal(map.slices[1].cards[1][0].color, '#bef264');
+    says(() => updateLegend(map, { entries: [{ label: 'Risks', set: { label: 'x' } }] }), /The legend has no entry named "Risks"\. It has: "Tasks", "Open questions"\./);
+    says(() => updateLegend(map, { entries: [{ label: 'Tasks', set: {} }] }), /Give the new label or color of the entry "Tasks"/);
+    says(() => updateLegend(map, { entries: [{ label: 'Tasks', set: { label: 'Open questions' } }] }), /already a legend entry named "Open questions"/);
+  });
+
+  test('the cards of an entry change color with it', () => {
+    const map = library();
+    const done = updateLegend(map, { entries: [{ label: 'Questions', set: { color: 'purple' } }] });
+    assert.deepEqual([done.recolored, done.cards, done.plainLeft], [1, 1, 0]);
+    assert.equal(map.legend[1].color, '#d8b4fe');
+    assert.equal(map.slices[1].cards[1][0].color, '#d8b4fe');
+    assert.equal(map.slices[0].cards[0][0].color, undefined);
+  });
+
+  test('two entries can swap colors, and their cards swap too', () => {
+    const map = library();
+    map.slices[0].cards[0][0].color = '#fef08a';
+    updateLegend(map, { entries: [{ label: 'Tasks', set: { color: 'lime' } }, { label: 'Questions', set: { color: 'yellow' } }] });
+    assert.deepEqual(map.legend.map(entry => entry.color), ['#bef264', '#fef08a']);
+    assert.equal(map.slices[0].cards[0][0].color, '#bef264');
+    assert.equal(map.slices[1].cards[1][0].color, '#fef08a');
+  });
+
+  test('cards with no color of their own stay as they are when the task color moves', () => {
+    const map = library();
+    const done = updateLegend(map, { entries: [{ label: 'Tasks', set: { color: 'green' } }] });
+    assert.deepEqual([done.cards, done.plainLeft], [0, 4]);
+    assert.equal(map.slices[0].cards[0][0].color, undefined);
+  });
+
+  test('a removed entry leaves its cards their color', () => {
+    const map = library();
+    const done = updateLegend(map, { remove: ['Questions'] });
+    assert.equal(done.removed, 1);
+    assert.deepEqual(done.left, [{ label: 'Questions', color: '#bef264', cards: 1 }]);
+    assert.deepEqual(map.legend, [{ color: '#fef08a', label: 'Tasks' }]);
+    assert.equal(map.slices[1].cards[1][0].color, '#bef264');
+  });
+
+  test('a call that fails changes nothing, and a color freed in the call can be taken in it', () => {
+    const map = library();
+    const before = JSON.stringify(map);
+    says(() => updateLegend(map, { entries: [{ label: 'Questions', set: { color: 'red' } }], add: [{ label: 'Risks', color: 'beige' }] }), /A legend color is one of/);
+    says(() => updateLegend(map, { entries: [{ label: 'Questions', set: { color: 'red' } }], remove: ['Questions'] }), /The same legend entry is named twice/);
+    says(() => updateLegend(map, {}), /Give a change to make/);
+    assert.equal(JSON.stringify(map), before);
+    updateLegend(map, { remove: ['Questions'], add: [{ label: 'Risks', color: 'lime' }] });
+    assert.deepEqual(map.legend.map(entry => entry.label), ['Tasks', 'Risks']);
+  });
+
+  test('a legend takes one entry for each color', () => {
+    const map = library();
+    map.legend = [];
+    const colors = ['red', 'rose', 'orange', 'amber', 'yellow', 'lime', 'green', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'fuchsia', 'pink'];
+    updateLegend(map, { add: colors.map(color => ({ label: color, color })) });
+    assert.equal(map.legend.length, 14);
+    says(() => updateLegend(map, { add: [{ label: 'One more', color: 'red' }] }), /A legend takes up to 14 entries/);
   });
 });
