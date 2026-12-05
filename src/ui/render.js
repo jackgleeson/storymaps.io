@@ -177,10 +177,22 @@ const buildMapParts = () => {
 
     topRows.appendChild(stepsRow);
 
-    // Slices (releases) - render below steps
+    // Slices (releases) - render below steps. Complete slices are drawn after the others, under a
+    // separator. Only where they are drawn changes: the order of the slices in the map stays as it is.
+    const completeSlices = [];
     _state.slices.forEach((slice, index) => {
-        bodyEl.appendChild(createSliceContainer(slice, index));
+        if (isCompleteSlice(slice)) completeSlices.push([slice, index]);
+        else bodyEl.appendChild(createSliceContainer(slice, index));
     });
+    if (completeSlices.length > 0) {
+        const separator = document.createElement('div');
+        separator.className = 'complete-slices-separator';
+        const label = document.createElement('span');
+        label.textContent = 'Complete';
+        separator.appendChild(label);
+        bodyEl.appendChild(separator);
+        completeSlices.forEach(([slice, index]) => bodyEl.appendChild(createSliceContainer(slice, index)));
+    }
 
     return [mapTopEl, bodyEl];
 };
@@ -352,6 +364,19 @@ const afterDrag = (drop) => {
 // The order on the page, with what is in memory but not on the page put back in: a slice or step
 // someone else added mid-drag is not drawn until the drop. Each goes before the next one that
 // followed it.
+// A slice marked complete, which is drawn in the complete area below the other slices
+const isCompleteSlice = (slice) => !!slice.collapsed && slice.closedReason !== 'closed';
+
+// Slices are drawn in two groups, so a drag reorders one group. Each place in the map that held a
+// slice of a group gets the next slice of that group, in its new order.
+const mergeSliceGroups = (drawnOrder, current) => {
+    const drawn = new Set(drawnOrder);
+    const complete = drawnOrder.filter(isCompleteSlice);
+    const others = drawnOrder.filter(slice => !isCompleteSlice(slice));
+    let c = 0, o = 0;
+    return current.filter(slice => drawn.has(slice)).map(slice => isCompleteSlice(slice) ? complete[c++] : others[o++]);
+};
+
 const withUndrawn = (drawnOrder, all) => {
     const drawn = new Set(drawnOrder);
     const order = [...drawnOrder];
@@ -732,12 +757,19 @@ export const initSortable = async () => {
             dragClass: 'sortable-drag',
             draggable: '.slice-container',
             onStart: dragStarted,
+            // A slice stays on its side of the separator: only marking it complete, or opening it
+            // again, moves it across
+            onMove: (evt) => {
+                const sliceOf = (el) => _state.slices.find(s => s.id === el.dataset.sliceId);
+                const dragged = sliceOf(evt.dragged), related = sliceOf(evt.related);
+                return !dragged || !related || isCompleteSlice(dragged) === isCompleteSlice(related);
+            },
             onEnd: () => afterDrag(() => {
                 const sliceContainers = _dom.storyMap.querySelectorAll('.slice-container');
 
-                const newSliceOrder = withUndrawn([...sliceContainers].map(el =>
+                const newSliceOrder = withUndrawn(mergeSliceGroups([...sliceContainers].map(el =>
                     _state.slices.find(s => s.id === el.dataset.sliceId)
-                ).filter(Boolean), _state.slices);
+                ).filter(Boolean), _state.slices), _state.slices);
 
                 const orderChanged = newSliceOrder.some((slice, i) => slice.id !== _state.slices[i]?.id);
                 if (!orderChanged) return;

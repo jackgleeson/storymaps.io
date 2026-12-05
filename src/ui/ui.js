@@ -214,16 +214,25 @@ const toggleSliceCollapsed = (sliceId, collapsed, reason) => {
     const slice = _state.slices.find(s => s.id === sliceId);
     if (!slice) return;
 
+    const wasComplete = sliceClosedLabel(slice) === 'Complete';
     slice.collapsed = collapsed;
     if (collapsed && reason) slice.closedReason = reason;
     else delete slice.closedReason;
+    const isComplete = sliceClosedLabel(slice) === 'Complete';
     _peekedSlices.delete(sliceId);
     // Partials a peek expanded stay expanded, so the cards in them stay in view
     _peekExpandedPartials.delete(sliceId);
 
+    // A slice marked complete is drawn in the complete area, below the other slices, so the whole
+    // map is drawn again and the view stays on the open slices
+    if (isComplete && !wasComplete) {
+        _renderAndSave();
+        return;
+    }
+    // A complete slice that is opened again is drawn back in its own place, and the view goes with it
     keepSliceInPlace(sliceId, () => {
-        if (rerenderSlice(sliceId)) _saveToStorage();
-        else _renderAndSave();
+        if (wasComplete !== isComplete || !rerenderSlice(sliceId)) _renderAndSave();
+        else _saveToStorage();
     });
 };
 
@@ -311,7 +320,7 @@ const markSliceComplete = async (slice) => {
     slice.closedReason = 'complete';
     _peekedSlices.delete(slice.id);
     _logEvent?.(`Marked slice${quoted(slice.name)} complete and moved ${cards} to${quoted(to.name) || ' a new slice'}`, [slice.id, to.id]);
-    keepSliceInPlace(slice.id, () => _renderAndSave());
+    _renderAndSave();
 };
 
 // Complete or Closed for a slice that has been closed, null for one that's open
@@ -1809,10 +1818,13 @@ const renderSliceProgress = () => {
         ['none', 'var(--color-border-strong)'],
     ];
     const list = el('div', 'map-stats-slices');
-    const visible = _showAllSliceRows ? _state.slices : _state.slices.slice(0, SLICE_ROWS_COLLAPSED);
+    // Complete slices are left out: the Overview tracks the work in hand, and the story map is the
+    // record. They still count in the figures around this list.
+    const listed = _state.slices.filter(slice => sliceClosedLabel(slice) !== 'Complete');
+    const visible = _showAllSliceRows ? listed : listed.slice(0, SLICE_ROWS_COLLAPSED);
 
-    visible.forEach((slice, i) => {
-        const name = (slice.name || '').replace(/\s*\n\s*/g, ' ').trim() || `Slice ${i + 1}`;
+    visible.forEach((slice) => {
+        const name = (slice.name || '').replace(/\s*\n\s*/g, ' ').trim() || `Slice ${_state.slices.indexOf(slice) + 1}`;
         const { total, done } = getSliceProgress(slice);
         const row = el('div', 'map-stats-slice');
         row.appendChild(el('span', 'map-stats-slice-name', { text: name }));
@@ -1846,9 +1858,9 @@ const renderSliceProgress = () => {
         list.appendChild(row);
     });
 
-    if (_state.slices.length > SLICE_ROWS_COLLAPSED) {
+    if (listed.length > SLICE_ROWS_COLLAPSED) {
         const toggle = el('button', 'map-stats-more', {
-            text: _showAllSliceRows ? 'Show fewer' : `Show all ${_state.slices.length} slices`,
+            text: _showAllSliceRows ? 'Show fewer' : `Show all ${listed.length} slices`,
         });
         toggle.type = 'button';
         toggle.addEventListener('click', () => {
@@ -1879,13 +1891,17 @@ export const renderMapStats = () => {
         [(_state.partialMaps || []).length, 'partial', 'partials'],
     ];
 
-    const tasks = _state.slices.map(getSliceProgress);
+    // Progress covers the work in hand: the open and closed slices. Complete slices are left out of
+    // it, and still count in the tiles above and the legend below.
+    const completeCount = _state.slices.filter(slice => sliceClosedLabel(slice) === 'Complete').length;
+    const activeSlices = _state.slices.filter(slice => sliceClosedLabel(slice) !== 'Complete');
+    const tasks = activeSlices.map(getSliceProgress);
     const totalTasks = tasks.reduce((n, p) => n + p.total, 0);
     const doneTasks = tasks.reduce((n, p) => n + p.done, 0);
 
     const statusCounts = { none: 0 };
     Object.keys(STATUS_OPTIONS).forEach(key => { statusCounts[key] = 0; });
-    sliceCards.filter(countsTowardsProgress).forEach(card => {
+    activeSlices.flatMap(cardsInSlice).filter(countsTowardsProgress).forEach(card => {
         const key = card.status && statusCounts[card.status] !== undefined ? card.status : 'none';
         statusCounts[key]++;
     });
@@ -1902,6 +1918,10 @@ export const renderMapStats = () => {
         tiles.appendChild(tile);
     });
     container.appendChild(tiles);
+    // The tiles count every slice, and Progress below leaves the complete ones out
+    if (completeCount > 0) {
+        container.appendChild(el('div', 'map-stats-note', { text: `Includes ${completeCount} complete ${completeCount === 1 ? 'slice' : 'slices'}` }));
+    }
 
     if (totalTasks > 0) {
         container.appendChild(el('div', 'map-stats-label', {
@@ -1916,7 +1936,7 @@ export const renderMapStats = () => {
             key.appendChild(item);
         });
         container.appendChild(key);
-    } else if (sliceCards.length > 0) {
+    } else if (activeSlices.flatMap(cardsInSlice).length > 0) {
         // Cards exist but none count, so explain rather than hiding progress
         container.appendChild(el('div', 'map-stats-label', { text: 'Progress' }));
         container.appendChild(el('div', 'map-stats-empty', {

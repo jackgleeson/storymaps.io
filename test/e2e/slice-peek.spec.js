@@ -22,9 +22,10 @@ slices:
         - name: Pick size
 `;
 
-const banner = (page) => page.locator('.slice-container').first().locator('.slice-completed-banner');
+const banner = (page) => firstSlice(page).locator('.slice-completed-banner');
 const peekToggle = (page) => banner(page).getByRole('button', { name: /Phase 1/ });
-const firstSlice = (page) => page.locator('.slice-container').first();
+// The first slice in the story map, Phase 1. It is complete, so it is drawn below the open slices.
+const firstSlice = (page) => page.locator('.slice-container', { has: page.locator('.slice-completed-name, .slice-label', { hasText: 'Phase 1' }) });
 const firstSliceCards = (page) => firstSlice(page).locator('.story-card');
 
 test('a closed slice shows its card count, and its banner shows the cards to this browser only', async ({ page, createMap, pullMap, openSecondTab }) => {
@@ -36,7 +37,7 @@ test('a closed slice shows its card count, and its banner shows the cards to thi
   await expect(firstSliceCards(page)).toHaveCount(0);
 
   await peekToggle(page).click();
-  await expect(page.locator('.slice-container').first()).toHaveClass(/slice-peeking/);
+  await expect(firstSlice(page)).toHaveClass(/slice-peeking/);
   await expect(peekToggle(page)).toHaveAttribute('aria-expanded', 'true');
   await expect(peekToggle(page)).toContainText('Hide cards');
   await expect(firstSliceCards(page)).toHaveCount(3);
@@ -50,11 +51,11 @@ test('a closed slice shows its card count, and its banner shows the cards to thi
   expect((await pullMap(id)).slices[0].collapsed).toBe(true);
   const other = await openSecondTab();
   await openMap(other, id);
-  await expect(other.locator('.slice-container').first()).toHaveClass(/slice-collapsed/);
+  await expect(firstSlice(other)).toHaveClass(/slice-collapsed/);
 
   await peekToggle(page).click();
   await expect(firstSliceCards(page)).toHaveCount(0);
-  await expect(page.locator('.slice-container').first()).toHaveClass(/slice-collapsed/);
+  await expect(firstSlice(page)).toHaveClass(/slice-collapsed/);
 });
 
 test('a peek ends on reload', async ({ page, createMap }) => {
@@ -75,15 +76,14 @@ test('a locked map can still peek into a closed slice', async ({ page, createMap
   await expect(firstSliceCards(page)).toHaveCount(3);
 });
 
-test('the Overview shows a complete slice with its state and a faded bar', async ({ page, createMap }) => {
+test('the Overview leaves a complete slice out of its list, and says the figures include it', async ({ page, createMap }) => {
   await openMap(page, await createMap(MAP));
   const panel = page.locator('#legendPanel');
   if (!(await panel.isVisible())) await page.locator('#legendToggle').click();
-  const row = panel.locator('.map-stats-slice').first();
-  await expect(row).toHaveClass(/map-stats-slice-closed/);
-  await expect(row.locator('.map-stats-slice-count')).toHaveText('✓ Complete');
-  await expect(row.locator('.map-stats-bar')).toBeVisible();
-  await expect(row).toHaveAttribute('title', 'Phase 1: complete, 0 of 3 tasks done');
+  await expect(panel.locator('.map-stats-slice .map-stats-slice-name')).toHaveText(['Phase 2']);
+  await expect(panel.locator('.map-stats-note')).toHaveText('Includes 1 complete slice');
+  // The cards of the complete slice still count
+  await expect(panel.locator('.map-stats-tile').nth(0)).toHaveText('4cards');
 });
 
 test('reopening a peeked slice makes its cards editable', async ({ page, createMap }) => {
@@ -136,15 +136,16 @@ const sliceTop = (page, i) => page.locator('.slice-container').nth(i).evaluate(e
 
 test('the banner stays in place under the frozen rows when the cards show', async ({ page, createMap }) => {
   await openLongMap(page, createMap);
-  const before = await sliceTop(page, 1);
+  const before = await sliceTop(page, 2);
   await page.locator('.slice-peek-toggle').click();
   await expect(page.locator('.slice-peeking .story-card')).toHaveCount(10);
-  expect(Math.abs((await sliceTop(page, 1)) - before)).toBeLessThan(2);
+  expect(Math.abs((await sliceTop(page, 2)) - before)).toBeLessThan(2);
 });
 
 test('reopening a slice under the frozen rows keeps it in place', async ({ page, createMap }) => {
   await openLongMap(page, createMap);
-  const before = await sliceTop(page, 1);
+  // The complete slice is drawn third, below the open ones, and second once it is open again
+  const before = await sliceTop(page, 2);
   await page.locator('.slice-collapsed .btn-slice-menu').click();
   await page.getByRole('button', { name: 'Reopen' }).click();
   await expect(page.locator('.slice-container').nth(1).locator('.story-card textarea')).toHaveCount(10);
@@ -462,7 +463,7 @@ test('in focus mode a card with a description keeps its expand button, in an ope
   await page.locator('#toggleFocusModeBtn').click();
   await expect(page.locator('body')).toHaveClass(/focus-mode/);
   // A card in an open slice, which is a text box and not plain text
-  const open = page.locator('.slice-container').nth(1).locator('.story-card .btn-expand').first();
+  const open = page.locator('.slice-container').first().locator('.story-card .btn-expand').first();
   await page.mouse.move(5, 5);
   await expect.poll(() => open.evaluate(el => getComputedStyle(el).opacity)).toBe('0.5');
   await peekToggle(page).click();
@@ -476,20 +477,20 @@ test('in focus mode a card with a description keeps its expand button, in an ope
 test('renaming a closed slice updates the name on its banner', async ({ page, createMap, pullMap }) => {
   const id = await createMap(MAP);
   await openMap(page, id);
-  await expect(banner(page).locator('.slice-completed-name')).toHaveText('Phase 1');
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-name')).toHaveText('Phase 1');
 
-  await firstSlice(page).locator('.btn-slice-menu').click();
+  await page.locator('.slice-collapsed').locator('.btn-slice-menu').click();
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.locator('.slice-details-name').fill('Launch');
-  await expect(banner(page).locator('.slice-completed-name')).toHaveText('Launch');
-  await expect(banner(page).locator('.slice-completed-text')).toHaveText(' - Complete');
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-name')).toHaveText('Launch');
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-text')).toHaveText(' - Complete');
 
   // With no name the banner shows the status alone, and a new name comes back before it
   await page.locator('.slice-details-name').fill('');
-  await expect(banner(page).locator('.slice-completed-name')).toHaveCount(0);
-  await expect(banner(page).locator('.slice-completed-text')).toHaveText('Complete');
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-name')).toHaveCount(0);
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-text')).toHaveText('Complete');
   await page.locator('.slice-details-name').fill('Pilot');
-  await expect(banner(page).locator('.slice-completed-name')).toHaveText('Pilot');
-  await expect(banner(page).locator('.slice-completed-text')).toHaveText(' - Complete');
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-name')).toHaveText('Pilot');
+  await expect(page.locator('.slice-collapsed .slice-completed-banner').locator('.slice-completed-text')).toHaveText(' - Complete');
   await expect.poll(async () => (await pullMap(id)).slices[0].name).toBe('Pilot');
 });

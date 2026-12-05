@@ -35,6 +35,7 @@ export const INSTRUCTIONS = [
   'A slice (a release) can carry a goal, one short sentence on what the release is for, and a target date. get_map shows them, and update_slice sets them.',
   'Give a slice a date only when the person has named one. Never make one up.',
   'A slice can be marked complete or closed, and opened again, with set_slice_state.',
+  'The app draws complete slices below the others, under a Complete label, and leaves them out of the list in its Overview tab. Their order in the story map does not change, so get_map still gives every slice in order.',
   'One backup is kept from before the latest run of changes, and restore_backup puts it back. To undo one change, reverse it with the small tools.',
   'Passwords are never taken here, so never ask for one. A locked story map or project can be read but not changed.',
   'When a change is refused because of a lock, pass on the steps in the answer: the person takes the lock off in the app, then asks again.',
