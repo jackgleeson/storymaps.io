@@ -244,7 +244,7 @@ const render = () => {
             : entry.src === 'ai' ? 'AI chat'
             : entry.src === 'mobile' ? ''
             : isMe ? 'You' : (entry.name || 'Web user');
-        const safeText = escapeHtml(source ? `${source}: ${entry.text}` : entry.text);
+        let safeText = escapeHtml(source ? `${source}: ${entry.text}` : entry.text);
 
         const row = document.createElement('div');
         row.className = 'log-entry';
@@ -254,8 +254,10 @@ const render = () => {
         if (entry.src === 'cli') {
             srcIcon = '<svg class="log-src-icon" viewBox="0 0 16 16" width="12" height="12"><path d="M2 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="9" y1="13" x2="14" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
         } else if (entry.src === 'ai') {
-            // A four-point spark, for a change made from an AI chat through the MCP server
-            srcIcon = '<svg class="log-src-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5l1.6 4.9 4.9 1.6-4.9 1.6L8 14.5l-1.6-4.9-4.9-1.6 4.9-1.6z" fill="currentColor"/></svg>';
+            // A four-point spark, for a change made from an AI chat through the MCP server. It goes
+            // after the name, so the text of every entry starts in line under the time.
+            const spark = '<svg class="log-src-icon" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M8 1.5l1.6 4.9 4.9 1.6-4.9 1.6L8 14.5l-1.6-4.9-4.9-1.6 4.9-1.6z" fill="currentColor"/></svg>';
+            safeText = `${escapeHtml(source)}${spark}: ${escapeHtml(entry.text)}`;
         } else if (entry.src === 'mobile') {
             srcIcon = '<span class="log-src-icon">📱</span>';
         }
