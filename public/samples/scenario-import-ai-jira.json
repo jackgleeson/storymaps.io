@@ -1,0 +1,220 @@
+{
+  "app": "storymap",
+  "v": 1,
+  "name": "COF Import",
+  "users": [
+    [
+      {
+        "name": "Customer"
+      }
+    ],
+    [],
+    [],
+    [],
+    []
+  ],
+  "activities": [
+    [
+      {
+        "name": "Order a coffee"
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "name": "Pay"
+      }
+    ],
+    [
+      {
+        "name": "Collect the order"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "name": "Browse menu"
+    },
+    {
+      "name": "Customise drink"
+    },
+    {
+      "name": "Review order"
+    },
+    {
+      "name": "Pay"
+    },
+    {
+      "name": "Pick up order"
+    }
+  ],
+  "slices": [
+    {
+      "name": "Imported",
+      "cards": [
+        [
+          {
+            "name": "Drink list with prices",
+            "status": "done",
+            "points": 3,
+            "tags": [
+              "COF-1",
+              "frontend"
+            ]
+          },
+          {
+            "name": "Search by name",
+            "status": "planned",
+            "points": 2,
+            "tags": [
+              "COF-1",
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Choose size",
+            "status": "done",
+            "points": 1,
+            "tags": [
+              "COF-1"
+            ]
+          },
+          {
+            "name": "Select milk type",
+            "status": "in-progress",
+            "points": 2,
+            "tags": [
+              "COF-1"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Order summary with total",
+            "status": "planned",
+            "points": 3,
+            "tags": [
+              "COF-1"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Apple Pay / Google Pay",
+            "status": "in-progress",
+            "points": 5,
+            "tags": [
+              "COF-2",
+              "payments"
+            ]
+          },
+          {
+            "name": "Credit card",
+            "status": "planned",
+            "points": 5,
+            "tags": [
+              "COF-2",
+              "payments"
+            ]
+          },
+          {
+            "name": "Gift cards",
+            "status": "planned",
+            "tags": [
+              "COF-2"
+            ]
+          },
+          {
+            "name": "Handle payment failures",
+            "status": "planned"
+          }
+        ],
+        [
+          {
+            "name": "Notify when ready",
+            "status": "planned",
+            "points": 3,
+            "tags": [
+              "COF-3"
+            ]
+          },
+          {
+            "name": "Estimated wait time",
+            "status": "planned",
+            "tags": [
+              "COF-3"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Unused",
+      "cards": [
+        [
+          {
+            "name": "Ordering",
+            "details": "Browse the menu, customise a drink and build an order.",
+            "color": "#d8b4fe",
+            "status": "in-progress",
+            "tags": [
+              "COF-1"
+            ]
+          },
+          {
+            "name": "Pickup",
+            "details": "Know when the order is ready to collect.",
+            "color": "#d8b4fe",
+            "status": "planned",
+            "tags": [
+              "COF-3"
+            ]
+          },
+          {
+            "name": "Payments",
+            "details": "Pay in the app with a card or a phone wallet.",
+            "color": "#d8b4fe",
+            "status": "planned",
+            "tags": [
+              "COF-2"
+            ]
+          },
+          {
+            "name": "Alert sound for new orders",
+            "status": "planned"
+          }
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "color": "#fef08a",
+      "label": "Tasks"
+    },
+    {
+      "color": "#a5f3fc",
+      "label": "Notes"
+    },
+    {
+      "color": "#bef264",
+      "label": "Questions"
+    },
+    {
+      "color": "#fecdd3",
+      "label": "Edge cases"
+    },
+    {
+      "color": "#d8b4fe",
+      "label": "Epics"
+    }
+  ],
+  "notes": "## Summary\n\nThis story map was made from a backlog of 15 cards imported from an issue tracker.\n\n**Who it is for:** a customer ordering a coffee to collect.\n\n**The journey:**\n\n- **Order a coffee:** browse the menu, customise a drink, review the order.\n- **Pay:** pay in the app.\n- **Collect the order:** pick up the order.\n\n**Left out, in the Unused slice (4 cards):**\n\n- The 3 cards for epics (Ordering, Pickup, Payments). The activities now cover them.\n- **Alert sound for new orders:** this is for the staff, not the customer.\n"
+}

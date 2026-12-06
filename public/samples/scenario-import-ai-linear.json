@@ -59,7 +59,7 @@
             "status": "done",
             "points": 3,
             "tags": [
-              "COF-1",
+              "project-01",
               "frontend"
             ]
           },
@@ -68,7 +68,7 @@
             "status": "planned",
             "points": 2,
             "tags": [
-              "COF-1",
+              "project-01",
               "frontend"
             ]
           }
@@ -79,7 +79,7 @@
             "status": "done",
             "points": 1,
             "tags": [
-              "COF-1"
+              "project-01"
             ]
           },
           {
@@ -87,7 +87,7 @@
             "status": "in-progress",
             "points": 2,
             "tags": [
-              "COF-1"
+              "project-01"
             ]
           }
         ],
@@ -97,7 +97,7 @@
             "status": "planned",
             "points": 3,
             "tags": [
-              "COF-1"
+              "project-01"
             ]
           }
         ],
@@ -107,7 +107,7 @@
             "status": "in-progress",
             "points": 5,
             "tags": [
-              "COF-2",
+              "project-02",
               "payments"
             ]
           },
@@ -116,7 +116,7 @@
             "status": "planned",
             "points": 5,
             "tags": [
-              "COF-2",
+              "project-02",
               "payments"
             ]
           },
@@ -124,7 +124,7 @@
             "name": "Gift cards",
             "status": "planned",
             "tags": [
-              "COF-2"
+              "project-02"
             ]
           },
           {
@@ -138,14 +138,14 @@
             "status": "planned",
             "points": 3,
             "tags": [
-              "COF-3"
+              "project-03"
             ]
           },
           {
             "name": "Estimated wait time",
             "status": "planned",
             "tags": [
-              "COF-3"
+              "project-03"
             ]
           }
         ]
@@ -157,29 +157,23 @@
         [
           {
             "name": "Ordering",
-            "details": "Browse the menu, customise a drink and build an order.",
             "color": "#d8b4fe",
-            "status": "in-progress",
             "tags": [
-              "COF-1"
-            ]
-          },
-          {
-            "name": "Payments",
-            "details": "Pay in the app with a card or a phone wallet.",
-            "color": "#d8b4fe",
-            "status": "planned",
-            "tags": [
-              "COF-2"
+              "project-01"
             ]
           },
           {
             "name": "Pickup",
-            "details": "Know when the order is ready to collect.",
             "color": "#d8b4fe",
-            "status": "planned",
             "tags": [
-              "COF-3"
+              "project-03"
+            ]
+          },
+          {
+            "name": "Payments",
+            "color": "#d8b4fe",
+            "tags": [
+              "project-02"
             ]
           },
           {
@@ -213,8 +207,8 @@
     },
     {
       "color": "#d8b4fe",
-      "label": "Epics"
+      "label": "Projects"
     }
   ],
-  "notes": "## Summary\n\nThis story map was made from a backlog of 15 issues imported from Jira.\n\n**Who it is for:** a customer ordering a coffee to collect.\n\n**The journey:**\n\n- **Order a coffee:** browse the menu, customise a drink, review the order.\n- **Pay:** pay in the app.\n- **Collect the order:** pick up the order.\n\n**Left out, in the Unused slice (4 cards):**\n\n- The three epic cards (Ordering, Payments, Pickup). The activities now cover them.\n- **Alert sound for new orders:** this is for the staff, not the customer.\n"
+  "notes": "## Summary\n\nThis story map was made from a backlog of 15 cards imported from an issue tracker.\n\n**Who it is for:** a customer ordering a coffee to collect.\n\n**The journey:**\n\n- **Order a coffee:** browse the menu, customise a drink, review the order.\n- **Pay:** pay in the app.\n- **Collect the order:** pick up the order.\n\n**Left out, in the Unused slice (4 cards):**\n\n- The 3 cards for projects (Ordering, Pickup, Payments). The activities now cover them.\n- **Alert sound for new orders:** this is for the staff, not the customer.\n"
 }

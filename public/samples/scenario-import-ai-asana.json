@@ -1,0 +1,186 @@
+{
+  "app": "storymap",
+  "v": 1,
+  "name": "Asana Import",
+  "users": [
+    [
+      {
+        "name": "Customer"
+      }
+    ],
+    [],
+    [],
+    []
+  ],
+  "activities": [
+    [
+      {
+        "name": "Order a coffee"
+      }
+    ],
+    [],
+    [
+      {
+        "name": "Pay"
+      }
+    ],
+    [
+      {
+        "name": "Collect the order"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "name": "Browse menu"
+    },
+    {
+      "name": "Customise drink"
+    },
+    {
+      "name": "Pay"
+    },
+    {
+      "name": "Pick up order"
+    }
+  ],
+  "slices": [
+    {
+      "name": "Imported",
+      "cards": [
+        [
+          {
+            "name": "Drink list with prices",
+            "url": "https://app.asana.com/0/0/1202",
+            "status": "done",
+            "tags": [
+              "parent-01"
+            ]
+          },
+          {
+            "name": "Search by name",
+            "url": "https://app.asana.com/0/0/1203",
+            "status": "planned",
+            "tags": [
+              "parent-01"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Choose size",
+            "url": "https://app.asana.com/0/0/1204",
+            "status": "done",
+            "tags": [
+              "parent-01"
+            ]
+          },
+          {
+            "name": "Select milk type",
+            "url": "https://app.asana.com/0/0/1205",
+            "status": "planned",
+            "tags": [
+              "parent-01"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Apple Pay / Google Pay",
+            "url": "https://app.asana.com/0/0/1207",
+            "status": "planned",
+            "tags": [
+              "parent-02"
+            ]
+          },
+          {
+            "name": "Credit card",
+            "url": "https://app.asana.com/0/0/1208",
+            "status": "planned",
+            "tags": [
+              "parent-02"
+            ]
+          },
+          {
+            "name": "Gift cards",
+            "url": "https://app.asana.com/0/0/1209",
+            "status": "planned",
+            "tags": [
+              "parent-02"
+            ]
+          },
+          {
+            "name": "Handle payment failures",
+            "url": "https://app.asana.com/0/0/1212",
+            "status": "planned"
+          }
+        ],
+        [
+          {
+            "name": "Notify when ready",
+            "url": "https://app.asana.com/0/0/1210",
+            "status": "planned"
+          },
+          {
+            "name": "Estimated wait time",
+            "url": "https://app.asana.com/0/0/1211",
+            "status": "planned"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Unused",
+      "cards": [
+        [
+          {
+            "name": "Ordering",
+            "details": "Browse the menu, customise a drink and build an order.",
+            "color": "#d8b4fe",
+            "url": "https://app.asana.com/0/0/1201",
+            "status": "planned",
+            "tags": [
+              "parent-01"
+            ]
+          },
+          {
+            "name": "Payments",
+            "details": "Pay in the app with a card or a phone wallet.",
+            "color": "#d8b4fe",
+            "url": "https://app.asana.com/0/0/1206",
+            "status": "planned",
+            "tags": [
+              "parent-02"
+            ]
+          }
+        ],
+        [],
+        [],
+        []
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "color": "#fef08a",
+      "label": "Tasks"
+    },
+    {
+      "color": "#a5f3fc",
+      "label": "Notes"
+    },
+    {
+      "color": "#bef264",
+      "label": "Questions"
+    },
+    {
+      "color": "#fecdd3",
+      "label": "Edge cases"
+    },
+    {
+      "color": "#d8b4fe",
+      "label": "Parent tasks"
+    }
+  ],
+  "notes": "## Summary\n\nThis story map was made from a backlog of 12 cards imported from an issue tracker.\n\n**Who it is for:** a customer ordering a coffee to collect.\n\n**The journey:**\n\n- **Order a coffee:** browse the menu, customise a drink.\n- **Pay:** pay in the app.\n- **Collect the order:** pick up the order.\n\n**Left out, in the Unused slice (2 cards):**\n\n- The 2 cards for parent tasks (Ordering, Payments). The activities now cover them.\n"
+}

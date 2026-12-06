@@ -1,0 +1,134 @@
+{
+  "app": "storymap",
+  "v": 1,
+  "name": "Phabricator Import",
+  "users": [
+    [
+      {
+        "name": "Customer"
+      }
+    ],
+    [],
+    [],
+    [],
+    []
+  ],
+  "activities": [
+    [
+      {
+        "name": "Order a coffee"
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "name": "Pay"
+      }
+    ],
+    [
+      {
+        "name": "Collect the order"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "name": "Browse menu"
+    },
+    {
+      "name": "Customise drink"
+    },
+    {
+      "name": "Review order"
+    },
+    {
+      "name": "Pay"
+    },
+    {
+      "name": "Pick up order"
+    }
+  ],
+  "slices": [
+    {
+      "name": "Imported",
+      "cards": [
+        [
+          {
+            "name": "Search by name",
+            "url": "https://phabricator.example.org/T105",
+            "status": "planned",
+            "points": 2
+          }
+        ],
+        [
+          {
+            "name": "Select milk type",
+            "url": "https://phabricator.example.org/T107",
+            "status": "in-progress",
+            "points": 2
+          }
+        ],
+        [
+          {
+            "name": "Order summary with total",
+            "url": "https://phabricator.example.org/T108",
+            "status": "planned",
+            "points": 3
+          }
+        ],
+        [
+          {
+            "name": "Apple Pay / Google Pay",
+            "url": "https://phabricator.example.org/T109",
+            "status": "in-progress",
+            "points": 5
+          },
+          {
+            "name": "Credit card",
+            "url": "https://phabricator.example.org/T110",
+            "status": "planned",
+            "points": 5
+          },
+          {
+            "name": "Gift cards",
+            "url": "https://phabricator.example.org/T111",
+            "status": "planned"
+          }
+        ],
+        [
+          {
+            "name": "Notify when ready",
+            "url": "https://phabricator.example.org/T112",
+            "status": "planned",
+            "points": 3
+          },
+          {
+            "name": "Estimated wait time",
+            "url": "https://phabricator.example.org/T113",
+            "status": "planned"
+          }
+        ]
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "color": "#fef08a",
+      "label": "Tasks"
+    },
+    {
+      "color": "#a5f3fc",
+      "label": "Notes"
+    },
+    {
+      "color": "#bef264",
+      "label": "Questions"
+    },
+    {
+      "color": "#fecdd3",
+      "label": "Edge cases"
+    }
+  ],
+  "notes": "## Summary\n\nThis story map was made from a backlog of 8 cards imported from an issue tracker.\n\n**Who it is for:** a customer ordering a coffee to collect.\n\n**The journey:**\n\n- **Order a coffee:** browse the menu, customise a drink, review the order.\n- **Pay:** pay in the app.\n- **Collect the order:** pick up the order.\n\n**Left out:** nothing. Every card fitted a step.\n"
+}

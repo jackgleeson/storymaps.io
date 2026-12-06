@@ -511,16 +511,6 @@
     "height": 565,
     "callouts": []
   },
-  "import-guide/first-step": {
-    "width": 1280,
-    "height": 800,
-    "callouts": []
-  },
-  "import-guide/place-cards": {
-    "width": 1280,
-    "height": 800,
-    "callouts": []
-  },
   "user-story-mapping-for-linear/review": {
     "width": 916,
     "height": 736,
@@ -1131,12 +1121,102 @@
     "height": 621,
     "callouts": []
   },
-  "import-guide/start": {
+  "user-story-mapping-for-jira/head-start": {
     "width": 660,
     "height": 508,
     "callouts": []
   },
-  "import-guide/ai-result": {
+  "user-story-mapping-for-jira/head-start-result": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-jira/guide-first-step": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-jira/guide-place-cards": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-linear/head-start": {
+    "width": 660,
+    "height": 508,
+    "callouts": []
+  },
+  "user-story-mapping-for-linear/head-start-result": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-linear/guide-first-step": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-linear/guide-place-cards": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-asana/head-start": {
+    "width": 660,
+    "height": 508,
+    "callouts": []
+  },
+  "user-story-mapping-for-asana/head-start-result": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-asana/guide-first-step": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-asana/guide-place-cards": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-phabricator/head-start": {
+    "width": 660,
+    "height": 508,
+    "callouts": []
+  },
+  "user-story-mapping-for-phabricator/head-start-result": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-phabricator/guide-first-step": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-phabricator/guide-place-cards": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-azure-devops/head-start": {
+    "width": 660,
+    "height": 508,
+    "callouts": []
+  },
+  "user-story-mapping-for-azure-devops/head-start-result": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-azure-devops/guide-first-step": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
+  },
+  "user-story-mapping-for-azure-devops/guide-place-cards": {
     "width": 1280,
     "height": 800,
     "callouts": []
