@@ -1096,7 +1096,7 @@ export const createColumnCard = (column) => {
 
     const textarea = createTextarea('step-text', 'Step...', column.name,
         (val) => { column.name = val; resign(card); },
-        () => _logTextEdit?.('step name', column.id));
+        () => _logTextEdit?.('step name', column.id, column.name));
 
     const optionsMenu = createOptionsMenu(
         column,
@@ -1169,7 +1169,7 @@ export const createStoryCard = (story, columnId, sliceId, isBackboneRow = false,
     }
     const textarea = createTextarea('story-text', placeholderText, story.name,
         (val) => { story.name = val; resign(card); },
-        () => _logTextEdit?.('card name', story.id));
+        () => _logTextEdit?.('card name', story.id, story.name));
 
     const onDelete = () => _deleteStory(columnId, sliceId, story.id, rowTypeKey);
     // Worked out when asked for, since the title can change while the card stays

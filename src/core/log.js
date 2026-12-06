@@ -196,19 +196,20 @@ export const logEvent = (text, ids = []) => {
 /**
  * Debounced text-edit logger. Waits 2s of inactivity before logging.
  * Moving on to another item logs the pending edit straight away, so it isn't lost.
+ * The name is the item's name as last typed, so the entry says which card, step or slice it was.
  */
 let _textEditTimer = null;
 let _textEdit = null;
 
 const flushTextEdit = () => {
     clearTimeout(_textEditTimer);
-    if (_textEdit) logEvent(`Edited ${_textEdit.label}`, [_textEdit.itemId]);
+    if (_textEdit) logEvent(`Edited ${_textEdit.label}${quoted(_textEdit.name)}`, [_textEdit.itemId]);
     _textEdit = null;
 };
 
-export const logTextEdit = (label, itemId) => {
+export const logTextEdit = (label, itemId, name = '') => {
     if (_textEdit && (_textEdit.itemId !== itemId || _textEdit.label !== label)) flushTextEdit();
-    _textEdit = { label, itemId };
+    _textEdit = { label, itemId, name };
     clearTimeout(_textEditTimer);
     _textEditTimer = setTimeout(flushTextEdit, 2000);
 };

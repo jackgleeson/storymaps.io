@@ -110,6 +110,15 @@ describe('typing', () => {
     assert.deepEqual(entries().map(e => e.text), ['Edited card name', 'Edited card details']);
   });
 
+  test('an edit entry gives the name as it was last typed', () => {
+    log.logTextEdit('card name', 'card0001', 'S');
+    log.logTextEdit('card name', 'card0001', 'Starten');
+    log.logTextEdit('card details', 'card0001', 'Starten');
+    log.logTextEdit('step name', 'step0001', '');
+    mock.timers.tick(2000);
+    assert.deepEqual(entries().map(e => e.text), ['Edited card name "Starten"', 'Edited card details "Starten"', 'Edited step name']);
+  });
+
   test('an edit pending when the map is closed is logged in that map, not the next one', () => {
     log.logTextEdit('card name', 'card0001');
     const first = doc;

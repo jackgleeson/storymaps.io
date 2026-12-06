@@ -386,7 +386,7 @@ export const openSliceDetails = (slice, anchor) => {
     };
     name.addEventListener('input', () => {
         edit(target => { target.name = name.value; });
-        logTextEdit('slice name', sliceId);
+        logTextEdit('slice name', sliceId, name.value);
         setTitle(name.value);
         fitName();
     });

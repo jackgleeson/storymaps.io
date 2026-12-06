@@ -330,7 +330,7 @@ const initEventListeners = () => {
 
     dom.boardName.addEventListener('input', (e) => {
         state.name = e.target.value;
-        log.logTextEdit('map title', 'map');
+        log.logTextEdit('map title', 'map', state.name);
         saveToStorage();
     });
 
@@ -1602,7 +1602,7 @@ ui.init({
     restorePartialMap,
     openExpandModal,
     logEvent: (text, ids) => log.logEvent(text, ids),
-    logTextEdit: (label, id) => log.logTextEdit(label, id),
+    logTextEdit: (label, id, name) => log.logTextEdit(label, id, name),
     refilterCard: (card, item) => {
         const q = dom.searchInput.value.trim().toLowerCase();
         if (!q && !hasActiveFilters()) return;
@@ -1634,7 +1634,7 @@ renderMod.init({
     deletePartialMap,
     replaceWithPartial,
     logEvent: (text, ids) => log.logEvent(text, ids),
-    logTextEdit: (label, id) => log.logTextEdit(label, id),
+    logTextEdit: (label, id, name) => log.logTextEdit(label, id, name),
 });
 
 // =============================================================================
@@ -1778,7 +1778,7 @@ const init = async () => {
     let mapId = sampleMatch ? null : where.mapId;
 
     initEventListeners();
-    notepad.init({ state, saveToStorage, isMapEditable, logTextEdit: (label, id) => log.logTextEdit(label, id) });
+    notepad.init({ state, saveToStorage, isMapEditable, logTextEdit: (label, id, name) => log.logTextEdit(label, id, name) });
     log.init();
     updateCursorsVisibilityUI();
 

@@ -203,3 +203,14 @@ slices:
   // Text can be selected again once the card is dropped
   await expect(page.locator('body')).not.toHaveClass(/dragging-cards/);
 });
+
+test('the log says which card and which step were renamed', async ({ page, createMap }) => {
+  await openMap(page, await createMap());
+  const newest = page.locator('#logList .log-text').first();
+
+  await page.locator('.slice-container .story-card textarea').first().fill('Starten');
+  await expect(newest).toHaveText('You: Edited card name "Starten"', { timeout: 5000 });
+
+  await page.locator('.step .step-text').first().fill('Look around');
+  await expect(newest).toHaveText('You: Edited step name "Look around"', { timeout: 5000 });
+});

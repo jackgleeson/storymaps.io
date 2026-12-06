@@ -558,7 +558,7 @@ export const initListeners = () => {
     dom.cardExpandName.addEventListener('input', () => {
         if (!_expandedItem) return;
         _expandedItem.name = dom.cardExpandName.value;
-        log.logTextEdit('card name', _expandedItem.id);
+        log.logTextEdit('card name', _expandedItem.id, _expandedItem.name);
         autoResizeExpandName();
         _deps.saveToStorage();
     });
@@ -567,7 +567,7 @@ export const initListeners = () => {
         onInput: () => {
             if (!_expandedItem) return;
             _expandedItem.details = body.value;
-            log.logTextEdit('card details', _expandedItem.id);
+            log.logTextEdit('card details', _expandedItem.id, _expandedItem.name);
             body.resize();
             _deps.saveToStorage();
             claim('body');
