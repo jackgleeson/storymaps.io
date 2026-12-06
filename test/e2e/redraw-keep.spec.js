@@ -249,6 +249,8 @@ test('a slice someone else adds while a slice is being dragged is kept after the
   // The other person adds a slice while it is in the air
   await other.locator('.slice-container').nth(1).locator('.slice-label-container').hover();
   await other.locator('.slice-container').nth(1).locator('.btn-add-slice').click();
+  // Typing starts once the name of the new slice has the focus, or the first letters are lost
+  await other.waitForFunction(() => document.activeElement?.matches('input, textarea, [contenteditable="true"]'));
   await other.keyboard.type('Added meanwhile');
   await other.keyboard.press('Enter');
   await expect.poll(sliceNames).toEqual(['MVP', 'Later', 'Added meanwhile']);
