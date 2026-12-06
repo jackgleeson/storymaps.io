@@ -322,6 +322,25 @@ test('set_slice_state marks a slice complete, closed or open, and asks about car
   await refused('set_slice_state', { map: id, slice: 'Later', state: 'finished' }, /The state is one of: complete, closed, open/);
 });
 
+test('delete_slice removes the empty slice an import leaves, keeps the cards and their ids, and refuses a slice with cards', async () => {
+  const id = idIn(await ok('create_map', { yaml: 'name: Shop Import\nsteps:\n  - Pay\n  - Track\nslices:\n  - name: ""\n  - name: Imported\n    cards:\n      Pay:\n        - name: Pay by card\n      Track:\n        - name: Track an order\n' }));
+  const before = await cardId(id, { text: 'Track an order' });
+  await refused('delete_slice', { map: id, slice: 'Imported' }, /The slice "Imported" has 2 cards in it, and only an empty slice is deleted/);
+  await refused('delete_slice', { map: id }, /slice/);
+  assert.match(await ok('delete_slice', { map: id, slice: '' }), /^Deleted the empty slice with no name\./);
+  const yaml = await ok('get_map', { map: id });
+  assert.match(yaml, /slices:\n  - name: Imported\n/);
+  assert.doesNotMatch(yaml, /- name: ""\n/);
+  assert.match(yaml, /- name: Pay by card/);
+  // A link to a card still opens it: the cards kept their ids
+  assert.equal(await cardId(id, { text: 'Track an order' }), before);
+  assert.match(await ok('get_log', { map: id }), /AI chat: Deleted slice\n/);
+  // The last slice stays, and a named slice that is empty goes too
+  await refused('delete_slice', { map: id, slice: 'Imported' }, /keeps at least one slice/);
+  await ok('add_slice', { map: id, name: 'Unused' });
+  assert.match(await ok('delete_slice', { map: id, slice: 'unused' }), /^Deleted the empty slice "Unused"\./);
+});
+
 test('add_step, add_slice, rename_map and set_notes change the rest of a story map', async () => {
   const id = await makeLibrary();
   assert.match(await ok('add_step', { map: id, name: 'Collect', after: 'Reserve' }), /^Added the step "Collect"\./);
@@ -486,6 +505,7 @@ test('a locked story map is read but not changed, and no password is asked for',
     ['delete_cards', { cards: [{ name: 'Search by title' }] }],
     ['add_step', { name: 'Collect' }],
     ['add_slice', { name: 'Someday' }],
+    ['delete_slice', { slice: 'Later' }],
     ['update_slice', { slice: 'Later', goal: 'A goal' }],
     ['set_slice_state', { slice: 'Later', state: 'closed' }],
     ['create_backup', {}],

@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   EditError, stepAt, sliceAt, cardsOf, placesOf, pickCard, findCards, applyFields, addCards, updateCards,
-  setStatus, moveCards, deleteCards, addStep, addSlice, updateSlice, setNotes, renameMap, setBackbone, updateBackbone, updateLegend,
+  setStatus, moveCards, deleteCards, addStep, addSlice, deleteSlice, updateSlice, setNotes, renameMap, setBackbone, updateBackbone, updateLegend,
 } from '../../server/mcp/edits.js';
 
 // A library app: three steps, two slices, and two cards with the same name
@@ -210,6 +210,29 @@ describe('steps, slices, notes and the name', () => {
     assert.deepEqual(map.slices[1].cards, [[], [], []]);
     assert.deepEqual(map.partialMaps[0].cards, [[[{ name: 'In first' }]], [[]], [[{ name: 'In later' }]], [[]]]);
     says(() => addSlice(map, { name: 'later' }), /already a slice named "later"/);
+  });
+
+  test('only an empty slice is deleted, each partial loses its row for it, and the last slice stays', () => {
+    const map = library();
+    // As an import leaves it: an empty slice with no name on top
+    map.slices.unshift({ name: '', cards: [[], [], []] });
+    map.partialMaps = [{ id: 'p1', name: 'Sign in', steps: [{ name: 'Enter email' }], cards: [[[]], [[{ name: 'In first' }]], [[{ name: 'In later' }]]] }];
+    says(() => deleteSlice(map, {}), /Say which slice to delete/);
+    says(() => deleteSlice(map, { slice: 'First release' }), /The slice "First release" has \d+ cards in it, and only an empty slice is deleted/);
+    assert.deepEqual(deleteSlice(map, { slice: '' }), { at: 0, name: '' });
+    assert.deepEqual(map.slices.map(slice => slice.name), ['First release', 'Later']);
+    assert.deepEqual(map.partialMaps[0].cards, [[[{ name: 'In first' }]], [[{ name: 'In later' }]]]);
+
+    // A slice that is empty on the story map but has cards in a partial is not empty
+    addSlice(map, { name: 'Someday' });
+    map.partialMaps[0].cards[2] = [[{ name: 'In someday' }]];
+    says(() => deleteSlice(map, { slice: 'Someday' }), /has 1 card in it/);
+    map.partialMaps[0].cards[2] = [[]];
+    assert.deepEqual(deleteSlice(map, { slice: 'someday' }), { at: 2, name: 'Someday' });
+    says(() => deleteSlice(map, { slice: 'Nope' }), /No slice is named "Nope"/);
+
+    const one = { steps: [{ name: 'A' }], slices: [{ name: 'Only', cards: [[]] }] };
+    says(() => deleteSlice(one, { slice: 'Only' }), /keeps at least one slice/);
   });
 
   test('a slice takes a goal and a target date when it is added, and both are checked', () => {

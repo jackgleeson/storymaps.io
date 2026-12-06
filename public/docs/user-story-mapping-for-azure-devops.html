@@ -206,7 +206,7 @@
             <a href="#import-a-csv-file">Import a CSV file</a>
             <a href="#review-the-import">Review the import</a>
             <a href="#what-you-get-on-the-story-map">What you get on the story map</a>
-            <a href="#build-the-backbone-first">Build the backbone first</a>
+            <a href="#turn-the-backlog-into-a-story-map">Turn the backlog into a story map</a>
             <a href="#export-to-azure-devops">Export to Azure DevOps</a></nav></details>
 <p>Bring an Azure DevOps backlog in, lay it out as a journey, then send the plan back. Epics, work items, states, estimates and tags all come with it, and every card links back to its work item.</p>
 <figure class="shot" style="max-width: 450px">
@@ -259,13 +259,38 @@
 <ul><li><strong>Epics</strong> become purple cards, tagged <strong>epic-01</strong>, <strong>epic-02</strong> and so on. Each one carries the description, status and link of the epic, so you don't need Azure DevOps open while you arrange the story map. Delete the ones you don't need.</li><li><strong>Work items</strong> under an epic become cards tagged to match it, plus their Azure DevOps tags. A work item belongs to the epic above it, however many features or stories sit in between. Work items with no epic get no epic tag.</li><li><strong>Descriptions</strong> go in the details of the card, with their formatting. Headings, lists, bold text and links come in as <a href="/docs/format-card-details-with-markdown" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Markdown</span></a>.</li><li><strong>States</strong> become done, in progress or planned.</li><li><strong>Story Points</strong>, <strong>Effort</strong> or <strong>Size</strong>, whichever the process of the project uses, become the points on the card.</li><li><strong>Links</strong> open the work item in Azure DevOps.</li></ul>
 <p>The legend stays as it is on a new story map and gains an entry for the purple cards, <strong>Epics</strong>.</p>
 <p>On a new story map, the cards fill up to eight columns from left to right, each epic followed by its work items. The tags keep them together: <a href="/docs/search-and-filter-a-story-map" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>search</span> and filter</a> by <strong>epic-01</strong> to see one epic at a time.</p>
-<h2 id="build-the-backbone-first">Build the backbone first</h2>
-<p>When the import finishes, a short guide lights one thing at a time:</p>
+<h2 id="turn-the-backlog-into-a-story-map">Turn the backlog into a story map</h2>
+<p>When the import finishes on a story map with no backbone, a dialog asks how to start.</p>
+<figure class="shot" style="max-width: 990px">
+<div class="shot-pic">
+<img class="only-light" src="/docs/img/import-guide-start.png?v=0ecc32c1" alt="Two ways to start: a head start from an AI chat, or the guide." width="660" height="508" loading="lazy">
+<img class="only-dark" src="/docs/img/import-guide-start-dark.png?v=f64530c3" alt="Two ways to start: a head start from an AI chat, or the guide." width="660" height="508" loading="lazy">
+</div>
+<figcaption>Two ways to start: a head start from an AI chat, or the guide.</figcaption>
+</figure>
+<h3 id="get-a-head-start-with-ai">Get a head start with AI</h3>
+<p>An AI chat that is connected to Storymaps.io drafts the backbone from your cards. <a href="/docs/make-a-story-map-with-an-ai-chat" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Make</span> a story map with an AI chat</a> shows how to connect one.</p>
+<ol class="steps"><li><span class="num">1</span><span>Click <strong>Copy the prompt</strong>. A prompt is an instruction for the chat. This one has the link to your story map in it.</span></li><li><span class="num">2</span><span>Paste it into the chat and send it.</span></li><li><span class="num">3</span><span>The chat names the users, activities and steps, and puts each card under the step it belongs to. Cards that fit no step go in a slice called <strong>Unused</strong>.</span></li><li><span class="num">4</span><span>Read the summary the chat writes in the notes, then correct what it got wrong.</span></li></ol>
+<figure class="shot" style="max-width: 1920px">
+<div class="shot-pic">
+<img class="only-light" src="/docs/img/import-guide-ai-result.png?v=b9d60ca8" alt="The same backlog after the chat: a backbone, each card under its step, and the cards that fit nowhere in **Unused**." width="1280" height="800" loading="lazy">
+<img class="only-dark" src="/docs/img/import-guide-ai-result-dark.png?v=24902ba5" alt="The same backlog after the chat: a backbone, each card under its step, and the cards that fit nowhere in **Unused**." width="1280" height="800" loading="lazy">
+</div>
+<figcaption>The same backlog after the chat: a backbone, each card under its step, and the cards that fit nowhere in <strong>Unused</strong>.</figcaption>
+</figure>
+<div class="try">
+<span class="try-thumb" aria-hidden="true"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i></i><i></i><i></i><i></i><i class="cut"></i><i></i><i></i><i></i><i></i></span>
+<div class="try-what"><strong>Try it now</strong><p>Open the story map the chat made, and change anything you like.</p></div>
+<a class="btn" href="/sample/scenario-import-ai" target="_blank" rel="nofollow noopener" data-practice>Open practice story map</a>
+</div>
+<p>The cards stay in the <strong>Imported</strong> slice. Drag them into slices of your own to <a href="/docs/plan-releases-with-story-map-slices" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>plan</span> releases</a>.</p>
+<h3 id="build-the-backbone-yourself">Build the backbone yourself</h3>
+<p><strong>Start the guide</strong> lights one thing at a time:</p>
 <ol class="steps"><li><span class="num">1</span><span>Name the user: who the product is for.</span></li><li><span class="num">2</span><span>Name the activity: what they are trying to do.</span></li><li><span class="num">3</span><span>Name the steps they take, from left to right. Enter moves to the next step, and adds another after the last. Press Enter on an empty step when the journey is done.</span></li><li><span class="num">4</span><span>Drag each card up out of <strong>Imported</strong> into a slice, under the step it belongs to. Select several cards to move them together.</span></li></ol>
 <figure class="shot" style="max-width: 1920px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/import-guide-first-step.png?v=7d7a26c0" alt="The guide starts with who the product is for. Everything else is dimmed." width="1280" height="800" loading="lazy">
-<img class="only-dark" src="/docs/img/import-guide-first-step-dark.png?v=7d7a26c0" alt="The guide starts with who the product is for. Everything else is dimmed." width="1280" height="800" loading="lazy">
+<img class="only-light" src="/docs/img/import-guide-first-step.png?v=d2c5b6c4" alt="The guide starts with who the product is for. Everything else is dimmed." width="1280" height="800" loading="lazy">
+<img class="only-dark" src="/docs/img/import-guide-first-step-dark.png?v=d2c5b6c4" alt="The guide starts with who the product is for. Everything else is dimmed." width="1280" height="800" loading="lazy">
 </div>
 <figcaption>The guide starts with who the product is for. Everything else is dimmed.</figcaption>
 </figure>
@@ -273,8 +298,8 @@
 <p>The zoom buttons work while the guide is open. <strong>Skip the guide</strong> closes it, and a part of the backbone that already has a name is left out. <a href="/docs/plan-releases-with-story-map-slices#delete-a-slice" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Delete</span> the <strong>Imported</strong> slice</a> when it's empty. <a href="/docs/define-the-story-map-backbone" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Define</span> the story map backbone</a> has more.</p>
 <figure class="shot" style="max-width: 1920px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/import-guide-place-cards.png?v=55b5e8b1" alt="The backbone is named, and the imported cards sit underneath it." width="1280" height="800" loading="lazy">
-<img class="only-dark" src="/docs/img/import-guide-place-cards-dark.png?v=55b5e8b1" alt="The backbone is named, and the imported cards sit underneath it." width="1280" height="800" loading="lazy">
+<img class="only-light" src="/docs/img/import-guide-place-cards.png?v=4f61333f" alt="The backbone is named, and the imported cards sit underneath it." width="1280" height="800" loading="lazy">
+<img class="only-dark" src="/docs/img/import-guide-place-cards-dark.png?v=4f61333f" alt="The backbone is named, and the imported cards sit underneath it." width="1280" height="800" loading="lazy">
 </div>
 <figcaption>The backbone is named, and the imported cards sit underneath it.</figcaption>
 </figure>
@@ -332,7 +357,7 @@
             <a href="#import-a-csv-file">Import a CSV file</a>
             <a href="#review-the-import">Review the import</a>
             <a href="#what-you-get-on-the-story-map">What you get on the story map</a>
-            <a href="#build-the-backbone-first">Build the backbone first</a>
+            <a href="#turn-the-backlog-into-a-story-map">Turn the backlog into a story map</a>
             <a href="#export-to-azure-devops">Export to Azure DevOps</a>
         </nav>
     </main>

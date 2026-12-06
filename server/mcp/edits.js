@@ -499,6 +499,25 @@ export const addSlice = (map, { name, after, goal, date } = {}) => {
   return at;
 };
 
+// Removes a slice that holds no cards, such as the empty one an import leaves above Imported.
+// A slice with cards is refused, so nothing is lost: its cards are moved or deleted first. The
+// last slice stays, since a story map always has one. Gives back where the slice was and its name.
+export const deleteSlice = (map, { slice } = {}) => {
+  if (typeof slice !== 'string') throw new EditError('Say which slice to delete. Give empty text for the one slice with no name.');
+  const at = sliceAt(map, slice);
+  const target = map.slices[at];
+  const label = quote(sliceLabel(target));
+  if (map.slices.length === 1) throw new EditError('A story map keeps at least one slice, so the last one is not deleted.');
+  const held = (cards) => (Array.isArray(cards) ? cards : Object.values(cards || {})).reduce((sum, col) => sum + (col?.length || 0), 0);
+  const count = held(target.cards) + (map.partialMaps || []).reduce((sum, partial) => sum + (Array.isArray(partial.cards) ? held(partial.cards[at]) : 0), 0);
+  if (count) throw new EditError(`The slice ${label} has ${count} ${count === 1 ? 'card' : 'cards'} in it, and only an empty slice is deleted. Move them with move_cards or delete them with delete_cards first.`);
+  map.slices.splice(at, 1);
+  (map.partialMaps || []).forEach((partial) => {
+    if (Array.isArray(partial.cards) && partial.cards.length > at) partial.cards.splice(at, 1);
+  });
+  return { at, name: target.name || '' };
+};
+
 // Renames a slice, or sets its goal or its target date. Only what is given changes, and an empty
 // goal or date clears it. Gives back where the slice is and what changed.
 export const updateSlice = (map, { slice, name, goal, date } = {}) => {

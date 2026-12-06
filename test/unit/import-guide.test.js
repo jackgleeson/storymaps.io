@@ -146,7 +146,7 @@ test('the prompt for an AI chat names the story map, keeps the cards in Imported
   assert.match(prompt, /name the users, activities and steps\. /);
   assert.match(prompt, /move each card in the Imported slice under the step it belongs to, keeping it in that slice\./);
   assert.match(prompt, /Move the cards that do not fit into a new slice named Unused, below Imported, and tell me which they are\./);
-  assert.match(prompt, /Leave the empty slice with no name above Imported as it is\./);
+  assert.match(prompt, /Delete the empty slice with no name above Imported\./);
   assert.doesNotMatch(prompt, /MVP/);
   assert.match(prompt, /To finish, write a short summary of the story map in its notes: who it is for, the journey they take, and what you left out\.$/);
 });

@@ -1130,5 +1130,15 @@
     "width": 572,
     "height": 621,
     "callouts": []
+  },
+  "import-guide/start": {
+    "width": 660,
+    "height": 508,
+    "callouts": []
+  },
+  "import-guide/ai-result": {
+    "width": 1280,
+    "height": 800,
+    "callouts": []
   }
 }
