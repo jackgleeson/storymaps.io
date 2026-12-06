@@ -126,7 +126,13 @@ export const hideWelcomeScreen = () => {
     }
 };
 
-export const showLoading = () => {
+const LOADING_TEXT = 'Loading map...';
+export const SLOW_LOADING_TEXT = 'Still loading. The connection is slow.';
+
+// "slow" changes the line under the spinner, for a story map that is taking a long time to arrive
+export const showLoading = ({ slow = false } = {}) => {
+    const line = dom.loadingIndicator.querySelector('span');
+    if (line) line.textContent = slow === true ? SLOW_LOADING_TEXT : LOADING_TEXT;
     dom.loadingIndicator.classList.add('visible');
 };
 

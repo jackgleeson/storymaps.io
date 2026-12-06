@@ -112,3 +112,22 @@ test('a connection that goes silent without closing is noticed within seconds', 
   await expect(notice(page)).toHaveText('Back online. Your changes are saved.', { timeout: 10_000 });
   await expect.poll(async () => (await pullMap(id)).slices[0].cards[0][0].name).toBe('Menu, edited while silent');
 });
+
+test('a story map that is slow to arrive stays on the loading line and is not shown empty', async ({ page, createMap }) => {
+  test.setTimeout(60_000);
+  const id = await createMap(MAP);
+  // Nothing gets through at first, as on a poor connection
+  let open = false;
+  await page.routeWebSocket(/.*/, ws => { if (open) ws.connectToServer(); else ws.close(); });
+  await page.goto(`/${id}`);
+  const loading = page.locator('#loadingIndicator');
+  await expect(loading).toHaveText('Still loading. The connection is slow.', { timeout: 20_000 });
+  // Past the point where it used to give up and show a story map with nothing on it
+  await page.waitForTimeout(6000);
+  await expect(loading).toBeVisible();
+  await expect(page.locator('.story-card')).toHaveCount(0);
+
+  open = true;
+  await expect(firstCard(page)).toHaveValue('Menu', { timeout: 30_000 });
+  await expect(loading).toBeHidden();
+});

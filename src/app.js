@@ -1682,6 +1682,19 @@ const openMapInPage = async (mapId) => {
     });
 };
 
+// On a slow connection the first sync can take longer than createYjsDoc waits for it. A story map
+// the server knows is never shown empty: the wait goes on, with a line to say why, until its
+// content arrives. The connection is retried all the while. It ends early only when another story
+// map is opened in its place.
+const waitForFirstSync = (opened) => new Promise(resolve => {
+    if (!opened || opened.synced) return resolve();
+    showLoading({ slow: true });
+    const done = () => { clearInterval(replaced); opened.off('sync', onSync); resolve(); };
+    const onSync = (synced) => { if (synced) done(); };
+    const replaced = setInterval(() => { if (getProvider() !== opened) done(); }, 500);
+    opened.on('sync', onSync);
+});
+
 const loadMapById = async (mapId) => {
     destroyYjs();
 
@@ -1701,6 +1714,7 @@ const loadMapById = async (mapId) => {
         // later, a locked story map showed as editable until then.
         const lockRead = loadLockState(mapId);
         await createYjsDoc(mapId);
+        if (known === true) await waitForFirstSync(getProvider());
         await lockRead;
         restoreSessionUnlock(mapId);
         updateLockUI();
