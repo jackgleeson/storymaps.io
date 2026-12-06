@@ -28,7 +28,7 @@ const ctx = {
   contentEtag: () => '"v1"',
   readJson: async () => ({}),
   readIds: async () => null,
-  readLog: async (id) => (id === 'abcd1234' ? [{ ts: Date.UTC(2026, 10, 29, 9, 0), text: 'Added 2 cards' }, { ts: Date.UTC(2026, 10, 28, 9, 0), text: 'Created map via CLI', src: 'cli' }] : null),
+  readLog: async (id) => (id === 'abcd1234' ? [{ ts: Date.UTC(2026, 10, 29, 9, 0), text: 'Added 2 cards', src: 'web', name: 'Ana' }, { ts: Date.UTC(2026, 10, 28, 9, 0), text: 'Created map via CLI', src: 'cli' }] : null),
   projects: { get: (id) => { if (!/^[a-z0-9]{8}$/.test(id)) throw new Error('Not a project ID'); return id === 'proj1234' ? { id, name: 'Shop', locked: true, maps: [{ id: 'abcd1234', name: 'Coffee App' }, { id: 'wxyz5678', name: '' }] } : null; } },
 };
 const ask = (method, params, id = 1) => answerMessage(ctx, { jsonrpc: '2.0', id, method, params }, { host: 'storymaps.io', site: 'https://storymaps.io', version: '9.9.9' });
@@ -193,8 +193,8 @@ describe('the MCP read tools', () => {
   });
 
   test('get_log lists changes newest first, up to the limit', async () => {
-    assert.equal((await call('get_log', { map: 'abcd1234' })).content[0].text, 'Times are in UTC.\n2026-11-29T09:00:00.000Z  App: Added 2 cards\n2026-11-28T09:00:00.000Z  CLI: Created map via CLI');
-    assert.equal((await call('get_log', { map: 'abcd1234', limit: 1 })).content[0].text, 'Times are in UTC.\n2026-11-29T09:00:00.000Z  App: Added 2 cards');
+    assert.equal((await call('get_log', { map: 'abcd1234' })).content[0].text, 'Times are in UTC.\n2026-11-29T09:00:00.000Z  App, Ana: Added 2 cards\n2026-11-28T09:00:00.000Z  CLI: Created map via CLI');
+    assert.equal((await call('get_log', { map: 'abcd1234', limit: 1 })).content[0].text, 'Times are in UTC.\n2026-11-29T09:00:00.000Z  App, Ana: Added 2 cards');
     assert.equal((await call('get_log', { map: 'zzzz9999' })).isError, true);
   });
 

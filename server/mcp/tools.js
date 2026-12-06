@@ -396,7 +396,13 @@ const progressLine = (name, t) => {
 };
 
 // Where a log entry came from, without the name of the person: names stay in the app
-const sourceOf = (entry) => (entry.src === 'cli' ? 'CLI' : entry.src === 'ai' ? 'AI chat' : 'App');
+// Where a logged change came from, and for one made in the app, the name its author goes by there
+const sourceOf = (entry) => {
+  if (entry.src === 'cli') return 'CLI';
+  if (entry.src === 'ai') return 'AI chat';
+  const name = String(entry.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return `${entry.src === 'mobile' ? 'App on a phone' : 'App'}, ${name || 'guest'}`;
+};
 
 // Loads a project for a tool, or answers with the problem. A change to a locked one is refused.
 const withProject = async (ctx, env, args, { change = false }, fn) => {
@@ -534,7 +540,7 @@ export const TOOLS = [
   {
     name: 'get_log',
     title: 'Read recent changes',
-    description: 'Lists the recent changes to a story map from its activity log, newest first, with the time of each in UTC and whether it came from the app, the CLI or an AI chat.',
+    description: 'Lists the recent changes to a story map from its activity log, newest first, with the time of each in UTC and whether it came from the app, the CLI or an AI chat. A change made in the app gives the name its author goes by there, or guest.',
     inputSchema: input({ map: MAP, limit: { type: 'integer', minimum: 1, maximum: 200, description: 'How many changes to list. 30 if left out' } }, ['map']),
     annotations: READ,
     run: async (ctx, args) => {
