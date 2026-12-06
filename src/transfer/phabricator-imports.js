@@ -291,7 +291,11 @@ export const parsePhabricatorCsv = (csvText) => {
     const iMonogram = col('Monogram');
 
     const cards = [];
+    // The site address comes from the first row with a link, and is needed before any description is read
     let baseUrl = '';
+    for (let r = 1; r < rows.length && !baseUrl && iUri !== -1; r++) {
+        try { baseUrl = new URL((rows[r][iUri] || '').trim()).origin; } catch { /* skip */ }
+    }
 
     for (let r = 1; r < rows.length; r++) {
         const row = rows[r];
@@ -316,7 +320,7 @@ export const parsePhabricatorCsv = (csvText) => {
         }
 
         const status = iStatus !== -1 ? (row[iStatus] || '').trim() : '';
-        const description = iDesc !== -1 ? remarkupToMarkdown(row[iDesc] || '') : '';
+        const description = iDesc !== -1 ? remarkupToMarkdown(row[iDesc] || '', { base: baseUrl }) : '';
 
         // Points: prefer Final Story Points, fall back to Points
         let points;

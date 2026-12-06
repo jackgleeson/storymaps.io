@@ -135,7 +135,7 @@ export default function register(ctx) {
         phid: task.phid,
         identifier: `T${task.id}`,
         summary: fields.name || '',
-        description: remarkupToMarkdown(fields.description?.raw) || undefined,
+        description: remarkupToMarkdown(fields.description?.raw, { base: origin }) || undefined,
         status: phabStatusToStorymaps(fields.status),
         points: fields.points != null ? Number(fields.points) : undefined,
         parentPhid: fields.subtype === 'default' ? undefined : undefined, // parentage resolved below

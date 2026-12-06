@@ -416,15 +416,21 @@ export const jiraWikiToMarkdown = (text) => {
 };
 
 // Phabricator Remarkup, which is close to Markdown: the headings, italics, monospace, numbered
-// lists and links differ
-export const remarkupToMarkdown = (text) => {
+// lists and links differ. "base" is the address of the Phabricator site, which turns a task or
+// file named by its number (T123, {T123}, {F123}) into a link. Without it the numbers stay as text.
+export const remarkupToMarkdown = (text, { base = '' } = {}) => {
     const numbers = listCounter();
+    const site = /^https?:\/\//i.test(base) ? base.replace(/\/+$/, '') : '';
+    const link = (id) => `[${id}](${site}/${id})`;
+    // Numbers inside a link or a web address are left alone
+    const objects = (line) => (!site ? line : line.split(/(\[[^\]\n]*\]\([^)\s]*\)|https?:\/\/\S+)/).map((part, i) => (i % 2 ? part : part
+        .replace(/\{([TFPDM][1-9]\d*)(?:\s*,[^}\n]*)?\}|(?<![\w/#.-])T[1-9]\d+(?![\w-])/g, (m, id) => link(id || m)))).join(''));
     const inline = (line) => (!searchable(line) ? line : line.split(/(`[^`]*`)/).map((part, i) => (i % 2 ? part : part
         .replace(/\[\[\s*(https?:\/\/[^\s|\]]+)\s*\|\s*([^\]]+?)\s*\]\]/g, '[$2]($1)')
         .replace(/\[\[\s*(https?:\/\/[^\s|\]]+)\s*\]\]/g, '$1')
         .replace(/(?<![:\w/])\/\/(?=\S)(.+?)(?<=\S)\/\/(?!\/)/g, '*$1*')
         .replace(/##(?=\S)(.+?)(?<=\S)##/g, '`$1`')
-        .replace(/!!(?=\S)(.+?)(?<=\S)!!/g, '**$1**'))).join(''));
+        .replace(/!!(?=\S)(.+?)(?<=\S)!!/g, '**$1**'))).map((part, i) => (i % 2 ? part : objects(part))).join(''));
     return outsideCode(text, (line) => {
         let m;
         if ((m = /^(={1,6})\s*([^=\s].*?)\s*=*\s*$/.exec(line))) { numbers.reset(); return `${'#'.repeat(m[1].length)} ${inline(m[2])}`; }
@@ -433,6 +439,8 @@ export const remarkupToMarkdown = (text) => {
             return `${'  '.repeat(depth)}${numbers.next(depth)}. ${inline(m[2])}`;
         }
         if ((m = /^(\s*[-*]\s+)\[([ xX])\](\s+.*)$/.exec(line))) return `${m[1]}[${m[2] === ' ' ? ' ' : 'x'}]${inline(m[3])}`;
+        // A checkbox with no bullet in front is a list item too, and so is an empty "[]"
+        if ((m = /^(\s*)\[([ xX]?)\](\s+\S.*)$/.exec(line))) return `${m[1]}- [${m[2].trim() ? 'x' : ' '}]${inline(m[3])}`;
         if (!/^\s*([-*]|\d+[.)])\s/.test(line)) numbers.reset();
         return inline(line);
     }).trim();

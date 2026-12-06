@@ -108,6 +108,23 @@ describe('each tracker\'s descriptions in as Markdown', () => {
     ].join('\n'));
   });
 
+  test('Phabricator checkboxes with no bullet', () => {
+    assert.equal(remarkupToMarkdown(['[ ] open', '[] empty', '[x] done in //time//', '  [X] nested', '[ note to self]', '[site](https://x.io)'].join('\n')),
+      ['- [ ] open', '- [ ] empty', '- [x] done in *time*', '  - [x] nested', '[ note to self]', '[site](https://x.io)'].join('\n'));
+  });
+
+  test('Phabricator tasks and files become links when the site is known', () => {
+    const base = 'https://phab.example.org/';
+    const to = (id) => `[${id}](https://phab.example.org/${id})`;
+    assert.equal(remarkupToMarkdown('{F123} and {F45, size=full} in {T678}, see T901. Also P12 and D34', { base }),
+      `${to('F123')} and ${to('F45')} in ${to('T678')}, see ${to('T901')}. Also P12 and D34`);
+    assert.equal(remarkupToMarkdown('[[ https://phab.example.org/T55 | T55 ]] https://phab.example.org/T66 `T77` epic-T88 T9 {X1} {T0}', { base }),
+      '[T55](https://phab.example.org/T55) https://phab.example.org/T66 `T77` epic-T88 T9 {X1} {T0}');
+    assert.equal(remarkupToMarkdown('```\n{F1} T123\n```', { base }), '```\n{F1} T123\n```');
+    assert.equal(remarkupToMarkdown('{F123} T456'), '{F123} T456');
+    assert.equal(remarkupToMarkdown('{F123}', { base: 'javascript:x' }), '{F123}');
+  });
+
   test('HTML, from Azure DevOps and Asana', () => {
     assert.equal(htmlToMarkdown('<div>Hello <b>bold </b>and <a href="https://x.io/a">link</a></div><div><br></div><h2>Head</h2>'
       + '<ul><li>a</li><li>b<ul><li>c</li></ul></li></ul><ol><li>x</li><li>y</li></ol><pre><code>a &lt; b\n  c</code></pre>'),
