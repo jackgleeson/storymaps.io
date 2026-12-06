@@ -27,7 +27,7 @@ describe('buildStorymapFromImport', () => {
     ], 'Shop', buildUrl);
     const [epicCard, storyCard] = cards(map);
     assert.deepEqual(epicCard, {
-      name: 'Checkout', color: CARD_COLORS.lime, tags: ['ABC-1'], details: 'Pay for an order',
+      name: 'Checkout', color: CARD_COLORS.purple, tags: ['ABC-1'], details: 'Pay for an order',
       status: 'in-progress', points: 8, url: 'https://jira.example.com/browse/ABC-1',
     });
     assert.deepEqual(storyCard, {
@@ -49,7 +49,7 @@ describe('buildStorymapFromImport', () => {
     const sections = [epic('1201', 'To do', [story('1301', 'Task')]), epic('1202', 'Doing', [story('1302', 'Other task')])];
     const map = buildStorymapFromImport(sections, 'Team', () => '', { group: ['section', 'sections'], item: ['task', 'tasks'], entityName: 'section' });
     assert.deepEqual(cards(map).map(c => c.tags), [['section-01'], ['section-01'], ['section-02'], ['section-02']]);
-    assert.deepEqual(map.legend.map(e => e.label), ['Section', 'Task']);
+    assert.deepEqual(map.legend.map(e => e.label), ['Tasks', 'Notes', 'Questions', 'Edge cases', 'Sections']);
   });
 
   test('keys from Jira, Linear and Phabricator are used as they are', () => {
@@ -71,7 +71,7 @@ describe('buildStorymapFromImport', () => {
       epic('A-1', 'Dropped epic', [story('A-2', 'Kept'), story('A-3', 'Dropped', { _included: false })], { _included: false }),
     ], 'Shop', buildUrl);
     assert.deepEqual(cards(map).map(c => [c.name, c.tags]), [['Kept', ['A-1']]]);
-    assert.equal('legend' in map, false, 'no legend when there are no epic cards');
+    assert.deepEqual(map.legend.map(e => e.label), ['Tasks', 'Notes', 'Questions', 'Edge cases'], 'only the usual legend when there are no epic cards');
   });
 
   test('leaves out the link when there is none', () => {
@@ -98,7 +98,13 @@ describe('buildStorymapFromImport', () => {
     assert.deepEqual(map.slices[0].cards, [[], []]);
     assert.equal(map.users[0].length, 1);
     assert.equal(map.activities[0].length, 1);
-    assert.deepEqual(map.legend, [{ color: CARD_COLORS.lime, label: 'Epic' }, { color: CARD_COLORS.yellow, label: 'Issue' }]);
+    assert.deepEqual(map.legend, [
+      { color: CARD_COLORS.yellow, label: 'Tasks' }, { color: CARD_COLORS.cyan, label: 'Notes' },
+      { color: CARD_COLORS.lime, label: 'Questions' }, { color: CARD_COLORS.rose, label: 'Edge cases' },
+      { color: CARD_COLORS.purple, label: 'Epics' },
+    ]);
+    // The epic card is the colour of its legend entry, which none of the usual entries use
+    assert.equal(map.slices[1].cards[0][0].color, CARD_COLORS.purple);
   });
 
   test('nothing to import gives an empty map', () => {
@@ -112,14 +118,14 @@ describe('buildStorymapFromImport', () => {
     deserialize(map);
     assert.equal(state.columns.length, 2);
     assert.equal(state.slices.length, 2);
-    assert.deepEqual(state.legend.map(e => e.label), ['Epic', 'Issue']);
+    assert.deepEqual(state.legend.map(e => e.label), ['Tasks', 'Notes', 'Questions', 'Edge cases', 'Epics']);
   });
 
   test('added to an open map, the legend gains only the group colour, and only once', () => {
     const { legend } = buildStorymapFromImport([epic('A-1', 'E', [story('A-2', 'S')])], 'Shop', buildUrl);
     const existing = [{ color: CARD_COLORS.blue, label: 'Idea' }];
-    assert.deepEqual(legendToAdd(legend, existing), [{ color: CARD_COLORS.lime, label: 'Epic' }]);
-    assert.deepEqual(legendToAdd(legend, [...existing, { color: CARD_COLORS.lime, label: 'Risk' }]), []);
+    assert.deepEqual(legendToAdd(legend, existing), [{ color: CARD_COLORS.purple, label: 'Epics' }]);
+    assert.deepEqual(legendToAdd(legend, [...existing, { color: CARD_COLORS.purple, label: 'Risk' }]), []);
     assert.deepEqual(legendToAdd(undefined, existing), []);
   });
 });

@@ -5629,6 +5629,131 @@ html.dark-mode .welcome-about-dark {
     margin: 0;
 }
 
+/* After an import with no backbone: build it by hand with the guide, or copy a prompt for an AI chat */
+.modal.import-start {
+    max-width: 640px;
+    padding: 26px 28px 20px;
+    gap: 16px;
+    overflow-y: auto;
+}
+
+.import-start h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+}
+
+.import-start-lead {
+    margin: -8px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.import-start-lead strong {
+    color: var(--color-text-primary);
+}
+
+.import-start-options {
+    display: flex;
+    gap: 14px;
+}
+
+.import-start-option {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    border: 1px solid var(--color-border-medium);
+    border-radius: 12px;
+}
+
+.import-start-option svg {
+    color: #0d9488;
+}
+
+.import-start-option h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.import-start-option p {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+}
+
+.import-start-option a {
+    color: #0f766e;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+html.dark-mode .import-start-option a {
+    color: #5eead4;
+}
+
+.import-start-option .btn {
+    align-self: flex-start;
+}
+
+.import-start-option .import-start-next {
+    flex: none;
+    font-weight: 500;
+    color: var(--color-text-primary);
+}
+
+.import-start-prompt {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    resize: none;
+}
+
+.import-start-option [hidden] {
+    display: none;
+}
+
+.import-start-later {
+    align-self: flex-start;
+    padding: 6px 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.import-start-later:hover {
+    color: var(--color-text-primary);
+}
+
+@media (max-width: 560px) {
+    .modal.import-start {
+        padding: 20px;
+    }
+
+    .import-start-options {
+        flex-direction: column;
+    }
+}
+
 /* The link to the guide in an import or export window, beside the close button */
 .modal-guide {
     display: flex;

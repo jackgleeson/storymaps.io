@@ -3,7 +3,7 @@ import { test, expect, openMap, acceptDialog, stepNames as stepNamesOf } from '.
 // Tracker imports: the review step lists one row per card, and the cards land in a slice
 // called Imported, under an empty slice with no name. A group (an epic, a parent task) is a card in its own colour.
 
-const LIME = 'rgb(190, 242, 100)';
+const PURPLE = 'rgb(216, 180, 254)';
 const YELLOW = 'rgb(254, 240, 138)';
 
 // Every card in the slices with its colour, read left to right
@@ -72,7 +72,7 @@ test('Jira import reviews epics and issues in one list and brings epics in as co
 
   // The epic card is first, in its own colour, then its issues in the default colour
   await expect.poll(() => cardColours(page)).toEqual([
-    ['Ordering: browse the menu, customise a drink and build an order', LIME],
+    ['Ordering: browse the menu, customise a drink and build an order', PURPLE],
     ['Drink list with prices', YELLOW],
     ['Photo on each drink', YELLOW],
   ]);
@@ -80,7 +80,7 @@ test('Jira import reviews epics and issues in one list and brings epics in as co
   // The slice above the pile has no name: the first release is theirs to name
   expect(map.slices.map(slice => slice.name)).toEqual(['', 'Imported']);
   expect(map.slices[0].cards.flat()).toEqual([]);
-  expect(map.legend.map(entry => entry.label)).toEqual(['Epic', 'Issue']);
+  expect(map.legend.map(entry => entry.label)).toEqual(['Tasks', 'Notes', 'Questions', 'Edge cases', 'Epics']);
   const text = JSON.stringify(map);
   expect(text).toContain('"tags":["COFFEE-3","frontend"]');
   expect(text).not.toContain('Payments');
@@ -132,14 +132,14 @@ test('Azure DevOps CSV import puts work items under their epic and links the car
   await acceptDialog(page);
 
   await expect.poll(() => cardColours(page)).toEqual([
-    ['Ordering', LIME],
+    ['Ordering', PURPLE],
     ['Drink list with prices', YELLOW],
     ['Photos', YELLOW],
     ['Alert sound for new orders?', YELLOW],
   ]);
   const map = await pullMap(id);
   expect(map.name).toBe('Coffee Import');
-  expect(map.legend.map(entry => entry.label)).toEqual(['Epic', 'Work item']);
+  expect(map.legend.map(entry => entry.label)).toEqual(['Tasks', 'Notes', 'Questions', 'Edge cases', 'Epics']);
   const text = JSON.stringify(map);
   expect(text).toContain('"tags":["epic-01","frontend"]');
   expect(text).toContain('https://dev.azure.com/acme/Coffee/_workitems/edit/12');
@@ -202,8 +202,9 @@ test('Phabricator CSV import makes one card per task and no blank group cards', 
   await expect.poll(async () => (await cardColours(page)).filter(([name]) => ['Login', 'Logout'].includes(name))).toEqual([['Login', YELLOW], ['Logout', YELLOW]]);
   const map = JSON.stringify(await pullMap(id));
   expect(map).toContain('"name":"Imported"');
-  expect(map).not.toContain('#bef264');
+  expect(map).not.toContain('#d8b4fe');
   expect(map).not.toContain('Old task');
+  // Added to a story map with no legend, and with no parent tasks: the legend stays as it was
   expect(map).not.toContain('legend');
 });
 
@@ -291,6 +292,8 @@ test('a Phabricator project link in the site field is split into the site and it
 // After any tracker import a guide lights one thing at a time, like the tour: the backbone
 // first, then the cards.
 const guide = (page) => page.locator('#tourTooltip');
+// The import first asks how to start. Most tests here go on to the guide.
+const startGuide = (page) => page.locator('.import-start .import-start-guide').click();
 
 test('after an import, a guide builds the backbone before any card is moved', async ({ page, createMap, pullMap }) => {
   const id = await createMap();
@@ -303,6 +306,15 @@ test('after an import, a guide builds the backbone before any card is moved', as
   await acceptDialog(page);
 
   // Who it's for: the red card is lit and ready to type in
+  // First the choice: copy a prompt for an AI chat, or build the backbone by hand
+  const start = page.locator('.import-start');
+  await expect(start.locator('h2')).toHaveText('6 cards imported. Now make them a story map');
+  await expect(start.locator('.import-start-option h3')).toHaveText(['Get a head start with AI', 'Build the backbone yourself']);
+  await expect(start.locator('a', { hasText: 'How to connect a chat' })).toHaveAttribute('href', '/docs/make-a-story-map-with-an-ai-chat');
+  await expect(guide(page)).toBeHidden();
+  await startGuide(page);
+  await expect(start).toHaveCount(0);
+
   await expect(guide(page).locator('.tour-tooltip-title')).toHaveText('Who is it for?');
   await expect(guide(page).locator('.tour-tooltip-body')).toContainText('Your 6 imported cards are safe in the Imported slice');
   const docsLink = guide(page).locator('.tour-tooltip-body a', { hasText: 'catch up here' });
@@ -382,6 +394,79 @@ test('after an import, a guide builds the backbone before any card is moved', as
   expect(await page.evaluate(() => localStorage.getItem('tourCompleted'))).toBeNull();
 });
 
+test('after an import, a prompt for an AI chat can be copied in place of the guide', async ({ page, context, createMap }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const id = await createMap();
+  await openMap(page, id);
+  await page.evaluate(() => localStorage.removeItem('tourCompleted'));
+  await importCsv(page, 'jira', 'jira', 'jira.csv', jiraCsv);
+  await page.locator('#jiraImportStage2 #jiraImportMode label', { hasText: 'Replace this story map' }).click();
+  await page.locator('#jiraImportConfirmBtn').click();
+  await acceptDialog(page);
+
+  const start = page.locator('.import-start');
+  await start.locator('.import-start-ai').click();
+  await expect(start.locator('.import-start-ai')).toHaveText('Copied');
+  await expect(start.locator('.import-start-later')).toHaveText('Done');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`/${id}. Work out the journey its users take`);
+  expect(copied).toContain('Move the cards that do not fit into a new slice named Unused, below Imported');
+  await expect(start.locator('.import-start-next')).toHaveText('Now paste it into your AI chat and send it.');
+
+  // Done closes it, and no guide follows
+  await start.locator('.import-start-later').click();
+  await expect(start).toHaveCount(0);
+  await expect(guide(page)).toBeHidden();
+});
+
+// Over plain http on another machine the clipboard API is missing, as on a server on the local network
+const importForStart = async (page, createMap) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await page.evaluate(() => localStorage.removeItem('tourCompleted'));
+  await importCsv(page, 'jira', 'jira', 'jira.csv', jiraCsv);
+  await page.locator('#jiraImportStage2 #jiraImportMode label', { hasText: 'Replace this story map' }).click();
+  await page.locator('#jiraImportConfirmBtn').click();
+  await acceptDialog(page);
+  return id;
+};
+
+test('the prompt is copied where the clipboard API is refused, and the dialog stays open', async ({ page, context, createMap }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const id = await importForStart(page, createMap);
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')); });
+
+  const start = page.locator('.import-start');
+  await start.locator('.import-start-ai').click();
+  await expect(start.locator('.import-start-ai')).toHaveText('Copied');
+  await expect(start).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/${id}. Work out the journey its users take`);
+});
+
+test('where nothing can copy, the prompt is shown in the dialog to copy by hand', async ({ page, createMap }) => {
+  const id = await importForStart(page, createMap);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('refused'));
+    document.execCommand = () => false;
+  });
+
+  const start = page.locator('.import-start');
+  await start.locator('.import-start-ai').click();
+  const field = start.locator('.import-start-prompt');
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue(new RegExp(`/${id}\\. Work out the journey its users take`));
+  await expect(field).toBeFocused();
+  expect(await field.evaluate(f => f.selectionEnd - f.selectionStart)).toBe(await field.evaluate(f => f.value.length));
+  await expect(start.locator('.import-start-ai')).toBeHidden();
+  await expect(start.locator('.import-start-next')).toHaveText('Copy the prompt, then paste it into your AI chat and send it.');
+  await expect(page.locator('.dialog-modal')).toBeHidden();
+
+  // It stays until the person closes it
+  await start.locator('.import-start-later', { hasText: 'Done' }).click();
+  await expect(start).toHaveCount(0);
+  await expect(guide(page)).toBeHidden();
+});
+
 test('the guide adds a step when Enter is pressed after the last one', async ({ page, createMap, pullMap }) => {
   const id = await createMap();
   await openMap(page, id);
@@ -389,6 +474,7 @@ test('the guide adds a step when Enter is pressed after the last one', async ({ 
   await page.locator('#jiraImportStage2 #jiraImportMode label', { hasText: 'Replace this story map' }).click();
   await page.locator('#jiraImportConfirmBtn').click();
   await acceptDialog(page);
+  await startGuide(page);
   await expect(guide(page).locator('.tour-tooltip-title')).toHaveText('Who is it for?');
   await guide(page).locator('.tour-btn-next').click();
   await guide(page).locator('.tour-btn-next').click();
@@ -419,6 +505,7 @@ test('a new story map nobody has worked on is filled by the import, with no ques
   await page.locator('#jiraImportConfirmBtn').click();
 
   // Nothing is asked: there was nothing on the story map to lose. The starter cards are gone.
+  await startGuide(page);
   await expect(guide(page).locator('.tour-tooltip-title')).toHaveText('Who is it for?');
   await expect.poll(async () => (await pullMap(id)).slices.map(slice => slice.name)).toEqual(['', 'Imported']);
   expect(JSON.stringify(await pullMap(id))).not.toContain('New Task');
@@ -474,7 +561,7 @@ slices:
 
   await expect.poll(async () => (await pullMap(id)).slices.map(slice => slice.name)).toEqual(['MVP', 'Imported']);
   const map = await pullMap(id);
-  expect(map.legend).toEqual([{ color: '#bef264', label: 'Epic' }]);
+  expect(map.legend).toEqual([{ color: '#d8b4fe', label: 'Epics' }]);
   // The cards went under the two steps that were there, dealt out from the left in the order
   // they came in. No step, user or activity was added.
   expect(map.steps.map(step => step.name)).toEqual(['Browse', 'Pay']);

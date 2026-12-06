@@ -1,7 +1,7 @@
 // Storymaps.io -- AGPL-3.0 -- see LICENCE for details
 // Shared import helpers used by all platform-specific importers
 
-import { escHtml, CARD_COLORS, DEFAULT_CARD_COLORS } from '/src/core/constants.js';
+import { escHtml, CARD_COLORS, DEFAULT_LEGEND } from '/src/core/constants.js';
 import { state, isUntouched } from '/src/core/state.js';
 import { backboneSteps } from '/src/core/serialization.js';
 
@@ -651,14 +651,14 @@ export const updateImportCount = (epics, countEl, opts = {}) => {
 
 // ==================== Shared Storymap Builder ====================
 
-const GROUP_COLOR = CARD_COLORS.lime;
-const ITEM_COLOR = CARD_COLORS.yellow;
+// A colour the legend a story map starts with does not use, so a group never reads as a question or a note
+export const GROUP_COLOR = CARD_COLORS.purple;
 
 // Every group and issue that is ticked becomes a card, in a slice called Imported, with an
 // empty slice above it to drag the first release into. That slice has no name: the first
 // release is theirs to name, and not everyone calls it an MVP. A group's
 // card comes first, in its own colour, then its issues, tagged to match. Issues that belong to
-// no group come last, with no tag. The legend says which colour is which.
+// no group come last, with no tag. The legend gains an entry for the group colour.
 export const buildStorymapFromImport = (epics, projectName, buildUrlFn, opts = {}) => {
     const words = wordsFor(opts);
     const tags = groupTags(epics, words.entityName, words.tagPrefix);
@@ -719,16 +719,17 @@ export const buildStorymapFromImport = (epics, projectName, buildUrlFn, opts = {
             { name: '', cards: Array.from({ length: cols }, () => []) },
             { name: 'Imported', cards: grid },
         ],
-        ...(groupCards > 0 && { legend: [
-            { color: GROUP_COLOR, label: capital(words.group[0]) },
-            { color: ITEM_COLOR, label: capital(words.item[0]) },
-        ] }),
+        // The legend a story map starts with, where the issues are Tasks, and one more entry for
+        // the groups, named as the tracker names them
+        legend: [
+            ...DEFAULT_LEGEND.map(entry => ({ ...entry })),
+            ...(groupCards > 0 ? [{ color: GROUP_COLOR, label: capital(words.group[1]) }] : []),
+        ],
     };
 };
 
-// When an import is added to a map that already has cards, its own cards are the default
-// colour too, so only the group colour is new. It joins the legend unless the legend names
-// that colour already.
+// When an import is added to a map that already has cards, the legend there stays as it is and
+// only the group colour is new. It joins the legend unless the legend names that colour already.
 export const legendToAdd = (imported = [], existing = []) => imported
-    .filter(entry => entry.color !== DEFAULT_CARD_COLORS.story && !existing.some(e => e.color === entry.color))
+    .filter(entry => entry.color === GROUP_COLOR && !existing.some(e => e.color === entry.color))
     .map(entry => ({ color: entry.color, label: entry.label }));

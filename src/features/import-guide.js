@@ -9,7 +9,8 @@
 // are on the story map.
 
 import { state, createColumn, pushUndo } from '/src/core/state.js';
-import { CARD_COLORS } from '/src/core/constants.js';
+import { CARD_COLORS, el } from '/src/core/constants.js';
+import { copyText } from '/src/core/clipboard.js';
 import * as tour from '/src/features/tour.js';
 import { zoomToFit, zoomForTyping } from '/src/ui/navigation.js';
 
@@ -17,6 +18,7 @@ export const IMPORTED_SLICE = 'Imported';
 // The guide to the backbone, for people who arrive from an issue tracker without the idea
 const BACKBONE_DOCS = '/docs/define-the-story-map-backbone';
 const DELETE_SLICE_DOCS = '/docs/plan-releases-with-story-map-slices#delete-a-slice';
+const AI_CHAT_DOCS = '/docs/make-a-story-map-with-an-ai-chat';
 
 // What the story map already has. A part of the backbone that is named needs no step.
 export const backboneNeeds = (map) => {
@@ -152,6 +154,87 @@ export const guideSteps = (needs) => {
     }];
 };
 
+// The slice the chat moves the cards it could not place into
+export const UNUSED_SLICE = 'Unused';
+
+// What to paste into a connected AI chat for a head start: the chat drafts the backbone from the
+// imported cards and puts each one under its step, and the person corrects it. The cards stay in
+// the Imported slice, and the empty slice above it is left for the first release, which is the
+// person's to name. The cards that fit nowhere go in a slice of their own, and the notes get a
+// summary to read later.
+export const headStartPrompt = (link) => `This story map is a backlog imported from an issue tracker: ${link}. `
+    + 'Work out the journey its users take, and name the users, activities and steps. '
+    + `Then move each card in the ${IMPORTED_SLICE} slice under the step it belongs to, keeping it in that slice. `
+    + `Move the cards that do not fit into a new slice named ${UNUSED_SLICE}, below ${IMPORTED_SLICE}, and tell me which they are. `
+    + `Leave the empty slice with no name above ${IMPORTED_SLICE} as it is. `
+    + 'To finish, write a short summary of the story map in its notes: who it is for, the journey they take, and what you left out.';
+
+const PEN_ICON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const SPARK_ICON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15v4"/><path d="M17 17h4"/></svg>';
+
+// Asked once, when an import lands on a story map with no backbone: copy a prompt for an AI chat
+// to draft it, which comes first, or build it by hand with the guide. Resolves 'guide' or null.
+const chooseStart = (cards) => new Promise((resolve) => {
+    const count = cards === 1 ? '1 card' : `${cards} cards`;
+    const overlay = el('div', 'modal-overlay visible import-start-overlay');
+    const modal = el('div', 'modal import-start', { html: `
+<h2 id="importStartTitle">${count} imported. Now make ${cards === 1 ? 'it' : 'them'} a story map</h2>
+<p class="import-start-lead">${cards === 1 ? 'It is' : 'They are'} safe in the <strong>${IMPORTED_SLICE}</strong> slice. ${cards === 1 ? 'It needs' : 'They need'} a backbone before ${cards === 1 ? 'it has' : 'they have'} somewhere to go. Pick how to start.</p>
+<div class="import-start-options">
+<div class="import-start-option">${SPARK_ICON}
+<h3>Get a head start with AI</h3>
+<p>A prompt is an instruction to paste into an AI chat. Copy this one and send it in a chat that is connected to Storymaps.io. The chat drafts the backbone and puts each card under its step. Cards it cannot place go in a slice named <strong>${UNUSED_SLICE}</strong>. You correct what it gets wrong. <a href="${AI_CHAT_DOCS}" target="_blank" rel="noopener">How to connect a chat</a></p>
+<button type="button" class="btn import-start-ai">Copy the prompt</button>
+<p class="import-start-next" role="status" hidden></p>
+<textarea class="import-start-prompt" readonly hidden rows="7" aria-label="Prompt for an AI chat"></textarea>
+</div>
+<div class="import-start-option">${PEN_ICON}
+<h3>Build the backbone yourself</h3>
+<p>Name who it is for, what they are trying to do and the steps they take. A short guide shows you how.</p>
+<button type="button" class="btn btn-secondary import-start-guide">Start the guide</button>
+</div>
+</div>
+<button type="button" class="import-start-later">Not now</button>` });
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'importStartTitle');
+    overlay.appendChild(modal);
+
+    const close = (choice) => {
+        overlay.remove();
+        resolve(choice);
+    };
+    const later = modal.querySelector('.import-start-later');
+    const ai = modal.querySelector('.import-start-ai');
+    modal.querySelector('.import-start-guide').addEventListener('click', () => close('guide'));
+    later.addEventListener('click', () => close(null));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+    overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(null); });
+    ai.addEventListener('click', async () => {
+        const prompt = headStartPrompt(`${window.location.origin}${window.location.pathname}`);
+        later.textContent = 'Done';
+        const next = modal.querySelector('.import-start-next');
+        next.hidden = false;
+        if (await copyText(prompt)) {
+            ai.textContent = 'Copied';
+            next.textContent = 'Now paste it into your AI chat and send it.';
+            return;
+        }
+        // Nothing can copy here, so the prompt is shown to copy by hand. The dialog stays open.
+        const field = modal.querySelector('.import-start-prompt');
+        field.value = prompt;
+        field.hidden = false;
+        ai.hidden = true;
+        field.focus();
+        field.select();
+        field.scrollTop = 0;
+        next.textContent = 'Copy the prompt, then paste it into your AI chat and send it.';
+    });
+
+    document.body.appendChild(overlay);
+    ai.focus();
+});
+
 const dialogOpen = () => !!document.querySelector('.modal-overlay.visible');
 
 // Start the guide for the story map that is open. Does nothing when no imported cards are
@@ -170,7 +253,13 @@ export const start = ({ renderAndSave } = {}) => {
         }
         // Read the story map again: it may have changed while a dialog was open
         const needs = backboneNeeds(state);
-        if (needs.cards) tour.runSteps(guideSteps(needs), { typing: true, placement: 'right', skipLabel: 'Skip the guide', finishLabel: 'Got it' });
+        if (!needs.cards) return;
+        const run = () => tour.runSteps(guideSteps(needs), { typing: true, placement: 'right', skipLabel: 'Skip the guide', finishLabel: 'Got it' });
+        // With a backbone already there, the guide goes straight to placing the cards
+        if (!(needs.user || needs.activity || needs.steps)) return run();
+        chooseStart(needs.cards).then((choice) => {
+            if (choice === 'guide' && state.mapId === mapId && !tour.isActive()) run();
+        });
     };
     // The import has only just been drawn and fitted to the window; let that settle first
     setTimeout(begin, 400);

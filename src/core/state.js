@@ -1,7 +1,7 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
 // State management, undo/redo, and factory functions
 
-import { generateId, CARD_COLORS, rowColor } from '/src/core/constants.js';
+import { generateId, DEFAULT_LEGEND, rowColor } from '/src/core/constants.js';
 import { showConfirm } from '/src/core/modals.js';
 import { heldObjects, keepHeldObjects } from '/src/core/keep-objects.js';
 
@@ -284,12 +284,7 @@ export const initState = () => {
     partialMapEditState.editingColIds.clear();
     state.users = { [column.id]: [createStory('User Type')] };
     state.activities = { [column.id]: [createStory('New Activity')] };
-    state.legend = [
-        { id: generateId(), color: CARD_COLORS.yellow, label: 'Tasks' },
-        { id: generateId(), color: CARD_COLORS.cyan, label: 'Notes' },
-        { id: generateId(), color: CARD_COLORS.lime, label: 'Questions' },
-        { id: generateId(), color: CARD_COLORS.rose, label: 'Edge cases' },
-    ];
+    state.legend = DEFAULT_LEGEND.map(entry => ({ id: generateId(), ...entry }));
     state.notes = '';
     state.slices = [
         { id: generateId(), name: '', collapsed: false, cards: { [column.id]: [createStory('New Task', '#fef08a')] } }

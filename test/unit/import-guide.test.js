@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { backboneNeeds, guideSteps, addStep, fitBackbone } from '/src/features/import-guide.js';
+import { backboneNeeds, guideSteps, addStep, fitBackbone, headStartPrompt } from '/src/features/import-guide.js';
 
 // A story map as the app holds it, straight after an import: blank backbone, cards in Imported
 const imported = ({ user = '', activity = '', steps = ['', '', ''], pile = ['One', 'Two'] } = {}) => {
@@ -138,4 +138,15 @@ describe('the guide after a tracker import', () => {
       assert.deepEqual([map.users[added.id], map.activities[added.id], map.slices[0].cards[added.id], map.slices[1].cards[added.id]], [[], [], [], []]);
     });
   });
+});
+
+test('the prompt for an AI chat names the story map, keeps the cards in Imported and puts what does not fit in Unused', () => {
+  const prompt = headStartPrompt('https://storymaps.io/abc12345');
+  assert.match(prompt, /^This story map is a backlog imported from an issue tracker: https:\/\/storymaps\.io\/abc12345\. /);
+  assert.match(prompt, /name the users, activities and steps\. /);
+  assert.match(prompt, /move each card in the Imported slice under the step it belongs to, keeping it in that slice\./);
+  assert.match(prompt, /Move the cards that do not fit into a new slice named Unused, below Imported, and tell me which they are\./);
+  assert.match(prompt, /Leave the empty slice with no name above Imported as it is\./);
+  assert.doesNotMatch(prompt, /MVP/);
+  assert.match(prompt, /To finish, write a short summary of the story map in its notes: who it is for, the journey they take, and what you left out\.$/);
 });

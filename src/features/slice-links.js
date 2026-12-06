@@ -4,6 +4,7 @@
 import { dom } from '/src/ui/dom.js';
 import { el, normalizeSliceGoal, normalizeSliceDate, SLICE_GOAL_MAX_LENGTH } from '/src/core/constants.js';
 import { showPrompt, showToast } from '/src/core/modals.js';
+import { copyText } from '/src/core/clipboard.js';
 import { quoted, logTextEdit } from '/src/core/log.js';
 import { parseLocation, projectPath } from '/src/core/project-links.js';
 import { sliceHash, sliceFromHash } from '/src/core/slice-hash.js';
@@ -53,35 +54,9 @@ export const mapLinkUrl = (hash) => {
     return `${window.location.origin}${path}${hash}`;
 };
 
-// The clipboard API only works over https and on localhost, so elsewhere, such as a server on
-// the local network, copy from a hidden field instead. Focus goes back to where it was.
-const copyWithField = (text) => {
-    const active = document.activeElement;
-    const field = el('textarea', null, { value: text, readOnly: true });
-    field.style.cssText = 'position: fixed; top: 0; left: -9999px; opacity: 0;';
-    document.body.appendChild(field);
-    field.select();
-    field.setSelectionRange(0, text.length);
-    let copied = false;
-    try {
-        copied = document.execCommand('copy');
-    } catch {
-        copied = false;
-    }
-    field.remove();
-    active?.focus?.({ preventScroll: true });
-    return copied;
-};
-
 // Copy a link and say so. Only where nothing can copy is the link shown to copy by hand.
 export const copyLink = async (url, prompt) => {
-    let copied = false;
-    try {
-        await navigator.clipboard.writeText(url);
-        copied = true;
-    } catch {
-        copied = copyWithField(url);
-    }
+    const copied = await copyText(url);
     // Android 13 and later say "Copied" themselves. Chrome reports every Android as version 10,
     // so older ones can't be told apart, and Android goes without the toast.
     if (copied) {

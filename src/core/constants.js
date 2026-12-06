@@ -96,6 +96,14 @@ export const CARD_COLORS = {
 };
 
 // Default colors for card types (references CARD_COLORS values)
+// The legend a new story map starts with
+export const DEFAULT_LEGEND = [
+    { color: CARD_COLORS.yellow, label: 'Tasks' },
+    { color: CARD_COLORS.cyan, label: 'Notes' },
+    { color: CARD_COLORS.lime, label: 'Questions' },
+    { color: CARD_COLORS.rose, label: 'Edge cases' },
+];
+
 export const DEFAULT_CARD_COLORS = {
     Users: '#fca5a5',       // red
     Activities: '#93c5fd',  // blue
