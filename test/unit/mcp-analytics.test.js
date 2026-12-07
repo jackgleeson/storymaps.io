@@ -1,18 +1,19 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMcpAnalytics, clientSlug } from '../../server/mcp/analytics.js';
+import { createMcpAnalytics, clientSlug, eventPlace } from '../../server/mcp/analytics.js';
 import { answerMessage } from '../../server/mcp/protocol.js';
 
 const DAY = Date.UTC(2026, 10, 30, 12);
 const make = (options = {}) => {
   const sent = [];
+  const places = [];
   let time = DAY;
-  const analytics = createMcpAnalytics({ send: (name) => sent.push(name), now: () => time, ...options });
-  return { analytics, sent, tomorrow: () => { time += 24 * 60 * 60 * 1000; } };
+  const analytics = createMcpAnalytics({ send: (name, where) => { sent.push(name); places.push(where); }, now: () => time, ...options });
+  return { analytics, sent, places, tomorrow: () => { time += 24 * 60 * 60 * 1000; } };
 };
 
-test('events are names only, sent on storymaps.io and nowhere else', () => {
+test('events are sent on storymaps.io and nowhere else', () => {
   const { analytics, sent } = make();
   analytics.connect('localhost:3000', 'claude-ai');
   analytics.call('maps.example.com', 'get_map', true);
@@ -49,7 +50,7 @@ test('a send that throws never reaches the chat', () => {
 });
 
 test('the server counts a connect, a call that worked and a call that was refused', async () => {
-  const { analytics, sent } = make();
+  const { analytics, sent, places } = make();
   const tools = [
     { name: 'get_map', inputSchema: { properties: { map: {} } }, annotations: { readOnlyHint: true }, run: async () => ({ content: [{ type: 'text', text: 'ok' }] }) },
     { name: 'set_status', inputSchema: { properties: { map: {} } }, annotations: {}, run: async () => ({ content: [{ type: 'text', text: 'locked' }], isError: true }) },
@@ -61,6 +62,25 @@ test('the server counts a connect, a call that worked and a call that was refuse
   await ask('tools/call', { name: 'get_map', arguments: { map: 'abcd1234' } });
   await ask('tools/call', { name: 'set_status', arguments: { map: 'abcd1234' } });
   assert.deepEqual(sent, ['mcp-connect', 'mcp-connect-claude-ai', 'mcp-get_map', 'mcp-refused']);
-  // Nothing about the story map goes with an event
+  // The ID is never part of a name. It goes with a call, and a connect has none.
   assert.ok(sent.every(name => !name.includes('abcd1234')));
+  assert.deepEqual(places, [undefined, undefined, { map: 'abcd1234' }, { map: 'abcd1234' }]);
+});
+
+test('a call goes with the story map it names, or else the project, and nothing else from it', async () => {
+  const { analytics, places } = make();
+  const tools = [{ name: 'any', inputSchema: { properties: { map: {}, project: {}, maps: {}, name: {} } }, annotations: { readOnlyHint: true }, run: async () => ({ content: [{ type: 'text', text: 'ok' }] }) }];
+  const options = { host: 'storymaps.io', tools, req: { headers: {} } };
+  const call = (args) => answerMessage({ mcpAnalytics: analytics }, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'any', arguments: args } }, options);
+  await call({ map: 'https://storymaps.io/p/proj1/abcd1234#card-x', project: 'proj1' });
+  await call({ project: 'https://storymaps.io/p/proj1', maps: ['abcd1234'] });
+  await call({ name: 'A new story map' });
+  await call({ map: 'not an id <script>' });
+  assert.deepEqual(places, [{ map: 'abcd1234' }, { project: 'proj1' }, undefined, undefined]);
+});
+
+test('the ID is the page of an event and a property of it', () => {
+  assert.deepEqual(eventPlace({ map: 'abcd1234' }), { url: '/mcp/abcd1234', data: { map: 'abcd1234' } });
+  assert.deepEqual(eventPlace({ project: 'proj1' }), { url: '/mcp/p/proj1', data: { project: 'proj1' } });
+  assert.deepEqual(eventPlace(), { url: '/mcp' });
 });

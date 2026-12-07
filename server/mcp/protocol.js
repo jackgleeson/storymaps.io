@@ -4,7 +4,7 @@
 // POST holds one JSON-RPC message and gets one JSON answer. Story maps are public by link, so
 // there is no sign-in. The tools are in tools.js, and the changes they make to a map in edits.js.
 
-import { TOOLS, INSTRUCTIONS, mapIdOf, NO_MAP, NO_PROJECT, limitSaid } from './tools.js';
+import { TOOLS, INSTRUCTIONS, mapIdOf, projectIdOf, NO_MAP, NO_PROJECT, limitSaid } from './tools.js';
 
 // The newest protocol version this server speaks comes first. A chat that asks for one in the
 // list gets it; any other gets the newest.
@@ -65,28 +65,30 @@ export const answerMessage = async (ctx, message, { host, site = `https://${host
       const args = params?.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? params.arguments : {};
       // Reads and changes are counted for each story map, whoever they come from
       const mapId = req && ctx.mcpLimits && mapIdOf(args.map);
+      // The story map a call names, or else the project, goes with its count
+      const where = mapIdOf(args.map) ? { map: mapIdOf(args.map) } : (projectIdOf(args.project) ? { project: projectIdOf(args.project) } : undefined);
       // An argument the tool does not have would be ignored, and the chat would think it had been
       // used. So it is refused, naming it and what the tool does take, before anything is done.
       const known = Object.keys(tool.inputSchema?.properties || {});
       const unknown = Object.keys(args).filter(key => !known.includes(key));
       if (unknown.length) {
-        if (req) ctx.mcpAnalytics?.call(host, tool.name, false);
+        if (req) ctx.mcpAnalytics?.call(host, tool.name, false, where);
         const named = unknown.map(key => `"${key}"`).join(', ');
         return rpcResult(id, problem(`${tool.name} does not take ${named}. ${known.length ? `It takes: ${known.join(', ')}.` : 'It takes nothing.'} Nothing was done.`));
       }
       const hit = mapId && (tool.annotations?.readOnlyHint ? ctx.mcpLimits.read(mapId) : ctx.mcpLimits.change(mapId));
       if (hit) {
-        ctx.mcpAnalytics?.call(host, tool.name, false);
+        ctx.mcpAnalytics?.call(host, tool.name, false, where);
         return rpcResult(id, problem(limitSaid(hit)));
       }
       const result = await tool.run(ctx, args, { host, site, req });
-      if (req) ctx.mcpAnalytics?.call(host, tool.name, !result?.isError);
+      if (req) ctx.mcpAnalytics?.call(host, tool.name, !result?.isError, where);
       // A story map or project that is not there counts towards the limit on failed lookups
       if (req && ctx.mcpLimits && result?.isError && [NO_MAP, NO_PROJECT].includes(result.content?.[0]?.text)) ctx.mcpLimits.miss(req);
       return rpcResult(id, result);
     } catch (err) {
       console.error(`MCP tool ${tool.name} error:`, err);
-      if (req) ctx.mcpAnalytics?.call(host, tool.name, false);
+      if (req) ctx.mcpAnalytics?.call(host, tool.name, false, where);
       return rpcResult(id, problem('Something went wrong on the server. Try again.'));
     }
   }
