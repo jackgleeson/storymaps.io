@@ -201,7 +201,8 @@ const withMap = async (ctx, args, env, fn) => {
   return fn(map, id, backups || []);
 };
 
-// Runs a change to a story map: checks the lock and the version, makes the change, takes the
+// Runs a change to a story map: checks the lock, and the version when the whole story map is
+// replaced, makes the change, takes the
 // backup, saves, and answers with what changed. change gets the map and its cards, changes the
 // map in place (or gives a whole new one as map), and gives back:
 //   said: one line for the answer, touched: the cards to list in it, lines: more lines to add,
@@ -216,7 +217,11 @@ const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
     const { backups, ...map } = data;
     const version = bare(args.version);
     if (needVersion && !version) return problem('Give the version from get_map, so the story map is not replaced after someone else changed it.');
-    if (version && version !== bare(ctx.contentEtag(map))) return problem(CHANGED);
+    // Replacing the whole story map over a newer one would lose what someone else did, so that is
+    // refused. A small change touches only what it names, so it goes ahead on the story map as it
+    // is now: a chat that sends several at once, all with the version it last read, gets them all.
+    const stale = !!version && version !== bare(ctx.contentEtag(map));
+    if (stale && needVersion) return problem(CHANGED);
 
     let result;
     try {
@@ -241,6 +246,7 @@ const changeMap = (ctx, env, args, change, { needVersion = false } = {}) => {
       lines.push(...places.map(place => cardLine(linkFor(ctx, env.site, args.map), place, next)));
     }
     if (result.lines?.length) lines.push(...result.lines);
+    if (stale) lines.push('The story map had changed since that version was read. The change was made to what it holds now.');
     // Only what this change wrote is checked: the cards it touched, or the whole story map when it was replaced
     const tooLong = longNamesLine(result.map ? everyCard(next) : (result.touched || []));
     if (tooLong) lines.push(tooLong);
@@ -437,7 +443,7 @@ const limited = (env, check) => (env.req && check ? check(env.req) : false);
 // What the tools take
 const MAP = { type: 'string', description: 'The ID or the link of the story map' };
 const PROJECT = { type: 'string', description: 'The ID or the link of the project' };
-const VERSION = { type: 'string', description: 'The version from get_map. When given, the change is refused if the story map has changed since it was read.' };
+const VERSION = { type: 'string', description: 'The version from get_map. It can be left out. The change is made to the story map as it is now, and the answer says when it had changed since that version.' };
 const input = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const MAP_INPUT = input({ map: MAP }, ['map']);
 

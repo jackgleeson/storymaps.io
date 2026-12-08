@@ -378,9 +378,21 @@ test('update_map replaces a story map, and is refused when it changed since it w
   await refused('update_map', { map: id, yaml: LIBRARY }, /Give the version from get_map/);
   await refused('update_map', { map: id, yaml: 'name: Broken\n', version: versionOf(await ok('get_info', { map: id })) }, /The YAML has problems/);
 
-  // A small tool takes a version too
+  // A small tool takes a version too, and goes ahead on the story map as it is now
   const stale = versionOf(read);
-  await refused('rename_map', { map: id, name: 'Too late', version: stale }, /has changed since/);
+  assert.match(await ok('rename_map', { map: id, name: 'Still in time', version: stale }), /Renamed the story map to "Still in time"\.[\s\S]*had changed since that version was read/);
+});
+
+test('small changes sent together with one version are all made', async () => {
+  const id = await makeLibrary();
+  const version = versionOf(await ok('get_map', { map: id }));
+  const answers = await Promise.all([
+    ok('add_cards', { map: id, slice: 'Later', step: 'Search', cards: [{ name: 'First at once' }], version }),
+    ok('add_cards', { map: id, slice: 'Later', step: 'Search', cards: [{ name: 'Second at once' }], version }),
+    ok('add_cards', { map: id, slice: 'Later', step: 'Search', cards: [{ name: 'Third at once' }], version }),
+  ]);
+  assert.equal(answers.filter(answer => /had changed since that version/.test(answer)).length, 2);
+  assert.match(await ok('find_cards', { map: id, text: 'at once' }), /^3 cards/);
 });
 
 test('copy_map makes an unlocked copy with everything in it', async () => {
