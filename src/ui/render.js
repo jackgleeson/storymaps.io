@@ -278,6 +278,9 @@ export const render = () => {
 
     // Initialize Sortable for drag and drop (deferred to coalesce multiple renders)
     if (_sortableInitPending) cancelAnimationFrame(_sortableInitPending);
+    // The new cards can't be dragged until then. The mark is for the browser tests, which would
+    // otherwise press on a card in that gap, on a busy machine, and find the drag did nothing.
+    delete _dom.storyMapWrapper.dataset.dragReady;
     _sortableInitPending = requestAnimationFrame(() => {
         _sortableInitPending = null;
         initSortable();
@@ -631,6 +634,12 @@ const startDragAutoScroll = () => {
 };
 
 export const initSortable = async () => {
+    await attachSortable();
+    // Settled, unless a redraw has asked for another round
+    if (!_sortableInitPending) _dom.storyMapWrapper.dataset.dragReady = '';
+};
+
+const attachSortable = async () => {
     const Sortable = await _ensureSortable();
     _SortableLib = Sortable;
 

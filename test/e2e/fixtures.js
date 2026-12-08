@@ -89,9 +89,14 @@ export const test = base.extend({
 // which stays in the page, hidden, with a copy of the text
 export const description = (page) => page.locator('.card-expand-md .cm-content');
 
+// Drag handling is attached a frame after each redraw, and later on a busy machine. A press on a
+// card before then does nothing, so a test waits for the mark the app sets once it is attached.
+export const dragReady = (page) => expect(page.locator('#storyMapWrapper[data-drag-ready]')).toHaveCount(1);
+
 export const openMap = async (page, id, stepCount = 3) => {
   await page.goto(`/${id}`);
   await expect(page.locator('.step')).toHaveCount(stepCount);
+  await dragReady(page);
 };
 
 export const stepNames = (page) => page.locator('.step .step-text').evaluateAll(els => els.map(e => e.value));

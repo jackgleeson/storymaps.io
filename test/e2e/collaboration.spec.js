@@ -1,4 +1,4 @@
-import { test, expect, openMap, cardNames, addCard, acceptDialog, description } from './fixtures.js';
+import { test, expect, openMap, dragReady, cardNames, addCard, acceptDialog, description } from './fixtures.js';
 
 test('a card added by one person appears for the other', async ({ page, createMap, openSecondTab }) => {
   const id = await createMap();
@@ -34,6 +34,8 @@ test('dragging a card reorders it for both people', async ({ page, createMap, op
   await openMap(page, id);
   await openMap(other, id);
 
+  // The second person arriving can redraw the first page, so wait for its cards to take a drag again
+  await dragReady(page);
   const cards = page.locator('.slice-container').first().locator('.story-column').first().locator('.story-card');
   const from = await cards.nth(2).boundingBox();
   const to = await cards.nth(0).boundingBox();
