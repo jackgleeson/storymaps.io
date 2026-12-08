@@ -3,6 +3,7 @@
 
 import { ZOOM_LEVELS } from '/src/core/constants.js';
 import { fitMapTop, mapBody } from '/src/ui/map-top.js';
+import { edgeScroll } from '/src/ui/edge-scroll.js';
 
 let _dom = null;
 let _state = null;
@@ -28,6 +29,8 @@ let marqueeStartX = 0;
 let marqueeStartY = 0;
 let marqueeEl = null;
 let marqueeRaf = null;
+let marqueeScrollFrame = null;
+let marqueePointer = { x: 0, y: 0 };
 let mousedownTarget = null;
 let didMarquee = false;
 const MARQUEE_THRESHOLD = 5;
@@ -751,17 +754,54 @@ export const initMarquee = () => {
         if (document.body.classList.contains('tour-active')) return;
 
         e.preventDefault();
-        marqueeStartX = e.clientX;
-        marqueeStartY = e.clientY;
+        marqueeStartX = e.clientX + wrapper.scrollLeft;
+        marqueeStartY = e.clientY + wrapper.scrollTop;
+        marqueePointer = { x: e.clientX, y: e.clientY };
         mousedownTarget = e.target;
         didMarquee = false;
     });
 
+    // The range starts at a place on the story map, not on the screen, so it stays put when the
+    // story map scrolls under it
+    const startOnScreen = () => ({ x: marqueeStartX - wrapper.scrollLeft, y: marqueeStartY - wrapper.scrollTop });
+
+    const drawMarquee = () => {
+        const start = startOnScreen();
+        const left = Math.min(start.x, marqueePointer.x);
+        const top = Math.min(start.y, marqueePointer.y);
+        const width = Math.abs(marqueePointer.x - start.x);
+        const height = Math.abs(marqueePointer.y - start.y);
+
+        marqueeEl.style.left = left + 'px';
+        marqueeEl.style.top = top + 'px';
+        marqueeEl.style.width = width + 'px';
+        marqueeEl.style.height = height + 'px';
+
+        if (marqueeRaf) cancelAnimationFrame(marqueeRaf);
+        marqueeRaf = requestAnimationFrame(() => {
+            highlightIntersecting({ left, top, right: left + width, bottom: top + height });
+        });
+    };
+
+    // Near an edge of the story map the range scrolls it, as dragging a card does
+    const marqueeScrollTick = () => {
+        if (!isMarquee) { marqueeScrollFrame = null; return; }
+        marqueeScrollFrame = requestAnimationFrame(marqueeScrollTick);
+        const { dx, dy } = edgeScroll(wrapper.getBoundingClientRect(), marqueePointer.x, marqueePointer.y);
+        if (!dx && !dy) return;
+        const before = { left: wrapper.scrollLeft, top: wrapper.scrollTop };
+        wrapper.scrollLeft += dx;
+        wrapper.scrollTop += dy;
+        if (wrapper.scrollLeft !== before.left || wrapper.scrollTop !== before.top) drawMarquee();
+    };
+
     document.addEventListener('mousemove', (e) => {
         if (mousedownTarget === null || isPanning) return;
 
-        const dx = e.clientX - marqueeStartX;
-        const dy = e.clientY - marqueeStartY;
+        marqueePointer = { x: e.clientX, y: e.clientY };
+        const start = startOnScreen();
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
 
         if (!isMarquee && Math.abs(dx) < MARQUEE_THRESHOLD && Math.abs(dy) < MARQUEE_THRESHOLD) return;
 
@@ -774,22 +814,10 @@ export const initMarquee = () => {
             wrapper.classList.add('marquee-active');
             _clearSelection();
             _updateSelectionUI();
+            marqueeScrollFrame = requestAnimationFrame(marqueeScrollTick);
         }
 
-        const left = Math.min(marqueeStartX, e.clientX);
-        const top = Math.min(marqueeStartY, e.clientY);
-        const width = Math.abs(dx);
-        const height = Math.abs(dy);
-
-        marqueeEl.style.left = left + 'px';
-        marqueeEl.style.top = top + 'px';
-        marqueeEl.style.width = width + 'px';
-        marqueeEl.style.height = height + 'px';
-
-        if (marqueeRaf) cancelAnimationFrame(marqueeRaf);
-        marqueeRaf = requestAnimationFrame(() => {
-            highlightIntersecting({ left, top, right: left + width, bottom: top + height });
-        });
+        drawMarquee();
     });
 
     document.addEventListener('mouseup', (e) => {
@@ -802,6 +830,7 @@ export const initMarquee = () => {
             wrapper.classList.remove('marquee-active');
             isMarquee = false;
             if (marqueeRaf) { cancelAnimationFrame(marqueeRaf); marqueeRaf = null; }
+            if (marqueeScrollFrame) { cancelAnimationFrame(marqueeScrollFrame); marqueeScrollFrame = null; }
             // Suppress the click event that follows mouseup so it doesn't clear the selection
             document.addEventListener('click', (ev) => ev.stopPropagation(), { capture: true, once: true });
         } else if (!e.target.closest(MARQUEE_SKIP_SELECTORS)) {

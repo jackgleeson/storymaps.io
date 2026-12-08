@@ -168,6 +168,49 @@ slices:
   expect(await slot.evaluate(el => el.matches(':hover'))).toBe(true);
 });
 
+test('a selection range scrolls the story map at its edge and keeps where it started', async ({ page, createMap }) => {
+  const id = await createMap(`name: Tall
+steps:
+  - A
+slices:
+  - name: MVP
+    cards:
+      A:
+        - name: card 1
+        - name: card 2
+        - name: card 3
+        - name: card 4
+        - name: card 5
+        - name: card 6
+        - name: card 7
+        - name: card 8
+        - name: card 9
+        - name: card 10
+        - name: card 11
+        - name: card 12
+        - name: card 13
+        - name: card 14
+        - name: card 15
+        - name: card 16
+`);
+  await openMap(page, id, 1);
+  const wrapper = page.locator('#storyMapWrapper');
+  const first = await page.locator('.slice-container .story-card').first().boundingBox();
+  const area = await wrapper.boundingBox();
+  // The last card is below the screen to begin with
+  expect(await page.locator('.slice-container .story-card').last().evaluate(el => el.getBoundingClientRect().top > window.innerHeight)).toBe(true);
+  // Start in the empty space right of the first card, above its top, and drag to the bottom edge
+  await page.mouse.move(first.x + first.width + 60, first.y - 10);
+  await page.mouse.down();
+  await page.mouse.move(first.x + 10, area.y + area.height - 10, { steps: 10 });
+  // Holding still at the edge goes on scrolling, down to the end
+  await expect.poll(() => wrapper.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true);
+  // The range still starts where it was drawn from, now above the screen
+  expect(await page.locator('.marquee-rect').evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(first.y - 10);
+  await page.mouse.up();
+  await expect(page.locator('.slice-container .story-card.card-selected')).toHaveCount(16);
+});
+
 test('dragging a card selects no text in the cards it passes over', async ({ page, createMap }) => {
   const id = await createMap(`name: Drag
 steps:

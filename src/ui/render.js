@@ -8,6 +8,7 @@ import { showAlert, showConfirm, showPrompt } from '/src/core/modals.js';
 import { quoted } from '/src/core/log.js';
 import { openSliceDetails } from '/src/features/slice-links.js';
 import { mapTop, mapBody, fitMapTop } from '/src/ui/map-top.js';
+import { edgeScroll } from '/src/ui/edge-scroll.js';
 import { compareMaps } from '/src/ui/redraw-check.js';
 import { startKeeping, stopKeeping, keyed, leaf, sync } from '/src/ui/keep.js';
 
@@ -421,8 +422,6 @@ let _sortableInitPending = null;
 // Edge auto-scroll while dragging cards or steps. Sortable's built-in version only reacts within 30px
 // of the edge of whatever element is under the pointer, which the fixed controls and selection toolbar
 // cover. This measures from the map area's edges instead and speeds up the closer you get.
-const AUTO_SCROLL_ZONE = 80;
-const AUTO_SCROLL_MAX_SPEED = 30; // px per frame at (or past) the edge
 let _SortableLib = null;
 let autoScrollFrame = null;
 let autoScrollPointer = null;
@@ -567,10 +566,6 @@ const trackDragPointer = (e) => {
     if (point) autoScrollPointer = { x: point.clientX, y: point.clientY };
 };
 
-const edgeSpeed = (distance) => distance >= AUTO_SCROLL_ZONE
-    ? 0
-    : Math.ceil(AUTO_SCROLL_MAX_SPEED * Math.min(1, 1 - distance / AUTO_SCROLL_ZONE));
-
 const noSelecting = (e) => e.preventDefault();
 
 const stopDragAutoScroll = () => {
@@ -593,8 +588,9 @@ const autoScrollTick = () => {
     const wrapper = _dom.storyMapWrapper;
     const rect = wrapper.getBoundingClientRect();
     const { x, y } = autoScrollPointer;
-    const dx = lockedDragX === null ? edgeSpeed(rect.right - x) - edgeSpeed(x - rect.left) : 0;
-    const dy = edgeSpeed(rect.bottom - y) - edgeSpeed(y - rect.top);
+    const speed = edgeScroll(rect, x, y);
+    const dx = lockedDragX === null ? speed.dx : 0;
+    const dy = speed.dy;
     if (!dx && !dy) return;
 
     // The drag clone sits inside the zoomed map, so it scrolls with it. Measure how far it moved
