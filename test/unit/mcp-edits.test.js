@@ -377,6 +377,20 @@ describe('changing the backbone', () => {
     says(() => updateBackbone(map, { steps: [{ name: 'Search', set: {} }] }), /Give the new name of the step "Search"/);
   });
 
+  test('a user or activity added over a step fills a blank one there, as an import leaves', () => {
+    const map = library();
+    map.users = [[{ name: '', color: '#fca5a5' }], [], []];
+    map.activities = [[{ name: '' }], [], []];
+    const done = updateBackbone(map, {
+      add_users: [{ name: 'Reader', step: 'Search' }, { name: 'Librarian', step: 'Search' }],
+      add_activities: [{ name: 'Find a book', step: 'Search' }],
+    });
+    assert.equal(done.usersAdded, 2);
+    // The first takes the blank and keeps its colour, the second goes beside it
+    assert.deepEqual(map.users[0], [{ name: 'Reader', color: '#fca5a5' }, { name: 'Librarian' }]);
+    assert.deepEqual(map.activities[0], [{ name: 'Find a book' }]);
+  });
+
   test('two steps can swap names in one call', () => {
     const map = library();
     updateBackbone(map, { steps: [{ name: 'Search', set: { name: 'Return' } }, { name: 'Return', set: { name: 'Search' } }] });

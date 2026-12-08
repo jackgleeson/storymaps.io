@@ -443,7 +443,11 @@ export const updateBackbone = (map, args = {}) => {
       const to = stepAt(map, item.step);
       map[key] = map[key] || [];
       while (map[key].length <= to) map[key].push([]);
-      map[key][to].push({ name: clean(item.name), ...(item.details ? { details: item.details } : {}) });
+      // A blank one over the step, as an import leaves, takes the name in place of a new card beside it
+      const fresh = { name: clean(item.name), ...(item.details ? { details: item.details } : {}) };
+      const blank = map[key][to].findIndex(card => !named(card) && !card?.details);
+      if (blank >= 0) map[key][to][blank] = { ...map[key][to][blank], ...fresh };
+      else map[key][to].push(fresh);
     });
     done[`${key}Added`] = added.length;
   });
