@@ -169,6 +169,7 @@ export const headStartPrompt = (link) => `This story map is a backlog imported f
     + `Then move each card in the ${IMPORTED_SLICE} slice under the step it belongs to, keeping it in that slice. `
     + 'Every card for something a user does belongs under a step, even one for a far-off release. '
     + 'When a group of cards has no step, add a step or an activity for them. '
+    + 'A card that is ambitious, speculative or vague still goes under the step it is closest to. '
     + `Move only the cards that are not part of any user's journey, such as technical chores and duplicates, into a new slice named ${UNUSED_SLICE}, below ${IMPORTED_SLICE}, and tell me which they are. `
     + `Delete the empty slice with no name above ${IMPORTED_SLICE}. `
     + `To finish, write a short summary of the story map in its notes: who it is for, the journey they take, and which cards went to ${UNUSED_SLICE}.`;

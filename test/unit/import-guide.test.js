@@ -146,6 +146,7 @@ test('the prompt for an AI chat names the story map, keeps the cards in Imported
   assert.match(prompt, /name the users, activities and steps\. /);
   assert.match(prompt, /move each card in the Imported slice under the step it belongs to, keeping it in that slice\./);
   assert.match(prompt, /Every card for something a user does belongs under a step, even one for a far-off release\. When a group of cards has no step, add a step or an activity for them\./);
+  assert.match(prompt, /A card that is ambitious, speculative or vague still goes under the step it is closest to\./);
   assert.match(prompt, /Move only the cards that are not part of any user's journey, such as technical chores and duplicates, into a new slice named Unused, below Imported, and tell me which they are\./);
   assert.match(prompt, /Delete the empty slice with no name above Imported\./);
   assert.doesNotMatch(prompt, /MVP/);
