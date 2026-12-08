@@ -410,7 +410,8 @@ test('after an import, a prompt for an AI chat can be copied in place of the gui
   await expect(start.locator('.import-start-later')).toHaveText('Done');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain(`/${id}. Work out the journey its users take`);
-  expect(copied).toContain('Move the cards that do not fit into a new slice named Unused, below Imported');
+  expect(copied).toContain('Every card for something a user does belongs under a step, even one for a far-off release.');
+  expect(copied).toContain('such as technical chores and duplicates, into a new slice named Unused, below Imported');
   await expect(start.locator('.import-start-next')).toHaveText('Now paste it into your AI chat and send it.');
 
   // Done closes it, and no guide follows

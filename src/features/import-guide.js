@@ -160,14 +160,18 @@ export const UNUSED_SLICE = 'Unused';
 // What to paste into a connected AI chat for a head start: the chat drafts the backbone from the
 // imported cards and puts each one under its step, and the person corrects it. The cards stay in
 // the Imported slice. The empty slice above it is for the guide, where the first release is
-// dragged up into it, so here the chat deletes it. The cards that fit nowhere go in a slice of
-// their own, and the notes get a summary to read later.
+// dragged up into it, so here the chat deletes it. Every card for something a user does gets a
+// step, however far off its release: said plainly, because a chat told only to set aside what
+// does not fit picked an MVP and set half the backlog aside. Only chores and duplicates go in a
+// slice of their own, and the notes get a summary to read later.
 export const headStartPrompt = (link) => `This story map is a backlog imported from an issue tracker: ${link}. `
     + 'Work out the journey its users take, and name the users, activities and steps. '
     + `Then move each card in the ${IMPORTED_SLICE} slice under the step it belongs to, keeping it in that slice. `
-    + `Move the cards that do not fit into a new slice named ${UNUSED_SLICE}, below ${IMPORTED_SLICE}, and tell me which they are. `
+    + 'Every card for something a user does belongs under a step, even one for a far-off release. '
+    + 'When a group of cards has no step, add a step or an activity for them. '
+    + `Move only the cards that are not part of any user's journey, such as technical chores and duplicates, into a new slice named ${UNUSED_SLICE}, below ${IMPORTED_SLICE}, and tell me which they are. `
     + `Delete the empty slice with no name above ${IMPORTED_SLICE}. `
-    + 'To finish, write a short summary of the story map in its notes: who it is for, the journey they take, and what you left out.';
+    + `To finish, write a short summary of the story map in its notes: who it is for, the journey they take, and which cards went to ${UNUSED_SLICE}.`;
 
 const PEN_ICON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const SPARK_ICON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15v4"/><path d="M17 17h4"/></svg>';
