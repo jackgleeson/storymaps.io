@@ -467,9 +467,49 @@ const initEventListeners = () => {
         if (fullscreenMode) exitFullscreenMode();
         else enterFullscreenMode();
     });
+    // What one press of Esc closes: the open card, panel, menu or selection. Says whether anything
+    // was open. Also run when the browser takes Esc for itself to leave full screen (below).
+    const closeOnEscape = () => {
+        const hadOpenUI =
+            dom.cardExpandModal.classList.contains('visible') ||
+            !dom.filterPanel.classList.contains('hidden') ||
+            !dom.searchBar.classList.contains('hidden') ||
+            selection.columnIds.length > 0 ||
+            dom.mainMenu.classList.contains('visible') ||
+            dom.shareMenu.classList.contains('visible') ||
+            dom.importModal.classList.contains('visible') ||
+            dom.exportModal.classList.contains('visible') ||
+            dom.backupsModal?.classList.contains('visible') ||
+            dom.buildAiModal.classList.contains('visible');
+        if (dom.buildAiModal.classList.contains('visible')) {
+            build.confirmClose();
+            return hadOpenUI;
+        }
+        if (dom.cardExpandModal.classList.contains('visible')) {
+            closeExpandModal();
+            return hadOpenUI;
+        }
+        if (!dom.filterPanel.classList.contains('hidden')) {
+            closeFilterPanel();
+        } else if (!dom.searchBar.classList.contains('hidden')) {
+            closeSearch();
+        } else if (selection.columnIds.length > 0) {
+            clearSelection();
+            updateSelectionUI();
+        }
+        closeMainMenu();
+        closeAllOptionsMenus();
+        dom.shareMenu.classList.remove('visible');
+        hideImportModal();
+        hideExportModal();
+        exportsMod.hideAllExports();
+        return hadOpenUI;
+    };
     document.addEventListener('fullscreenchange', () => {
         if (!document.fullscreenElement && fullscreenMode) {
-            // Browser exited fullscreen (Esc without keyboard lock) — re-enter
+            // The browser left full screen itself: Esc, where it does not hand the key to the page.
+            // The page saw no key press, so close what Esc would have closed, then go back in.
+            closeOnEscape();
             document.documentElement.requestFullscreen().then(() => {
                 if (navigator.keyboard?.lock) {
                     navigator.keyboard.lock(['Escape']).then(() => { keyboardLocked = true; }).catch(() => {});
@@ -1344,39 +1384,7 @@ const initEventListeners = () => {
             lastFullscreenEsc = now;
         }
         if (e.key === 'Escape') {
-            const hadOpenUI =
-                dom.cardExpandModal.classList.contains('visible') ||
-                !dom.filterPanel.classList.contains('hidden') ||
-                !dom.searchBar.classList.contains('hidden') ||
-                selection.columnIds.length > 0 ||
-                dom.mainMenu.classList.contains('visible') ||
-                dom.shareMenu.classList.contains('visible') ||
-                dom.importModal.classList.contains('visible') ||
-                dom.exportModal.classList.contains('visible') ||
-                dom.backupsModal?.classList.contains('visible') ||
-                dom.buildAiModal.classList.contains('visible');
-            if (dom.buildAiModal.classList.contains('visible')) {
-                build.confirmClose();
-                return;
-            }
-            if (dom.cardExpandModal.classList.contains('visible')) {
-                closeExpandModal();
-                return;
-            }
-            if (!dom.filterPanel.classList.contains('hidden')) {
-                closeFilterPanel();
-            } else if (!dom.searchBar.classList.contains('hidden')) {
-                closeSearch();
-            } else if (selection.columnIds.length > 0) {
-                clearSelection();
-                updateSelectionUI();
-            }
-            closeMainMenu();
-            closeAllOptionsMenus();
-            dom.shareMenu.classList.remove('visible');
-            hideImportModal();
-            hideExportModal();
-            exportsMod.hideAllExports();
+            const hadOpenUI = closeOnEscape();
             if (fullscreenMode && !hadOpenUI) {
                 showToast('Press Esc again to exit full screen mode', 1500);
             }

@@ -153,6 +153,20 @@ test('a one-line title sits in the middle of its card at tablet width', async ({
   expect(gap).toBeLessThanOrEqual(2);
 });
 
+test('a card closes when the browser takes Esc to leave full screen', async ({ page, createMap }) => {
+  await openMap(page, await createMap());
+  await page.locator('#toggleFullscreenBtn').click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  const card = page.locator('.slice-container .story-card').first();
+  await card.hover();
+  await card.locator('.btn-expand').click();
+  await expect(page.locator('#cardExpandModal')).toHaveClass(/visible/);
+
+  // Where the browser does not hand Esc to the page, it leaves full screen and no key press arrives
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page.locator('#cardExpandModal')).not.toHaveClass(/visible/);
+});
+
 test('the full screen button goes out when the browser leaves full screen and refuses to go back', async ({ page, createMap }) => {
   await openMap(page, await createMap());
   const button = page.locator('#toggleFullscreenBtn');
