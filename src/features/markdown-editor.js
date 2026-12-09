@@ -6,7 +6,7 @@
 
 import { isValidUrl, withScheme } from '/src/core/constants.js';
 import { showPrompt, showAlert } from '/src/core/modals.js';
-import { lineBlock, isFence, codeBlockAt, inlineMarks, markdownToHtml, balanceSelection, balancedCopy, formatState, linkAround, withLineStyle, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
+import { lineBlock, isFence, codeBlockAt, inlineMarks, markdownToHtml, balanceSelection, balancedCopy, formatState, linkAround, withLineStyle, bareLine, styledPieceAt, stepPastSymbols, deleteTarget } from '/src/core/markdown-marks.js';
 
 const MAX_FORMATTED_DOC = 200_000;
 
@@ -361,7 +361,20 @@ const setLineStyle = (v, kind) => {
     for (let n = first; n <= last; n++) lines.push(v.state.doc.line(n));
     const styled = withLineStyle(lines.map(line => line.text), kind);
     const changes = lines.map((line, i) => ({ from: line.from, to: line.to, insert: styled[i] })).filter((change, i) => change.insert !== lines[i].text);
-    if (changes.length) v.dispatch({ changes, userEvent: 'input' });
+    if (!changes.length) return true;
+    // A cursor stays where it was in the words, after the symbols. Left to itself, a cursor at the
+    // start of a line, as on an empty one, would end up before the new symbols, and what is typed
+    // next would land in front of them.
+    let selection;
+    if (from === to) {
+        const line = lines[0];
+        // The words are the same before and after, so the symbols are whatever comes before them.
+        // Not read back from the new line: symbols with no words yet are not a heading or a list.
+        const words = bareLine(line.text).words.length;
+        const inWords = Math.max(0, from - line.from - (line.text.length - words));
+        selection = { anchor: line.from + Math.min(styled[0].length - words + inWords, styled[0].length) };
+    }
+    v.dispatch({ changes, ...(selection && { selection }), userEvent: 'input' });
     return true;
 };
 

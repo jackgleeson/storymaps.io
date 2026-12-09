@@ -173,7 +173,7 @@ export const formatState = (line, from, to) => {
 export const linkAround = (line, from, to) => inlineMarks(line).find(mark => mark.type === 'link' && mark.from <= from && to <= mark.to) || null;
 
 // A line with its heading, list or quote symbols taken off: the indent, and the words after it
-const bareLine = (line) => {
+export const bareLine = (line) => {
     const block = lineBlock(line);
     if (!block) return { indent: /^[ \t]*/.exec(line)[0], words: line.replace(/^[ \t]+/, '') };
     return { indent: line.slice(0, block.markerFrom || 0), words: line.slice(block.box ? block.box.end : block.marker) };

@@ -393,3 +393,30 @@ test('a selection that takes one end of a link and misses its hidden address cut
   await page.keyboard.type('x');
   await expect.poll(async () => (await pullMap(id)).notes).toBe('x end');
 });
+
+test('a line style pressed on an empty line leaves the cursor after its symbols', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  const bar = page.locator('#notesBar');
+  await notes(page).click();
+  // Each button is pressed first, on an empty line, and the words are typed after
+  await bar.locator('[data-format="heading"]').click();
+  await page.keyboard.type('Title');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await bar.locator('[data-format="task"]').click();
+  await page.keyboard.type('paris');
+  // Enter carries the list on, and Enter on the empty item ends it
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await bar.locator('[data-format="number"]').click();
+  await page.keyboard.type('first');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('## Title\n\n- [ ] paris\n1. first');
+  // A cursor part way through the words keeps its place in them
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await bar.locator('[data-format="number"]').click();
+  await page.keyboard.type('X');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('## Title\n\n- [ ] paris\nfirXst');
+});
