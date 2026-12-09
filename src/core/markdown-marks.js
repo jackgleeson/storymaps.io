@@ -25,7 +25,9 @@ export const lineBlock = (line) => {
 
 // A line that opens or closes a block of code
 // Backticks later on the line mean code inside a sentence that happens to start the line
-export const isFence = (line) => /^[ \t]*(```+[^`]*|~~~+.*)$/.test(line);
+// Four tildes and nothing else is what the Struck out button leaves on an empty line, with the
+// cursor between the pairs for the words to come, so that is not a block of code
+export const isFence = (line) => /^[ \t]*(```+[^`]*|~~~+.*)$/.test(line) && !/^[ \t]*~~~~[ \t]*$/.test(line);
 
 // The block of code that holds lines "first" to "last", counted from 1. "fences" are the numbers
 // of the lines that open or close a block, in order: the first opens one, the next closes it, and

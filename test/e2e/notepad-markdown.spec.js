@@ -420,3 +420,16 @@ test('a line style pressed on an empty line leaves the cursor after its symbols'
   await page.keyboard.type('X');
   await expect.poll(async () => (await pullMap(id)).notes).toBe('## Title\n\n- [ ] paris\nfirXst');
 });
+
+test('Struck out pressed on an empty line is not drawn as a block of code', async ({ page, createMap, pullMap }) => {
+  const id = await createMap();
+  await openMap(page, id);
+  await openNotes(page);
+  await notes(page).click();
+  await page.locator('#notesBar [data-format="strike"]').click();
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('~~~~');
+  await expect(notes(page).locator('.cm-md-code-block, .cm-md-fence, .cm-md-codeblock')).toHaveCount(0);
+  await page.keyboard.type('gone');
+  await expect.poll(async () => (await pullMap(id)).notes).toBe('~~gone~~');
+  await expect(notes(page).locator('.cm-md-strike')).toHaveText('gone');
+});

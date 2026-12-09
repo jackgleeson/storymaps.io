@@ -20,6 +20,10 @@ describe('Markdown in a card description', () => {
         assert.equal(lineBlock('---'), null);
         assert.equal(isFence('```js'), true);
         assert.equal(isFence('~~~'), true);
+        // An empty struck out pair, as the bar leaves it before the words are typed
+        assert.equal(isFence('~~~~'), false);
+        assert.equal(isFence('~~~~~'), true);
+        assert.equal(isFence('~~~~ js'), true);
         assert.equal(isFence('```points``` in a sentence'), false);
     });
 
