@@ -47,6 +47,8 @@ npx storymaps diff                        # see what you changed
 npx storymaps push                        # send the changes back; people on the map see them straight away
 ```
 
+Checked into git, the file is also a safe copy: it holds the link to the map, and every commit is a version you can push back.
+
 It also has `init`, `status`, `log`, `lock`, `backup`, `restore`, `validate` and `convert`, and works with self-hosted instances. See the [CLI docs](https://storymaps.io/docs/cli) for every command.
 
 ## AI Chat (MCP Server)
