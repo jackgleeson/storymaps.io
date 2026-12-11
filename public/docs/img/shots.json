@@ -508,7 +508,7 @@
   },
   "user-story-mapping-for-jira/export": {
     "width": 876,
-    "height": 603,
+    "height": 619,
     "callouts": []
   },
   "user-story-mapping-for-linear/review": {
@@ -518,7 +518,7 @@
   },
   "user-story-mapping-for-linear/export": {
     "width": 916,
-    "height": 780,
+    "height": 796,
     "callouts": []
   },
   "user-story-mapping-for-asana/review": {
@@ -528,7 +528,7 @@
   },
   "user-story-mapping-for-asana/export": {
     "width": 876,
-    "height": 659,
+    "height": 675,
     "callouts": []
   },
   "user-story-mapping-for-phabricator/review": {
@@ -538,7 +538,7 @@
   },
   "user-story-mapping-for-phabricator/export": {
     "width": 876,
-    "height": 598,
+    "height": 614,
     "callouts": []
   },
   "user-story-mapping-for-jira/import-api": {
@@ -755,7 +755,7 @@
   },
   "user-story-mapping-for-azure-devops/export": {
     "width": 876,
-    "height": 603,
+    "height": 619,
     "callouts": []
   },
   "user-story-mapping-for-azure-devops/export-api": {
