@@ -433,3 +433,24 @@ test('Struck out pressed on an empty line is not drawn as a block of code', asyn
   await expect.poll(async () => (await pullMap(id)).notes).toBe('~~gone~~');
   await expect(notes(page).locator('.cm-md-strike')).toHaveText('gone');
 });
+
+test('a link to the notes waits for the editor, so the notepad never opens empty', async ({ page, createMap }) => {
+  const id = await createMap('name: Notes link\nnotes: |-\n  ## Plan\n  Ship the **MVP** first\nsteps:\n  - Search\nslices:\n  - name: MVP\n    cards:\n      Search:\n        - name: Search the menu\n');
+  // A slow editor, and a watch for the notepad showing before its text is in place
+  await page.route('**/vendor/codemirror.bundle.js', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const watch = () => {
+      const open = document.querySelector('.panel-section[data-section="notepad"].open');
+      const loading = document.getElementById('loadingIndicator')?.classList.contains('visible');
+      if (open && !loading && !document.querySelector('#notesEditor .cm-content')?.textContent.includes('Plan')) window.__emptyShown = true;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.goto(`/${id}#notes`);
+  await expect(notes(page).locator('.cm-md-bold')).toHaveText('MVP');
+  expect(await page.evaluate(() => !!window.__emptyShown)).toBe(false);
+});

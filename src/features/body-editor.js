@@ -15,6 +15,9 @@ const loadCodeMirror = () => {
     return loading;
 };
 
+// Start loading the editor before any card is opened, so the first card shows formatted at once
+export const preloadBodyEditor = () => loadCodeMirror().catch(() => { loading = null; });
+
 // textarea: the details textarea in the page.
 // onInput: called after the person types or pastes. onBlur: called when the box loses focus.
 // enterAction(text, from, to): what Enter does at the cursor, or null for a plain new line.

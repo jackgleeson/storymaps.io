@@ -40,6 +40,46 @@ test('a description shows its Markdown formatted, with the symbols hidden', asyn
   await expect(description(page).locator('.cm-md-task')).toHaveCount(1);
 });
 
+test('the details editor loads with the story map, so a card opens formatted at once', async ({ page, createMap }) => {
+  const editor = page.waitForRequest(req => req.url().endsWith('/vendor/codemirror.bundle.js'));
+  await openMap(page, await createMap(MAP), 1);
+  // No card has been opened yet
+  await editor;
+  await page.waitForFunction(() => import('/vendor/codemirror.bundle.js').then(() => true));
+  const card = page.locator('.slice-container .story-card').first();
+  await card.hover();
+  // The editor is in place in the same turn the card opens, with no raw Markdown first
+  const ready = await card.locator('.btn-expand').evaluate((btn) => new Promise((resolve) => {
+    btn.click();
+    requestAnimationFrame(() => resolve(!!document.querySelector('#cardExpandModal .md-editor .cm-content')));
+  }));
+  expect(ready).toBe(true);
+});
+
+test('a link to a card waits for the editor, so the card never shows raw Markdown', async ({ page, createMap }) => {
+  const id = await createMap(MAP);
+  await openMap(page, id, 1);
+  const cardId = await page.locator('.slice-container .story-card').first().getAttribute('data-story-id');
+  await page.goto('about:blank');
+  // A slow editor, and a watch for the card showing before the editor is in place
+  await page.route('**/vendor/codemirror.bundle.js', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const watch = () => {
+      const modal = document.getElementById('cardExpandModal');
+      if (modal?.classList.contains('visible') && !modal.querySelector('.md-editor .cm-content')) window.__rawShown = true;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.goto(`/${id}#card-${cardId}`);
+  await expect(page.locator('#cardExpandModal')).toHaveClass(/visible/);
+  await expect(description(page)).toBeVisible();
+  expect(await page.evaluate(() => !!window.__rawShown)).toBe(false);
+});
+
 test('a click on a formatted piece keeps it formatted, and the formatting bar says what it is', async ({ page, createMap }) => {
   await openMap(page, await createMap(MAP), 1);
   await open(page);

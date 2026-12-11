@@ -20,6 +20,7 @@ import { dom } from '/src/ui/dom.js';
 import * as search from '/src/features/search.js';
 import * as backups from '/src/features/backups.js';
 import * as cardExpand from '/src/features/card-expand.js';
+import { preloadBodyEditor } from '/src/features/body-editor.js';
 import * as io from '/src/transfer/io.js';
 import * as welcome from '/src/features/welcome.js';
 import * as partials from '/src/features/partials.js';
@@ -63,6 +64,8 @@ const newMapId = async () => {
 const subscribeToMap = async (mapId) => {
     clearUndoHistory();
     projects.load(mapId);
+    // The details editor loads beside the story map, so it's ready by the time a card is opened
+    preloadBodyEditor();
     if (!getYdoc()) {
         await createYjsDoc(mapId);
     }
@@ -1662,6 +1665,16 @@ const mapKnownToServer = async (mapId) => {
     }
 };
 
+// A link to a card or to the notes opens an editor straight away. The story map stays behind its
+// loading screen until that editor has loaded, so the Markdown never shows unformatted first.
+// A slow editor holds the story map back for 4 seconds at most.
+const editorForLink = () => {
+    const hash = window.location.hash;
+    const editor = isCardHash(hash) ? preloadBodyEditor() : hash === '#notes' ? notepad.ensureEditor() : null;
+    if (!editor) return Promise.resolve();
+    return Promise.race([Promise.resolve(editor).catch(() => {}), new Promise(resolve => setTimeout(resolve, 4000))]);
+};
+
 // Open a map without loading the page again, for back and forward and for project tabs, so full
 // screen stays as it is. The board fades out while the map arrives, and back in once the new map
 // fits the screen, so it never shows at the last map's zoom first. The spinner only shows if the
@@ -1671,7 +1684,7 @@ const openMapInPage = async (mapId) => {
     clearTimeout(board._fadeTimer);
     board.classList.add('map-fading', 'map-switching');
     const spinner = setTimeout(showLoading, 400);
-    const loaded = await loadMapById(mapId);
+    const [loaded] = await Promise.all([loadMapById(mapId), editorForLink()]);
     clearTimeout(spinner);
     hideLoading();
     if (!loaded) {
@@ -1841,7 +1854,7 @@ const init = async () => {
     } else if (mapId) {
         loadYjs(); // Start downloading Yjs modules in parallel with DOM setup
         showLoading();
-        const loaded = await loadMapById(mapId);
+        const [loaded] = await Promise.all([loadMapById(mapId), editorForLink()]);
         hideLoading();
         if (loaded) {
             hideWelcomeScreen();
