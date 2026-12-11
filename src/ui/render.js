@@ -428,6 +428,7 @@ let _sortableInitPending = null;
 let _SortableLib = null;
 let autoScrollFrame = null;
 let autoScrollPointer = null;
+let autoScrollVerticalOnly = false;
 
 // Cards selected from several columns keep their columns when dragged, so only up and down means
 // anything. Sortable reads the pointer from these events, so holding x still keeps the dragged card
@@ -579,6 +580,7 @@ const stopDragAutoScroll = () => {
     if (autoScrollFrame) cancelAnimationFrame(autoScrollFrame);
     autoScrollFrame = null;
     autoScrollPointer = null;
+    autoScrollVerticalOnly = false;
 };
 
 const autoScrollTick = () => {
@@ -592,7 +594,7 @@ const autoScrollTick = () => {
     const rect = wrapper.getBoundingClientRect();
     const { x, y } = autoScrollPointer;
     const speed = edgeScroll(rect, x, y);
-    const dx = lockedDragX === null ? speed.dx : 0;
+    const dx = lockedDragX === null && !autoScrollVerticalOnly ? speed.dx : 0;
     const dy = speed.dy;
     if (!dx && !dy) return;
 
@@ -617,8 +619,11 @@ const autoScrollTick = () => {
     }
 };
 
-const startDragAutoScroll = () => {
+// verticalOnly: for a slice, which only moves up and down. Its handle sits by the left edge, so
+// scrolling sideways as well would slide the story map away while the slice is held.
+const startDragAutoScroll = ({ verticalOnly = false } = {}) => {
     stopDragAutoScroll();
+    autoScrollVerticalOnly = verticalOnly;
     // A drag that starts on a card's text would go on selecting text in the cards it passes over,
     // most visibly in Safari, so text can't be selected until the drag ends (see styles.css)
     document.body.classList.add('dragging-cards');
@@ -761,7 +766,11 @@ const attachSortable = async () => {
             chosenClass: 'sortable-chosen',
             dragClass: 'sortable-drag',
             draggable: '.slice-container',
-            onStart: dragStarted,
+            // The browser's own drag and drop scrolls any way it likes when the pointer is near an
+            // edge, and the handle is always by the left one, so the drag is drawn by Sortable
+            forceFallback: true,
+            scroll: false, // replaced by startDragAutoScroll, up and down only
+            onStart: () => { dragStarted(); startDragAutoScroll({ verticalOnly: true }); },
             // A slice stays on its side of the separator: only marking it complete, or opening it
             // again, moves it across
             onMove: (evt) => {
@@ -769,7 +778,7 @@ const attachSortable = async () => {
                 const dragged = sliceOf(evt.dragged), related = sliceOf(evt.related);
                 return !dragged || !related || isCompleteSlice(dragged) === isCompleteSlice(related);
             },
-            onEnd: () => afterDrag(() => {
+            onEnd: () => { stopDragAutoScroll(); afterDrag(() => {
                 const sliceContainers = _dom.storyMap.querySelectorAll('.slice-container');
 
                 const newSliceOrder = withUndrawn(mergeSliceGroups([...sliceContainers].map(el =>
@@ -783,7 +792,7 @@ const attachSortable = async () => {
                 _state.slices = newSliceOrder;
                 _logEvent?.('Reordered slices');
                 _renderAndSave();
-            })
+            }); }
         });
         sortableInstances.push(sortable);
     }
