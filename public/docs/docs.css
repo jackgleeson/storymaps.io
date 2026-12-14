@@ -264,6 +264,9 @@ html.dark-mode .docs-article mark { background: rgba(250, 204, 21, 0.25); color:
 .dn.user { background: #fca5a5; }
 .dn.activity { background: #93c5fd; }
 .dn.step { background: #86efac; font-weight: 600; }
+/* Each step points at the next: a small point on its right edge, over the gap */
+.board .dn.step:has(+ .dn.step)::before { content: ''; position: absolute; right: -7px; top: 50%; z-index: 1; width: 8px; height: 8px; margin-top: -4px; background: #86efac; filter: brightness(0.82); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+html.dark-mode .board .dn.step:has(+ .dn.step)::before { filter: none; }
 .dn.task { background: #fef08a; }
 .dn.question { background: #bef264; }
 .dn.gap { background: transparent; box-shadow: none; border: 2px dashed var(--app-border, #cbd5e1); color: var(--muted); font-size: 18px; font-weight: 700; }
