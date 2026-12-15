@@ -1034,6 +1034,7 @@ export const createPreviewStoryColumn = (pmCol, cards, sliceId, rowTypeKey = nul
         dataColumnId: pmCol.id,
         dataSliceId: sliceId
     });
+    if (rowTypeKey === 'users' && (cards || []).length > 1) columnEl.classList.add('user-chips');
 
     (cards || []).forEach(story => {
         const cardAttrs = {
@@ -1240,6 +1241,9 @@ export const createStoryColumn = (col, slice, rowType = null) => {
         if (!slice.cards[col.id]) slice.cards[col.id] = [];
         cards = slice.cards[col.id];
     }
+
+    // Two or more users above one step are drawn as chips that share a line (see .user-chips)
+    if (rowType === 'users') columnEl.classList.toggle('user-chips', cards.length > 1);
 
     cards.forEach(story => {
         columnEl.appendChild(createStoryCard(story, col.id, slice?.id || null, isBackboneRow, rowType === 'users' ? 'Users' : rowType === 'activities' ? 'Activities' : null, rowType));

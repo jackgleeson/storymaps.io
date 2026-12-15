@@ -171,14 +171,21 @@ for (const stuck of [false, true]) {
     await page.locator('.users-row .story-card').first().hover();
     await clickAt(page, page.locator('.users-row .btn-add-story').first());
     await expect(page.locator('.users-row .story-card')).toHaveCount(2);
+    // Two users are drawn as chips, so the rows get shorter as the name is typed. Scrolled down,
+    // the browser moves the scroll position by the same amount, and the map stays put on screen.
+    const cardTop = () => page.locator('.slice-container .story-card').nth(10).evaluate(c => Math.round(c.getBoundingClientRect().top));
+    const onScreen = await cardTop();
     await page.keyboard.type('Barista', { delay: 20 });
-    expect(await scrollTop()).toBe(before);
+    await expect(page.locator('.users-row .story-text').nth(1)).toHaveValue('Barista');
+    if (stuck) expect(await cardTop()).toBe(onScreen);
+    else expect(await scrollTop()).toBe(before);
+    const afterTyping = await scrollTop();
 
     // Tab from card to card along the rows, as far as the last step, the end of the frozen rows
     await clickAt(page, page.locator('.activities-row .story-card textarea').first());
     for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
     await expect(page.locator('.step .step-text').last()).toBeFocused();
-    expect(await scrollTop()).toBe(before);
+    expect(await scrollTop()).toBe(afterTyping);
   });
 }
 

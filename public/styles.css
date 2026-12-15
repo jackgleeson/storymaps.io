@@ -2719,6 +2719,108 @@ body.tour-active .log-stats {
     justify-content: flex-end;
 }
 
+/* Two or more users above one step are drawn as chips that share a line and wrap to the next, so
+   they don't push the activities and steps down the page. One user keeps the full card.
+   src/ui/ui.js sets .user-chips on the cell (no :has() inside the map, see .slice-name-dimmed). */
+.users-row .story-column.user-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-content: flex-end;
+    align-items: stretch;
+    gap: 4px;
+}
+
+.user-chips .story-card {
+    box-sizing: border-box;
+    min-height: 28px;
+    min-width: 0;
+    padding: 4px 8px;
+    /* One chip per line where the browser can't size a text box to its words (see below) */
+    flex: 1 1 100%;
+}
+
+/* No folded corner on a chip */
+.user-chips .story-card::before {
+    display: none;
+}
+
+.user-chips .story-text,
+.user-chips .story-text-preview {
+    font-size: 12px;
+}
+
+/* A chip is as wide as its name, up to the width of the step */
+@supports (field-sizing: content) {
+    .user-chips .story-card {
+        flex: 0 1 auto;
+        max-width: 100%;
+    }
+
+    .user-chips .story-text {
+        field-sizing: content;
+        width: auto;
+        min-width: 3ch;
+        max-width: 100%;
+    }
+}
+
+/* A user of a partial is shown as plain text, which every browser sizes to its words */
+.partial-map-preview-col.user-chips .story-card {
+    flex: 0 1 auto;
+    max-width: 100%;
+}
+
+/* A new chip keeps to one line while it shows its hint, so the row doesn't grow and shrink again
+   as the first letters are typed */
+.user-chips .story-text:placeholder-shown {
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* The buttons of a chip sit on its top corners, clear of the name */
+.user-chips .story-card .btn-expand,
+.user-chips .story-card .btn-options {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+}
+
+.user-chips .story-card .btn-expand {
+    top: -10px;
+    left: -6px;
+}
+
+.user-chips .story-card .card-options {
+    top: -10px;
+    right: -6px;
+}
+
+/* The link and status of a chip sit on its bottom corners. Tags and points show in the open card. */
+.user-chips .story-card .url-indicator {
+    bottom: -6px;
+    right: -4px;
+    font-size: 11px;
+}
+
+.user-chips .story-card .status-indicator {
+    bottom: -3px;
+    left: -3px;
+    width: 8px;
+    height: 8px;
+}
+
+.user-chips .story-card .card-tags-row,
+.user-chips .story-card .points-badge {
+    display: none;
+}
+
+/* The "+ user" button keeps its own line, level with the ones beside it */
+.user-chips .btn-add-story {
+    flex: 0 0 100%;
+    margin-top: 4px;
+}
+
 /* Empty backbone rows (placeholder state) */
 .empty-backbone-row .row-type-label {
     color: var(--color-text-disabled);
