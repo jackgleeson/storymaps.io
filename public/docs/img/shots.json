@@ -1220,5 +1220,10 @@
     "width": 1280,
     "height": 800,
     "callouts": []
+  },
+  "define-the-story-map-backbone/user-chips": {
+    "width": 520,
+    "height": 202,
+    "callouts": []
   }
 }
