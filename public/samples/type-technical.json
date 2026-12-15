@@ -139,6 +139,10 @@
           {
             "name": "Webhook arrives twice",
             "color": "#fecdd3"
+          },
+          {
+            "name": "Does the provider retry a webhook?",
+            "color": "#bef264"
           }
         ],
         [
@@ -216,7 +220,7 @@
   "legend": [
     {
       "color": "#fef08a",
-      "label": "Work"
+      "label": "Tasks"
     },
     {
       "color": "#fecdd3",
@@ -225,6 +229,10 @@
     {
       "color": "#a5f3fc",
       "label": "Notes"
+    },
+    {
+      "color": "#bef264",
+      "label": "Questions"
     }
   ],
   "notes": "Each step is one call, in the order a single order makes them."
