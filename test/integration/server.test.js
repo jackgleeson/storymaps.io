@@ -689,7 +689,7 @@ describe('pages and files', () => {
 
   test('sends the old address of a renamed docs page to its new one', async () => {
     const old = '/docs/the-problem-with-big-documents-and-long-lists';
-    const now = '/docs/project-documents-and-long-lists';
+    const now = '/docs/big-documents-and-long-lists';
     for (const [from, to] of [[old, now], [`${old}/`, now], [`${old}.html`, now], [`${old}?a=1`, `${now}?a=1`]]) {
       const res = await fetch(`${base}${from}`, { redirect: 'manual' });
       assert.equal(res.status, 301, from);
