@@ -2747,7 +2747,7 @@ body.tour-active .log-stats {
 
 .user-chips .story-text,
 .user-chips .story-text-preview {
-    font-size: 12px;
+    font-size: 13px;
 }
 
 /* A chip is as wide as its name, up to the width of the step */
