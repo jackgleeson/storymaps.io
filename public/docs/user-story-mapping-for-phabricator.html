@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Turn Phabricator or Phorge tasks into a story map, through the Conduit API or a CSV export, and send the cards back as tasks that name their slice and step.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"User story mapping for Phabricator","item":"https://storymaps.io/docs/user-story-mapping-for-phabricator"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User story mapping for Phabricator and Phorge","description":"Turn Phabricator or Phorge tasks into a story map, through the Conduit API or a CSV export, and send the cards back as tasks that name their slice and step.","url":"https://storymaps.io/docs/user-story-mapping-for-phabricator","inLanguage":"en","dateModified":"2026-12-06","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User story mapping for Phabricator and Phorge","description":"Turn Phabricator or Phorge tasks into a story map, through the Conduit API or a CSV export, and send the cards back as tasks that name their slice and step.","url":"https://storymaps.io/docs/user-story-mapping-for-phabricator","inLanguage":"en","dateModified":"2026-12-17","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -202,7 +202,7 @@
         <article class="docs-article">
             <div class="crumbs-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs">Docs</a></li><li><a href="/docs#connect-your-tools">Connect your tools</a></li></ol></nav></div>
             <h1>User story mapping for Phabricator</h1>
-            <p class="byline"><span>7 min read</span></p>
+            <p class="byline"><span>8 min read</span></p>
             <details class="toc-mobile"><summary>On this page</summary><nav><a href="#import-through-the-api">Import through the API</a>
             <a href="#import-a-csv-file">Import a CSV file</a>
             <a href="#review-the-import">Review the import</a>
@@ -316,11 +316,11 @@
 </figure>
 <ol class="steps"><li><span class="num">1</span><span><strong>Phabricator API</strong> creates the tasks in Phabricator for you.</span></li></ol>
 <p>Choose <strong>Menu → Export → Phab → Phabricator API</strong>:</p>
-<ol class="steps"><li><span class="num">1</span><span>Under <strong>Slices</strong>, tick the ones to send.</span></li><li><span class="num">2</span><span>Under <strong>Status</strong>, tick the statuses to send.</span></li><li><span class="num">3</span><span>Leave <strong>Export task cards only</strong> ticked to send the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</span></li><li><span class="num">4</span><span>Open <strong>Choose cards</strong> to untick single cards.</span></li><li><span class="num">5</span><span>Check <strong>What each card becomes</strong>. It shows one card and the task it turns into.</span></li></ol>
+<ol class="steps"><li><span class="num">1</span><span>Under <strong>Slices</strong>, tick the ones to send.</span></li><li><span class="num">2</span><span>Under <strong>Status</strong>, tick the statuses to send.</span></li><li><span class="num">3</span><span>Under <strong>Card tags</strong>, open the list and untick tags to narrow the export. <a href="#choose-the-cards-to-send">Choose the cards to send</a> covers each filter.</span></li><li><span class="num">4</span><span>Leave <strong>Export task cards only</strong> ticked to send the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</span></li><li><span class="num">5</span><span>Open <strong>Choose cards</strong> to untick single cards.</span></li><li><span class="num">6</span><span>Check <strong>What each card becomes</strong>. It shows one card and the task it turns into.</span></li></ol>
 <figure class="shot" style="max-width: 1314px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-phabricator-export.png?v=c6d2e3f0" alt="The Phabricator export window shows one card and the task it becomes." width="876" height="614" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-phabricator-export-dark.png?v=02de7668" alt="The Phabricator export window shows one card and the task it becomes." width="876" height="614" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-phabricator-export.png?v=1e1f9dec" alt="The Phabricator export window shows one card and the task it becomes." width="876" height="641" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-phabricator-export-dark.png?v=0091fc44" alt="The Phabricator export window shows one card and the task it becomes." width="876" height="641" loading="lazy">
 </div>
 <figcaption>The Phabricator export window shows one card and the task it becomes.</figcaption>
 </figure>
@@ -330,13 +330,23 @@
 <ol class="steps"><li><span class="num">1</span><span>Click <strong>Connect to Phabricator</strong>.</span></li><li><span class="num">2</span><span>Fill in the <strong>Instance URL</strong> and <strong>API Token</strong>, and add <strong>Project Tags</strong> so the tasks land in the right projects. Every task gets them.</span></li><li><span class="num">3</span><span>To put the tasks under a parent task, fill in <strong>Parent Task</strong> with its ID, such as T123, or paste its link. Every task is made as a subtask of it. The tags of the parent task are not copied, so add the ones you want in <strong>Project Tags</strong>. Leave <strong>Parent Task</strong> empty for tasks with no parent.</span></li><li><span class="num">4</span><span>Click <strong>Export to Phabricator</strong>.</span></li></ol>
 <figure class="shot" style="max-width: 1374px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-phabricator-export-api.png?v=58c88ccf" alt="The Phabricator API window after you click Connect to Phabricator." width="916" height="685" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-phabricator-export-api-dark.png?v=641a51f9" alt="The Phabricator API window after you click Connect to Phabricator." width="916" height="685" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-phabricator-export-api.png?v=56d40ad4" alt="The Phabricator API window after you click Connect to Phabricator." width="916" height="685" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-phabricator-export-api-dark.png?v=ccee1736" alt="The Phabricator API window after you click Connect to Phabricator." width="916" height="685" loading="lazy">
 </div>
 <figcaption>The Phabricator API window after you click Connect to Phabricator.</figcaption>
 </figure>
 <p>The progress list links to every task as it's made. One export takes up to 2,000 cards.</p>
 <p>If the parent task can't be found, the export stops before any task is made.</p>
+<h3 id="choose-the-cards-to-send">Choose the cards to send</h3>
+<p>The filters at the top of the export window narrow the cards that become tasks, and the count at the bottom of the window follows.</p>
+<figure class="shot" style="max-width: 1314px">
+<div class="shot-pic">
+<img class="only-light" src="/docs/img/user-story-mapping-for-phabricator-export-filters.png?v=066decc6" alt="The filters, with the list of card tags open." width="876" height="423" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-phabricator-export-filters-dark.png?v=fe565df9" alt="The filters, with the list of card tags open." width="876" height="423" loading="lazy">
+</div>
+<figcaption>The filters, with the list of card tags open.</figcaption>
+</figure>
+<ul><li><strong>Slices</strong> ticks the slices to send. The number beside each is how many cards it holds.</li><li><strong>Status</strong> ticks the statuses to send.</li><li><strong>Card tags</strong> opens the list of tags on the story map, each with the number of cards that carry it. Every tag starts ticked. A card with several tags is sent when any of them is ticked, and <strong>cards with no tags</strong> has a tick box of its own. To send only the cards with one tag, click <strong>Untick all</strong> and tick that tag. The row shows only when the story map has tags.</li><li><strong>Cards</strong> holds <strong>Export task cards only</strong>, ticked to start with. It sends the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</li><li><strong>Choose cards</strong> lists the cards the filters leave, so you can untick single ones.</li></ul>
             <nav class="pager" aria-label="Previous and next">
                 <a class="prev" href="/docs/user-story-mapping-for-asana"><span>Previous</span>User story mapping for Asana</a>
                 <a class="next" href="/docs/user-story-mapping-for-linear"><span>Next</span>User story mapping for Linear</a>

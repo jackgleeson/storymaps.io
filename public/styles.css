@@ -6553,6 +6553,69 @@ html.dark-mode .import-start-option a {
     gap: 8px;
 }
 
+/* The filters of an export, one line each with its name in a column at the left, so the tags fit
+   without pushing the card list and the example down */
+.export-filter-rows {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 8px;
+    align-items: start;
+}
+
+.export-filter-rows > .export-filter-group {
+    display: contents;
+}
+
+.export-filter-rows .export-section-title {
+    margin: 0;
+    font-size: 13px;
+    line-height: 26px;
+}
+
+.export-filter-rows .export-slices {
+    gap: 6px;
+    align-items: center;
+    min-height: 26px;
+}
+
+.export-filter-rows .export-slice-checkbox {
+    padding: 3px 9px;
+}
+
+.export-filter-rows .export-slice-name {
+    font-size: 12.5px;
+}
+
+.export-filter-rows .export-tasks-only {
+    margin: 0;
+    min-height: 26px;
+    font-size: 13px;
+}
+
+/* The Tags row: a button, and the list of tags under it */
+.export-tags {
+    position: relative;
+}
+
+.export-tags-toggle {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+}
+
+/* A tag with no cards to send under the other filters */
+.export-tag-empty .import-labels-name,
+.export-tag-empty .import-labels-count {
+    color: var(--color-text-muted);
+}
+
+.export-tags .import-labels-panel {
+    top: calc(100% + 6px);
+    bottom: auto;
+    left: 0;
+}
+
 .export-statuses {
     display: flex;
     flex-wrap: wrap;

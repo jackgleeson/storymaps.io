@@ -1,0 +1,265 @@
+{
+  "app": "storymap",
+  "v": 1,
+  "name": "Coffee App",
+  "users": [
+    [
+      {
+        "name": "Customer",
+        "color": "#fca5a5"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "activities": [
+    [
+      {
+        "name": "Order Coffee",
+        "color": "#93c5fd"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "name": "Collect Coffee",
+        "color": "#93c5fd"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "name": "Browse Menu",
+      "color": "#86efac"
+    },
+    {
+      "name": "Customise Drink",
+      "color": "#86efac"
+    },
+    {
+      "name": "Add To Cart",
+      "color": "#86efac"
+    },
+    {
+      "name": "Pay",
+      "color": "#86efac"
+    },
+    {
+      "name": "Confirm",
+      "color": "#86efac"
+    },
+    {
+      "name": "Pick Up Order",
+      "color": "#86efac"
+    }
+  ],
+  "slices": [
+    {
+      "name": "MVP",
+      "goal": "Order and pay ahead, then pick up",
+      "targetDate": "2027-01-04",
+      "cards": [
+        [
+          {
+            "name": "Drink list with prices",
+            "status": "done",
+            "points": 3,
+            "tags": [
+              "frontend"
+            ]
+          },
+          {
+            "name": "Search by name",
+            "status": "done",
+            "points": 2,
+            "tags": [
+              "frontend"
+            ]
+          },
+          {
+            "name": "Photo on each drink",
+            "status": "done",
+            "points": 2,
+            "tags": [
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Choose size",
+            "status": "in-progress",
+            "points": 2,
+            "tags": [
+              "frontend"
+            ]
+          },
+          {
+            "name": "Select milk type",
+            "status": "done",
+            "points": 2,
+            "tags": [
+              "frontend"
+            ]
+          },
+          {
+            "name": "Extra shots and syrups",
+            "status": "planned",
+            "points": 3,
+            "tags": [
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Order summary with total",
+            "status": "done",
+            "points": 2,
+            "tags": [
+              "frontend"
+            ]
+          },
+          {
+            "name": "Add multiple drinks",
+            "status": "done",
+            "points": 3,
+            "tags": [
+              "frontend"
+            ]
+          },
+          {
+            "name": "Edit or remove items",
+            "status": "in-progress",
+            "points": 2,
+            "tags": [
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Apple Pay / Google Pay",
+            "status": "planned",
+            "points": 5,
+            "tags": [
+              "frontend",
+              "payments"
+            ]
+          },
+          {
+            "name": "Credit card",
+            "status": "blocked",
+            "points": 3,
+            "tags": [
+              "frontend",
+              "payments"
+            ]
+          },
+          {
+            "name": "Which cards do we take?",
+            "color": "#bef264"
+          }
+        ],
+        [
+          {
+            "name": "Submit order",
+            "status": "in-progress",
+            "points": 3,
+            "tags": [
+              "backend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Notify when ready",
+            "status": "planned",
+            "points": 5,
+            "tags": [
+              "backend",
+              "mobile"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Later",
+      "goal": "Faster repeat orders",
+      "cards": [
+        [
+          {
+            "name": "Recommend popular combos",
+            "status": "planned",
+            "tags": [
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Save custom drinks",
+            "status": "planned",
+            "tags": [
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Group ordering",
+            "status": "planned",
+            "tags": [
+              "frontend"
+            ]
+          }
+        ],
+        [
+          {
+            "name": "Split payment",
+            "status": "planned",
+            "tags": [
+              "frontend",
+              "payments"
+            ]
+          },
+          {
+            "name": "Gift cards",
+            "status": "planned",
+            "tags": [
+              "frontend",
+              "payments"
+            ]
+          }
+        ],
+        [],
+        []
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "color": "#fef08a",
+      "label": "Tasks"
+    },
+    {
+      "color": "#a5f3fc",
+      "label": "Notes"
+    },
+    {
+      "color": "#bef264",
+      "label": "Questions"
+    },
+    {
+      "color": "#fecdd3",
+      "label": "Edge cases"
+    }
+  ]
+}

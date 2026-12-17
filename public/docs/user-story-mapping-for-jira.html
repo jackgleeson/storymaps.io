@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Turn a Jira project into a story map, through the Jira API or a CSV export, and send the cards back to Jira as stories labelled with their slice and step.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"User story mapping for Jira","item":"https://storymaps.io/docs/user-story-mapping-for-jira"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User story mapping for Jira","description":"Turn a Jira project into a story map, through the Jira API or a CSV export, and send the cards back to Jira as stories labelled with their slice and step.","url":"https://storymaps.io/docs/user-story-mapping-for-jira","inLanguage":"en","dateModified":"2026-12-06","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User story mapping for Jira","description":"Turn a Jira project into a story map, through the Jira API or a CSV export, and send the cards back to Jira as stories labelled with their slice and step.","url":"https://storymaps.io/docs/user-story-mapping-for-jira","inLanguage":"en","dateModified":"2026-12-17","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -314,21 +314,31 @@
 </figure>
 <ol class="steps"><li><span class="num">1</span><span><strong>Jira API</strong> creates the stories in Jira for you.</span></li><li><span class="num">2</span><span><strong>Jira CSV</strong> downloads a file for you to import in Jira.</span></li></ol>
 <p>Choose <strong>Menu → Export → Jira</strong>, then one of them. Both start the same way:</p>
-<ol class="steps"><li><span class="num">1</span><span>Under <strong>Slices</strong>, tick the ones to send.</span></li><li><span class="num">2</span><span>Under <strong>Status</strong>, tick the statuses to send.</span></li><li><span class="num">3</span><span>Leave <strong>Export task cards only</strong> ticked to send the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</span></li><li><span class="num">4</span><span>Open <strong>Choose cards</strong> to untick single cards.</span></li><li><span class="num">5</span><span>Check <strong>What each card becomes</strong>. It shows one card and the story it turns into.</span></li><li><span class="num">6</span><span>Under <strong>Labels</strong>, untick any you don't want: <strong>Slice</strong>, <strong>Step</strong> or <strong>Card tags</strong>.</span></li></ol>
+<ol class="steps"><li><span class="num">1</span><span>Under <strong>Slices</strong>, tick the ones to send.</span></li><li><span class="num">2</span><span>Under <strong>Status</strong>, tick the statuses to send.</span></li><li><span class="num">3</span><span>Under <strong>Card tags</strong>, open the list and untick tags to narrow the export. <a href="#choose-the-cards-to-send">Choose the cards to send</a> covers each filter.</span></li><li><span class="num">4</span><span>Leave <strong>Export task cards only</strong> ticked to send the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</span></li><li><span class="num">5</span><span>Open <strong>Choose cards</strong> to untick single cards.</span></li><li><span class="num">6</span><span>Check <strong>What each card becomes</strong>. It shows one card and the story it turns into.</span></li><li><span class="num">7</span><span>Under <strong>Labels</strong>, untick any you don't want: <strong>Slice</strong>, <strong>Step</strong> or <strong>Card tags</strong>.</span></li></ol>
 <figure class="shot" style="max-width: 1314px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export.png?v=f035a948" alt="This part is the same whichever way you export: one card and the story it becomes in Jira." width="876" height="619" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-dark.png?v=e0615b3f" alt="This part is the same whichever way you export: one card and the story it becomes in Jira." width="876" height="619" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export.png?v=46a8996e" alt="This part is the same whichever way you export: one card and the story it becomes in Jira." width="876" height="630" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-dark.png?v=3a33ecdf" alt="This part is the same whichever way you export: one card and the story it becomes in Jira." width="876" height="630" loading="lazy">
 </div>
 <figcaption>This part is the same whichever way you export: one card and the story it becomes in Jira.</figcaption>
 </figure>
 <p>Labels are lower case with hyphens, so a card under Browse Menu in the MVP slice is labelled <strong>browse-menu</strong> and <strong>mvp</strong>. The description of each story holds the details of the card, with their formatting, then the slice, the step and a link back to the card. A card with a link of its own, such as the task it was imported from, keeps that link in the description too. Under <strong>Content</strong>, untick any part you don't want in the description: <strong>Details</strong>, <strong>Slice</strong>, <strong>Step</strong>, <strong>Link</strong> or <strong>Story map</strong>.</p>
+<h3 id="choose-the-cards-to-send">Choose the cards to send</h3>
+<p>The filters at the top of the export window narrow the cards that become stories, and the count at the bottom of the window follows.</p>
+<figure class="shot" style="max-width: 1314px">
+<div class="shot-pic">
+<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export-filters.png?v=2e456f9e" alt="The filters, with the list of card tags open." width="876" height="423" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-filters-dark.png?v=58321c57" alt="The filters, with the list of card tags open." width="876" height="423" loading="lazy">
+</div>
+<figcaption>The filters, with the list of card tags open.</figcaption>
+</figure>
+<ul><li><strong>Slices</strong> ticks the slices to send. The number beside each is how many cards it holds.</li><li><strong>Status</strong> ticks the statuses to send.</li><li><strong>Card tags</strong> opens the list of tags on the story map, each with the number of cards that carry it. Every tag starts ticked. A card with several tags is sent when any of them is ticked, and <strong>cards with no tags</strong> has a tick box of its own. To send only the cards with one tag, click <strong>Untick all</strong> and tick that tag. The row shows only when the story map has tags.</li><li><strong>Cards</strong> holds <strong>Export task cards only</strong>, ticked to start with. It sends the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</li><li><strong>Choose cards</strong> lists the cards the filters leave, so you can untick single ones.</li></ul>
 <h3 id="jira-api">Jira API</h3>
 <ol class="steps"><li><span class="num">1</span><span>Click <strong>Connect to Jira</strong>.</span></li><li><span class="num">2</span><span>Fill in the <strong>Jira Instance URL</strong>, <strong>Project Key</strong>, <strong>Email</strong> and <strong>API Token</strong>.</span></li><li><span class="num">3</span><span>Click <strong>Export to Jira</strong>.</span></li></ol>
 <figure class="shot" style="max-width: 1374px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export-api.png?v=19e8b826" alt="The Jira API window after you click Connect to Jira." width="916" height="563" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-api-dark.png?v=5dc2849a" alt="The Jira API window after you click Connect to Jira." width="916" height="563" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export-api.png?v=5d54c3d3" alt="The Jira API window after you click Connect to Jira." width="916" height="563" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-api-dark.png?v=ce8adddf" alt="The Jira API window after you click Connect to Jira." width="916" height="563" loading="lazy">
 </div>
 <figcaption>The Jira API window after you click Connect to Jira.</figcaption>
 </figure>
@@ -337,8 +347,8 @@
 <ol class="steps"><li><span class="num">1</span><span>Fill in the <strong>Project Name</strong>, <strong>Project Key</strong> and <strong>Project Type</strong> to import into an existing Jira project, or leave them blank to choose in Jira.</span></li><li><span class="num">2</span><span>Open <strong>Jira status names</strong> if your workflow has its own. To start with, no status, planned and blocked go out as To Do, in progress as In Progress, and done as Done.</span></li><li><span class="num">3</span><span>Click <strong>Download CSV</strong>, then import the file in Jira. The <strong>(How to import)</strong> link opens the Atlassian guide.</span></li></ol>
 <figure class="shot" style="max-width: 1374px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export-csv.png?v=b86db042" alt="The Jira CSV window, with the project fields at the top and Download CSV at the bottom." width="916" height="892" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-csv-dark.png?v=317d15e5" alt="The Jira CSV window, with the project fields at the top and Download CSV at the bottom." width="916" height="892" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-jira-export-csv.png?v=37e36db8" alt="The Jira CSV window, with the project fields at the top and Download CSV at the bottom." width="916" height="903" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-jira-export-csv-dark.png?v=3f1b0f21" alt="The Jira CSV window, with the project fields at the top and Download CSV at the bottom." width="916" height="903" loading="lazy">
 </div>
 <figcaption>The Jira CSV window, with the project fields at the top and Download CSV at the bottom.</figcaption>
 </figure>

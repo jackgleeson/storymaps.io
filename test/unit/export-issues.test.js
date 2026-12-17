@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
-  labelSlug, collectCards, isTaskCard, cardLabels, issueDescription, toIssue, jiraCsv, asanaCsv,
+  labelSlug, collectCards, NO_TAG, isTaskCard, cardLabels, issueDescription, toIssue, jiraCsv, asanaCsv,
   parsePhabTags, parsePhabParent, extractAsanaProjectGid,
 } from '/src/transfer/export-issues.js';
 import { parseCsv } from '/src/transfer/csv.js';
@@ -32,6 +32,13 @@ describe('collectCards', () => {
   test('keeps only the ticked releases and statuses', () => {
     assert.deepEqual(collectCards(map(), { sliceIds: new Set(['s2']) }).map(c => c.name), ['Photos', 'Loose end']);
     assert.deepEqual(collectCards(map(), { statuses: new Set(['done', 'none']) }).map(c => c.name), ['Drink list', 'Loose end']);
+  });
+
+  test('keeps the cards that carry any of the tags to export, and the cards with no tags only when asked', () => {
+    assert.deepEqual(collectCards(map(), { tags: new Set(['Back End']) }).map(c => c.name), ['Drink list']);
+    assert.deepEqual(collectCards(map(), { tags: new Set(['mobile']) }).map(c => c.name), []);
+    assert.deepEqual(collectCards(map(), { tags: new Set([NO_TAG]) }).map(c => c.name), ['Card payment', 'Photos', 'Loose end']);
+    assert.equal(collectCards(map(), { tags: new Set(['frontend', NO_TAG]) }).length, 4);
   });
 });
 

@@ -13,8 +13,7 @@ import { readSSE, verifyConnection } from '/src/transfer/import-helpers.js';
 import {
     STATUSES, STATUS_NAMES, PHAB_STATUS, collectCards, cardLabels, descriptionLines, toIssue,
     jiraCsv, asanaCsv, parsePhabTags, parsePhabParent, extractAsanaProjectGid,
-    azureCsv, azureOrganization, AZURE_PROCESSES,
-} from '/src/transfer/export-issues.js';
+    azureCsv, azureOrganization, AZURE_PROCESSES, NO_TAG } from '/src/transfer/export-issues.js';
 
 export { extractAsanaProjectGid };
 
@@ -208,6 +207,108 @@ const filterGroup = (title, chips) => {
 
 const toggleIn = (set, key) => (on) => { if (on) set.add(key); else set.delete(key); };
 
+// Every tag ticked means cards are not chosen by tag at all
+const tagOptions = (session) => [...session.tagNames, ...(session.untagged ? [NO_TAG] : [])];
+const tagsToExport = (session) => (tagOptions(session).every(tag => session.tags.has(tag)) ? null : session.tags);
+
+// The Tags row: a button that opens the list of tags, each with a tick box and how many cards
+// carry it. One line however many tags the story map has. Every tag starts ticked.
+const tagsMenu = (kind) => {
+    const session = sessions[kind];
+    const cell = el('div', 'export-slices export-tags');
+    const toggle = el('button', 'import-labels-toggle export-tags-toggle', { type: 'button' });
+    toggle.setAttribute('aria-expanded', 'false');
+    const panel = el('div', 'import-labels-panel');
+    panel.hidden = true;
+    const find = el('input', 'import-labels-find', { type: 'text', placeholder: 'Find a tag' });
+    find.setAttribute('aria-label', 'Find a tag');
+    const list = el('div', 'import-labels-list');
+    const actions = el('div', 'import-labels-actions');
+
+    const sync = () => {
+        const names = session.tagNames;
+        const ticked = names.filter(tag => session.tags.has(tag)).length;
+        const noun = names.length === 1 ? 'tag' : 'tags';
+        // Short of everything ticked, say where the cards with no tags stand too. "No untagged
+        // cards" read as there being none, beside a list that counted eleven.
+        const all = tagsToExport(session) === null;
+        const untagged = !session.untagged ? '' : session.tags.has(NO_TAG) ? ' + untagged' : ', untagged left out';
+        toggle.textContent = all ? `All ${names.length} ${noun}` : `${ticked} of ${names.length} ${noun}${untagged}`;
+        // The number beside each tag is how many of its cards the other filters let through, so
+        // it never counts cards that could not be exported: with only the task cards going across,
+        // a story map whose untagged cards are all notes shows 0 beside cards with no tags
+        const cards = collectCards(state, { sliceIds: session.sliceIds, statuses: session.statuses, tasksOnly: session.tasksOnly });
+        options.forEach(o => {
+            o.box.checked = session.tags.has(o.tag);
+            const n = cards.filter(card => (o.tag === NO_TAG ? !card.tags.length : card.tags.includes(o.tag))).length;
+            o.count.textContent = String(n);
+            o.option.classList.toggle('export-tag-empty', !n);
+        });
+    };
+    session.syncTags = sync;
+    const setTags = (tags, on) => {
+        tags.forEach(tag => toggleIn(session.tags, tag)(on));
+        sync();
+        refresh(kind);
+    };
+
+    const options = tagOptions(session).map(tag => {
+        const option = el('label', `import-labels-option${tag === NO_TAG ? ' import-labels-none' : ''}`);
+        const box = el('input', null, { type: 'checkbox', checked: true });
+        box.dataset.tag = tag === NO_TAG ? '' : tag;
+        box.addEventListener('change', () => setTags([tag], box.checked));
+        const count = el('span', 'import-labels-count');
+        option.append(box, el('span', 'import-labels-name', { text: tag === NO_TAG ? 'cards with no tags' : tag }), count);
+        list.append(option);
+        return { tag, option, box, count };
+    });
+    const action = (text, on) => {
+        const button = el('button', null, { type: 'button', text });
+        button.addEventListener('click', () => setTags(tagOptions(session), on));
+        return button;
+    };
+    actions.append(action('Tick all', true), action('Untick all', false));
+    panel.append(find, el('p', 'import-labels-hint', { text: 'A card with several tags is exported when any of them is ticked.' }), list, actions);
+
+    find.addEventListener('input', () => {
+        const q = find.value.trim().toLowerCase();
+        options.forEach(o => { o.option.hidden = !!q && !o.option.textContent.toLowerCase().includes(q); });
+    });
+    const stage = part(kind, 'choose');
+    const close = () => {
+        panel.hidden = true;
+        stage.style.minHeight = '';
+        toggle.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('mousedown', closeOutside, true);
+    };
+    // Outside the button and the list. Not the row they sit in, which runs the width of the
+    // window: a click on the empty part of it beside the button has to close the list too.
+    const closeOutside = (e) => { if (!toggle.contains(e.target) && !panel.contains(e.target)) close(); };
+    toggle.addEventListener('click', () => {
+        if (!panel.hidden) return close();
+        panel.hidden = false;
+        // The window is as tall as what it holds, and unticking the last tag takes the example
+        // away, so the window shrank and cut the list off. While the list is open the window
+        // keeps its height, and is tall enough for the whole list.
+        const room = panel.getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 12;
+        stage.style.minHeight = `${Math.max(stage.offsetHeight, room)}px`;
+        toggle.setAttribute('aria-expanded', 'true');
+        document.addEventListener('mousedown', closeOutside, true);
+        find.focus();
+    });
+    // Escape closes the list, not the whole export
+    cell.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || panel.hidden) return;
+        e.stopPropagation();
+        close();
+        toggle.focus();
+    });
+
+    cell.append(toggle, panel);
+    sync();
+    return cell;
+};
+
 // Build the first stage: the filters, the card list, the example and the label choices
 const buildChoose = (kind) => {
     const k = KINDS[kind];
@@ -225,11 +326,19 @@ const buildChoose = (kind) => {
         refresh(kind);
     }));
     statusChips.forEach((c, i) => { c.querySelector('input').dataset.status = STATUSES[i]; });
-    const filters = el('div', 'export-filters');
+    // One line per filter, with its name in a column at the left
+    const filters = el('div', 'export-filters export-filter-rows');
     filters.append(
         filterGroup('Slices', sliceChips.length ? sliceChips : [el('span', 'export-empty-note', { text: 'No slices found' })]),
         filterGroup('Status', statusChips),
     );
+    // Only for a story map that has tags
+    if (session.tagNames.length) {
+        const tags = el('div', 'export-filter-group');
+        // Card tags, since Azure DevOps has a Tags heading of its own further down
+        tags.append(el('h3', 'export-section-title', { text: 'Card tags' }), tagsMenu(kind));
+        filters.append(tags);
+    }
 
     const example = el('div', 'export-example-section');
     example.dataset.export = 'example';
@@ -248,7 +357,7 @@ const buildChoose = (kind) => {
         });
         tasksOnly.append(checkbox, el('span', null, { text: 'Export task cards only' }),
             el('span', 'export-tasks-only-note', { text: `Leaves out ${count(session.otherCards, ['card', 'cards'])} in other colours with no status, such as notes and questions` }));
-        container.append(tasksOnly);
+        filters.append(filterGroup('Cards', [tasksOnly]));
     }
     // The card list comes straight after the filters that decide what is in it, so it is in view
     // without scrolling. The example and the tag choices follow.
@@ -392,7 +501,7 @@ const renderCards = (kind) => {
     const list = part(kind, 'cards');
     list.innerHTML = '';
     if (!session.cards.length) {
-        list.append(el('p', 'export-cards-empty', { text: 'No cards to export. Add some cards to the story map, or tick more releases and statuses above.' }));
+        list.append(el('p', 'export-cards-empty', { text: 'No cards to export. Add some cards to the story map, or tick more slices, statuses and card tags above.' }));
         return;
     }
     const head = el('div', 'export-card-row export-card-head');
@@ -432,7 +541,8 @@ const renderCounts = (kind) => {
 // Work the card list out again after a filter or a label choice changes
 const refresh = (kind) => {
     const session = sessions[kind];
-    session.cards = collectCards(state, { sliceIds: session.sliceIds, statuses: session.statuses, tasksOnly: session.tasksOnly });
+    session.cards = collectCards(state, { sliceIds: session.sliceIds, statuses: session.statuses, tasksOnly: session.tasksOnly, tags: tagsToExport(session) });
+    session.syncTags?.();
     renderExample(kind);
     renderCards(kind);
     renderCounts(kind);
@@ -454,11 +564,21 @@ const showStage = (kind, stage) => {
 };
 
 export const openExport = (kind) => {
-    const all = collectCards(state).length;
+    const everyCard = collectCards(state);
+    const all = everyCard.length;
+    // The tags on the cards, the most used first
+    const tagCounts = new Map();
+    everyCard.forEach(card => new Set(card.tags).forEach(tag => tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)));
+    const tagNames = [...tagCounts.keys()].sort((a, b) => tagCounts.get(b) - tagCounts.get(a) || a.localeCompare(b));
+    const untagged = tagNames.length ? everyCard.filter(card => !card.tags.length).length : 0;
     const taskCards = collectCards(state, { tasksOnly: true }).length;
     sessions[kind] = {
         sliceIds: new Set(state.slices.map(slice => slice.id)),
         statuses: new Set(STATUSES),
+        tagNames,
+        tagCounts,
+        untagged,
+        tags: new Set([...tagNames, ...(untagged ? [NO_TAG] : [])]),
         // Only the task cards to start with, so the notes and questions around them don't become
         // tickets. A story map with no task cards exports everything.
         taskCards,

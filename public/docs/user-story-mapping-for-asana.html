@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Turn an Asana project into a story map, through the Asana API or a CSV export, and send the cards back to Asana as tasks tagged with their slice and step.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"User story mapping for Asana","item":"https://storymaps.io/docs/user-story-mapping-for-asana"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User story mapping for Asana","description":"Turn an Asana project into a story map, through the Asana API or a CSV export, and send the cards back to Asana as tasks tagged with their slice and step.","url":"https://storymaps.io/docs/user-story-mapping-for-asana","inLanguage":"en","dateModified":"2026-12-06","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User story mapping for Asana","description":"Turn an Asana project into a story map, through the Asana API or a CSV export, and send the cards back to Asana as tasks tagged with their slice and step.","url":"https://storymaps.io/docs/user-story-mapping-for-asana","inLanguage":"en","dateModified":"2026-12-17","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -202,7 +202,7 @@
         <article class="docs-article">
             <div class="crumbs-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs">Docs</a></li><li><a href="/docs#connect-your-tools">Connect your tools</a></li></ol></nav></div>
             <h1>User story mapping for Asana</h1>
-            <p class="byline"><span>6 min read</span></p>
+            <p class="byline"><span>7 min read</span></p>
             <details class="toc-mobile"><summary>On this page</summary><nav><a href="#import-through-the-api">Import through the API</a>
             <a href="#import-a-csv-file">Import a CSV file</a>
             <a href="#review-the-import">Review the import</a>
@@ -315,21 +315,31 @@
 </figure>
 <ol class="steps"><li><span class="num">1</span><span><strong>Asana API</strong> creates the tasks in Asana for you.</span></li><li><span class="num">2</span><span><strong>Asana CSV</strong> downloads a file for you to import in Asana.</span></li></ol>
 <p>Choose <strong>Menu → Export → Asana</strong>, then one of them. Both start the same way:</p>
-<ol class="steps"><li><span class="num">1</span><span>Under <strong>Slices</strong>, tick the ones to send.</span></li><li><span class="num">2</span><span>Under <strong>Status</strong>, tick the statuses to send.</span></li><li><span class="num">3</span><span>Leave <strong>Export task cards only</strong> ticked to send the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</span></li><li><span class="num">4</span><span>Open <strong>Choose cards</strong> to untick single cards.</span></li><li><span class="num">5</span><span>Check <strong>What each card becomes</strong>. It shows one card and the task it turns into.</span></li><li><span class="num">6</span><span>Untick what you don't want to send with each task: <strong>Slice</strong>, <strong>Step</strong> or <strong>Card tags</strong>.</span></li></ol>
+<ol class="steps"><li><span class="num">1</span><span>Under <strong>Slices</strong>, tick the ones to send.</span></li><li><span class="num">2</span><span>Under <strong>Status</strong>, tick the statuses to send.</span></li><li><span class="num">3</span><span>Under <strong>Card tags</strong>, open the list and untick tags to narrow the export. <a href="#choose-the-cards-to-send">Choose the cards to send</a> covers each filter.</span></li><li><span class="num">4</span><span>Leave <strong>Export task cards only</strong> ticked to send the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</span></li><li><span class="num">5</span><span>Open <strong>Choose cards</strong> to untick single cards.</span></li><li><span class="num">6</span><span>Check <strong>What each card becomes</strong>. It shows one card and the task it turns into.</span></li><li><span class="num">7</span><span>Untick what you don't want to send with each task: <strong>Slice</strong>, <strong>Step</strong> or <strong>Card tags</strong>.</span></li></ol>
 <figure class="shot" style="max-width: 1314px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export.png?v=5339c48b" alt="This part is the same whichever way you export: one card and the task it becomes in Asana." width="876" height="675" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-dark.png?v=727e3700" alt="This part is the same whichever way you export: one card and the task it becomes in Asana." width="876" height="675" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export.png?v=97542360" alt="This part is the same whichever way you export: one card and the task it becomes in Asana." width="876" height="686" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-dark.png?v=6168888f" alt="This part is the same whichever way you export: one card and the task it becomes in Asana." width="876" height="686" loading="lazy">
 </div>
 <figcaption>This part is the same whichever way you export: one card and the task it becomes in Asana.</figcaption>
 </figure>
 <p>The description of each task holds the details of the card, then the slice, the step and a link back to the card. A card with a link of its own, such as the task it was imported from, keeps that link in the description too. Under <strong>Content</strong>, untick any part you don't want in the description: <strong>Details</strong>, <strong>Slice</strong>, <strong>Step</strong>, <strong>Link</strong> or <strong>Story map</strong>.</p>
+<h3 id="choose-the-cards-to-send">Choose the cards to send</h3>
+<p>The filters at the top of the export window narrow the cards that become tasks, and the count at the bottom of the window follows.</p>
+<figure class="shot" style="max-width: 1314px">
+<div class="shot-pic">
+<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export-filters.png?v=b6769ce3" alt="The filters, with the list of card tags open." width="876" height="423" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-filters-dark.png?v=bbe033f7" alt="The filters, with the list of card tags open." width="876" height="423" loading="lazy">
+</div>
+<figcaption>The filters, with the list of card tags open.</figcaption>
+</figure>
+<ul><li><strong>Slices</strong> ticks the slices to send. The number beside each is how many cards it holds.</li><li><strong>Status</strong> ticks the statuses to send.</li><li><strong>Card tags</strong> opens the list of tags on the story map, each with the number of cards that carry it. Every tag starts ticked. A card with several tags is sent when any of them is ticked, and <strong>cards with no tags</strong> has a tick box of its own. To send only the cards with one tag, click <strong>Untick all</strong> and tick that tag. The row shows only when the story map has tags.</li><li><strong>Cards</strong> holds <strong>Export task cards only</strong>, ticked to start with. It sends the yellow task cards and any card with a status. Untick it to send cards of every colour, such as notes and questions.</li><li><strong>Choose cards</strong> lists the cards the filters leave, so you can untick single ones.</li></ul>
 <h3 id="asana-api">Asana API</h3>
 <ol class="steps"><li><span class="num">1</span><span>Click <strong>Connect to Asana</strong>.</span></li><li><span class="num">2</span><span>Paste the <strong>Project Page URL</strong> and a <strong>Personal Access Token</strong>.</span></li><li><span class="num">3</span><span>Click <strong>Export to Asana</strong>.</span></li></ol>
 <figure class="shot" style="max-width: 1374px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export-api.png?v=09a2370f" alt="The Asana API window after you click Connect to Asana." width="916" height="499" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-api-dark.png?v=9d12232b" alt="The Asana API window after you click Connect to Asana." width="916" height="499" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export-api.png?v=c434e36a" alt="The Asana API window after you click Connect to Asana." width="916" height="499" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-api-dark.png?v=25ea3fe7" alt="The Asana API window after you click Connect to Asana." width="916" height="499" loading="lazy">
 </div>
 <figcaption>The Asana API window after you click Connect to Asana.</figcaption>
 </figure>
@@ -339,8 +349,8 @@
 <p>Click <strong>Download CSV</strong>, then import the file into your Asana project. The dialog shows the way: click the project name dropdown, then Import, then CSV.</p>
 <figure class="shot" style="max-width: 1374px">
 <div class="shot-pic">
-<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export-csv.png?v=59cf8a79" alt="The Asana CSV window, with Download CSV at the bottom." width="916" height="814" loading="lazy">
-<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-csv-dark.png?v=c8b21302" alt="The Asana CSV window, with Download CSV at the bottom." width="916" height="814" loading="lazy">
+<img class="only-light" src="/docs/img/user-story-mapping-for-asana-export-csv.png?v=89e79c0d" alt="The Asana CSV window, with Download CSV at the bottom." width="916" height="857" loading="lazy">
+<img class="only-dark" src="/docs/img/user-story-mapping-for-asana-export-csv-dark.png?v=a5929df6" alt="The Asana CSV window, with Download CSV at the bottom." width="916" height="857" loading="lazy">
 </div>
 <figcaption>The Asana CSV window, with Download CSV at the bottom.</figcaption>
 </figure>

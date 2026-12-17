@@ -329,7 +329,106 @@ test('an export starts with only the task cards, and one tick brings the rest in
   await expect(modal.locator('[data-export="count"]')).toHaveText('27 stories');
 });
 
-test('every tracker export lists blocked cards, and the Status filter can leave them out', async ({ page, createMap }) => {
+const taggedMap = `name: Tagged export
+steps:
+  - Browse Menu
+  - Pay
+slices:
+  - name: MVP
+    cards:
+      Browse Menu:
+        - name: Drink list
+          tags: [frontend, chrome]
+        - name: Search drinks
+          tags: [frontend]
+      Pay:
+        - name: Card payment
+          tags: [backend]
+        - name: Receipt
+        - name: Which cards do we take?
+          color: '#bef264'
+`;
+
+test('an export can be narrowed to the cards with chosen tags', async ({ page, createMap }) => {
+  await openMap(page, await createMap(taggedMap), 2);
+  await openExport(page, 'jira', 'exportJiraBtn');
+  const modal = page.locator('#jiraExportModal');
+  const toggle = modal.locator('.export-tags-toggle');
+  const count = modal.locator('[data-export="count"]');
+  const tag = (name) => modal.locator(`.export-tags input[data-tag="${name}"]`);
+
+  // Every tag starts ticked, so every card goes across
+  await expect(toggle).toHaveText('All 3 tags');
+  await expect(count).toHaveText('4 stories');
+
+  // The list: the tags with how many cards carry each, the most used first, then the cards with none
+  await toggle.click();
+  await expect(modal.locator('.export-tags .import-labels-option')).toHaveText(['frontend2', 'backend1', 'chrome1', 'cards with no tags1']);
+
+  // Only chrome: a card goes across when it has any ticked tag
+  await modal.getByRole('button', { name: 'Untick all', exact: true }).click();
+  await expect(count).toHaveText('No cards to export');
+  await expect(toggle).toHaveText('0 of 3 tags, untagged left out');
+  // With nothing to export the window has less to show, but the open list is not cut off
+  const fits = () => modal.evaluate(m => {
+    const panel = m.querySelector('.export-tags .import-labels-panel').getBoundingClientRect();
+    const body = m.querySelector('.export-tags').closest('.modal-body').getBoundingClientRect();
+    return panel.bottom <= body.bottom + 1;
+  });
+  expect(await fits()).toBe(true);
+  await tag('chrome').check();
+  await expect(toggle).toHaveText('1 of 3 tags, untagged left out');
+  await expect(count).toHaveText('1 story');
+  await expect(modal.locator('.export-example-card')).toContainText('Drink list');
+
+  // The cards with no tags have a tick box of their own
+  await tag('').check();
+  await expect(toggle).toHaveText('1 of 3 tags + untagged');
+  await expect(count).toHaveText('2 stories');
+
+  // A click anywhere else in the window closes the list
+  await modal.locator('.export-section-title', { hasText: 'Status' }).click();
+  await expect(modal.locator('.export-tags .import-labels-panel')).toBeHidden();
+  await toggle.click();
+  await expect(modal.locator('.export-tags .import-labels-panel')).toBeVisible();
+
+  // So does a click on the empty part of the row, beside the button
+  const rowBox = await modal.locator('.export-tags').boundingBox();
+  await page.mouse.click(rowBox.x + rowBox.width - 20, rowBox.y + 10);
+  await expect(modal.locator('.export-tags .import-labels-panel')).toBeHidden();
+  await toggle.click();
+  await expect(modal.locator('.export-tags .import-labels-panel')).toBeVisible();
+
+  // Escape closes the list and leaves the export open
+  await page.keyboard.press('Escape');
+  await expect(modal.locator('.export-tags .import-labels-panel')).toBeHidden();
+  await expect(modal).toBeVisible();
+
+  await toggle.click();
+  await modal.getByRole('button', { name: 'Tick all', exact: true }).click();
+  await expect(toggle).toHaveText('All 3 tags');
+  await expect(count).toHaveText('4 stories');
+
+  // The numbers follow the other filters: the question card has no tags, and counts once the
+  // cards of every colour go across
+  await expect(modal.locator('.export-tags .import-labels-none')).toHaveText('cards with no tags1');
+  await page.keyboard.press('Escape');
+  await modal.locator('[data-export="tasks-only"]').uncheck();
+  await toggle.click();
+  await expect(modal.locator('.export-tags .import-labels-none')).toHaveText('cards with no tags2');
+  await expect(count).toHaveText('5 stories');
+  if (process.env.SHOT_DIR) await modal.locator('.modal').screenshot({ path: `${process.env.SHOT_DIR}/export-tags.png` });
+});
+
+test('an export of a story map with no tags has no Tags row', async ({ page, createMap }) => {
+  await openMap(page, await createMap(trackerMap.replace('          tags: [frontend]\n', '')), 2);
+  await openExport(page, 'jira', 'exportJiraBtn');
+  const modal = page.locator('#jiraExportModal');
+  await expect(modal.locator('.export-filter-rows .export-section-title')).toHaveText(['Slices', 'Status']);
+  await expect(modal.locator('.export-tags')).toHaveCount(0);
+});
+
+test('every tracker export lists blocked cards, and the Status and Tags filters can leave cards out', async ({ page, createMap }) => {
   await openMap(page, await createMap(trackerMap), 2);
   const kinds = [
     ['jira', 'exportJiraProxyBtn', 'jiraProxyExportModal', 'To Do', '3 stories'],
@@ -343,6 +442,13 @@ test('every tracker export lists blocked cards, and the Status filter can leave 
   for (const [integration, itemId, modalId, status, total] of kinds) {
     await openExport(page, integration, itemId);
     const modal = page.locator(`#${modalId}`);
+    await expect(modal.locator('[data-export="count"]'), itemId).toHaveText(total);
+    // Every export can be narrowed by tag: without the cards that have no tags, one is left
+    await modal.locator('.export-tags-toggle').click();
+    await modal.locator('.export-tags input[data-tag=""]').uncheck();
+    await expect(modal.locator('[data-export="count"]'), itemId).toContainText(/^1 /);
+    await modal.locator('.export-tags input[data-tag=""]').check();
+    await page.keyboard.press('Escape');
     await expect(modal.locator('[data-export="count"]'), itemId).toHaveText(total);
     await modal.locator('.export-disclosure-summary', { hasText: 'Choose cards' }).click();
     const row = modal.locator('.export-card-row', { hasText: 'Waiting on the bank' });

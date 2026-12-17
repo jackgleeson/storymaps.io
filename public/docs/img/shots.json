@@ -508,7 +508,7 @@
   },
   "user-story-mapping-for-jira/export": {
     "width": 876,
-    "height": 619,
+    "height": 630,
     "callouts": []
   },
   "user-story-mapping-for-linear/review": {
@@ -518,7 +518,7 @@
   },
   "user-story-mapping-for-linear/export": {
     "width": 916,
-    "height": 796,
+    "height": 807,
     "callouts": []
   },
   "user-story-mapping-for-asana/review": {
@@ -528,7 +528,7 @@
   },
   "user-story-mapping-for-asana/export": {
     "width": 876,
-    "height": 675,
+    "height": 686,
     "callouts": []
   },
   "user-story-mapping-for-phabricator/review": {
@@ -538,7 +538,7 @@
   },
   "user-story-mapping-for-phabricator/export": {
     "width": 876,
-    "height": 614,
+    "height": 641,
     "callouts": []
   },
   "user-story-mapping-for-jira/import-api": {
@@ -583,7 +583,7 @@
   },
   "user-story-mapping-for-jira/export-csv": {
     "width": 916,
-    "height": 892,
+    "height": 903,
     "callouts": []
   },
   "user-story-mapping-for-jira/export-api": {
@@ -593,7 +593,7 @@
   },
   "user-story-mapping-for-asana/export-csv": {
     "width": 916,
-    "height": 814,
+    "height": 857,
     "callouts": []
   },
   "user-story-mapping-for-asana/export-api": {
@@ -755,7 +755,7 @@
   },
   "user-story-mapping-for-azure-devops/export": {
     "width": 876,
-    "height": 619,
+    "height": 630,
     "callouts": []
   },
   "user-story-mapping-for-azure-devops/export-api": {
@@ -765,7 +765,7 @@
   },
   "user-story-mapping-for-azure-devops/export-csv": {
     "width": 916,
-    "height": 842,
+    "height": 853,
     "callouts": []
   },
   "define-the-story-map-backbone/add-activity": {
@@ -1224,6 +1224,31 @@
   "define-the-story-map-backbone/user-chips": {
     "width": 520,
     "height": 222,
+    "callouts": []
+  },
+  "user-story-mapping-for-jira/export-filters": {
+    "width": 876,
+    "height": 423,
+    "callouts": []
+  },
+  "user-story-mapping-for-asana/export-filters": {
+    "width": 876,
+    "height": 423,
+    "callouts": []
+  },
+  "user-story-mapping-for-linear/export-filters": {
+    "width": 876,
+    "height": 423,
+    "callouts": []
+  },
+  "user-story-mapping-for-phabricator/export-filters": {
+    "width": 876,
+    "height": 423,
+    "callouts": []
+  },
+  "user-story-mapping-for-azure-devops/export-filters": {
+    "width": 876,
+    "height": 423,
     "callouts": []
   }
 }

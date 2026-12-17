@@ -18,9 +18,14 @@ export const labelSlug = (name) => String(name || '').trim().toLowerCase().repla
 export const TASK_COLOR = '#fef08a';
 export const isTaskCard = (story) => (story.color || TASK_COLOR).toLowerCase() === TASK_COLOR || !!story.status;
 
+// Stands for the cards with no tags in a set of tags to export
+export const NO_TAG = '\u0000none';
+
 // Every named card in the slices, release by release, then step by step from the left.
 // "tasksOnly" leaves out the cards of any other colour, so they don't become tickets.
-export const collectCards = (state, { sliceIds = null, statuses = null, tasksOnly = false } = {}) => {
+// `tags` is the set of tags to export: a card goes across when it carries any of them, and a card
+// with no tags when the set holds NO_TAG. Left out, cards are not chosen by tag at all.
+export const collectCards = (state, { sliceIds = null, statuses = null, tasksOnly = false, tags = null } = {}) => {
     const cards = [];
     state.slices.forEach(slice => {
         if (sliceIds && !sliceIds.has(slice.id)) return;
@@ -30,6 +35,8 @@ export const collectCards = (state, { sliceIds = null, statuses = null, tasksOnl
                 const status = story.status || 'none';
                 if (statuses && !statuses.has(status)) return;
                 if (tasksOnly && !isTaskCard(story)) return;
+                const own = (story.tags || []).filter(Boolean);
+                if (tags && !(own.length ? own.some(tag => tags.has(tag)) : tags.has(NO_TAG))) return;
                 cards.push({
                     id: story.id,
                     name: story.name.trim(),
@@ -39,7 +46,7 @@ export const collectCards = (state, { sliceIds = null, statuses = null, tasksOnl
                     status,
                     points: story.points ?? null,
                     color: story.color || null,
-                    tags: (story.tags || []).filter(Boolean),
+                    tags: own,
                     sliceName: (slice.name || '').trim(),
                     stepName: (column.name || '').trim(),
                 });
