@@ -1874,6 +1874,47 @@ html.dark-mode .map-stats-slice-count.map-stats-closed {
 .freeze-preview .freeze-activities { background: #93c5fd; }
 .freeze-preview .freeze-steps { background: #86efac; }
 
+/* The second section, for the labels at the left */
+.freeze-menu-title-second {
+    float: none;
+    clear: both;
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+}
+
+.freeze-option input[type="checkbox"] {
+    border-radius: 4px;
+}
+
+.freeze-option input[type="checkbox"]:checked {
+    border-color: var(--color-teal);
+    background: var(--color-teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+/* A small picture of the map: the label column in grey at the left, and the three top rows in
+   their colours beside it */
+.freeze-preview-side {
+    flex-direction: row;
+}
+
+.freeze-preview-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.freeze-preview-rows i {
+    width: 17px;
+}
+
+.freeze-preview-side .freeze-side {
+    width: 5px;
+    height: 16px;
+    background: var(--color-text-muted);
+}
+
 .freeze-menu-note {
     margin: 4px 10px 2px;
     font-size: 11px;
@@ -2701,6 +2742,92 @@ body.tour-active .log-stats {
     top: var(--freeze-top, 0px);
 }
 
+/* Frozen labels (src/features/freeze-labels.js). The labels at the left move by the distance
+   scrolled sideways, so they stay at the left edge of the map area. They are inside the zoomed
+   parts of the map, where position: sticky drifts. Where the browser can run an animation from
+   the scroll position it does the moving, and elsewhere the code sets --freeze-labels-x. */
+.freeze-labels .slice-label-container,
+.freeze-labels .row-label-container,
+.freeze-labels .steps-row-spacer,
+.freeze-labels .complete-slices-separator {
+    translate: var(--freeze-labels-x, 0px) 0;
+}
+
+/* Above the cards and their tags, which scroll under the labels, and below an open card menu */
+.freeze-labels .slice-label-container,
+.freeze-labels .row-label-container,
+.freeze-labels .steps-row-spacer {
+    z-index: 30;
+    background-color: var(--color-bg-page);
+}
+
+.freeze-labels .steps-row-spacer {
+    position: relative;
+}
+
+/* The shadow and the dark mode glow of a card reach a little above and below its row, so the
+   cover behind each label does too. It also covers the space the map area keeps at its left on
+   a phone, where the cards would show again past the labels, and a little more: Firefox can
+   leave the labels a pixel or two from the edge, and the cards showed in a thin line there. */
+.freeze-labels .slice-label-container::before,
+.freeze-labels .row-label-container::before,
+.freeze-labels .steps-row-spacer::before {
+    content: '';
+    position: absolute;
+    inset: -10px 0 -10px calc(-8px - var(--freeze-labels-gutter, 0px));
+    z-index: -1;
+    background-color: var(--color-bg-page);
+    pointer-events: none;
+}
+
+.freeze-labels-scroll.story-map-wrapper {
+    scroll-timeline: --map-scroll-x x;
+}
+
+.freeze-labels-scroll .slice-label-container,
+.freeze-labels-scroll .row-label-container,
+.freeze-labels-scroll .steps-row-spacer,
+.freeze-labels-scroll .complete-slices-separator {
+    animation: freeze-labels linear both;
+    animation-timeline: --map-scroll-x;
+    animation-range: var(--freeze-labels-from, 0px) var(--freeze-labels-to, 1px);
+}
+
+@keyframes freeze-labels {
+    from { translate: 0px 0; }
+    to { translate: var(--freeze-labels-max, 0px) 0; }
+}
+
+/* The shadow at the right of the stuck labels. Each label draws its own strip and reaches over
+   the space to the next label, so the shadow is one unbroken line down the map. */
+.freeze-labels.labels-stuck .slice-label-container::after,
+.freeze-labels.labels-stuck .row-label-container::after,
+.freeze-labels.labels-stuck .steps-row-spacer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 8px;
+    background: linear-gradient(to right, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0));
+    pointer-events: none;
+}
+
+/* Down over the space under a top row */
+.freeze-labels.labels-stuck .row-label-container::after {
+    bottom: -8px;
+}
+
+.freeze-labels.labels-stuck .steps-row-spacer::after {
+    bottom: -11px;
+}
+
+/* Up over the line and the space above a slice, and clear of the line at the right of the label */
+.freeze-labels.labels-stuck .slice-label-container::after {
+    top: -26px;
+    left: calc(100% + 1px);
+}
+
 /* The top rows always have the page colour behind them, frozen or not. Frozen, it hides the cards
    that scroll under them. Not frozen, it covers anything the browser has left on screen from the
    slices: Chrome can leave strips of the cards where they used to be when the top rows grow and
@@ -2719,8 +2846,8 @@ body.tour-active .log-stats {
     justify-content: flex-end;
 }
 
-/* Two or more users above one step are drawn as chips that share a line and wrap to the next, so
-   they don't push the activities and steps down the page. One user keeps the full card.
+/* Two or more users above one step are drawn as chips, short cards one above the other, so
+   they don't push the activities and steps far down the page. One user keeps the full card.
    src/ui/ui.js sets .user-chips on the cell (no :has() inside the map, see .slice-name-dimmed). */
 .users-row .story-column.user-chips {
     flex-direction: row;
@@ -2736,7 +2863,9 @@ body.tour-active .log-stats {
     min-height: 28px;
     min-width: 0;
     padding: 4px 8px;
-    /* One chip per line where the browser can't size a text box to its words (see below) */
+    /* One chip per line, the width of the step. A chip as wide as its name needs a text box that
+       sizes to its words, which only some browsers have, so the Users row was a different height
+       from one browser to the next and people sharing a story map saw it at different places. */
     flex: 1 1 100%;
 }
 
@@ -2748,27 +2877,6 @@ body.tour-active .log-stats {
 .user-chips .story-text,
 .user-chips .story-text-preview {
     font-size: 13px;
-}
-
-/* A chip is as wide as its name, up to the width of the step */
-@supports (field-sizing: content) {
-    .user-chips .story-card {
-        flex: 0 1 auto;
-        max-width: 100%;
-    }
-
-    .user-chips .story-text {
-        field-sizing: content;
-        width: auto;
-        min-width: 3ch;
-        max-width: 100%;
-    }
-}
-
-/* A user of a partial is shown as plain text, which every browser sizes to its words */
-.partial-map-preview-col.user-chips .story-card {
-    flex: 0 1 auto;
-    max-width: 100%;
 }
 
 /* A new chip keeps to one line while it shows its hint, so the row doesn't grow and shrink again
@@ -5431,13 +5539,18 @@ html.dark-mode .welcome-about-dark {
     .steps-row-spacer,
     .slice-label-container,
     .row-label-container {
-        width: 50px;
+        width: 56px;
         padding-right: 8px;
     }
 
     .slice-label,
     .row-type-label {
         font-size: 9px;
+    }
+
+    /* ACTIVITIES is the widest label, and has to end short of the first card */
+    .row-type-label {
+        letter-spacing: 0;
     }
 
     .step,
@@ -10256,8 +10369,8 @@ html.dark-mode .step-drag-handle {
 
 /* Row type labels — bright and legible on dark surface */
 html.dark-mode .row-type-label {
-    color: #94a3b8;
-    text-shadow: 0 0 8px rgba(148, 163, 184, 0.3);
+    color: #cbd5e1;
+    text-shadow: 0 0 8px rgba(203, 213, 225, 0.3);
 }
 html.dark-mode .empty-backbone-row .row-type-label {
     color: #64748b;
@@ -10596,6 +10709,17 @@ html.dark-mode .slice-drag-handle {
     color: #94a3b8;
 }
 
+/* The goal and target date icon under a slice name was too dim to see */
+html.dark-mode .slice-info {
+    border-color: #64748b;
+    color: #cbd5e1;
+}
+html.dark-mode .slice-info:hover,
+html.dark-mode .slice-info:focus-visible {
+    border-color: var(--color-teal);
+    color: var(--color-teal);
+}
+
 /* Slice collapsed label */
 html.dark-mode .slice-collapsed .slice-label-container,
 html.dark-mode .slice-peeking .slice-label-container {
@@ -10836,7 +10960,7 @@ html.dark-mode .notes-close:hover {
 
 /* Slice label — readable on dark bg */
 html.dark-mode .slice-label {
-    color: #94a3b8;
+    color: #cbd5e1;
 }
 html.dark-mode .slice-label-empty::before {
     color: #64748b;

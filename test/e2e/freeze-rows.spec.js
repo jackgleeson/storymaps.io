@@ -177,7 +177,8 @@ for (const stuck of [false, true]) {
     const onScreen = await cardTop();
     await page.keyboard.type('Barista', { delay: 20 });
     await expect(page.locator('.users-row .story-text').nth(1)).toHaveValue('Barista');
-    if (stuck) expect(await cardTop()).toBe(onScreen);
+    // To the pixel or one off: the card sits at a fraction of a pixel, which rounds either way
+    if (stuck) expect(Math.abs(await cardTop() - onScreen)).toBeLessThanOrEqual(1);
     else expect(await scrollTop()).toBe(before);
     const afterTyping = await scrollTop();
 

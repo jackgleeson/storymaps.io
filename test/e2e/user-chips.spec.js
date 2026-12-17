@@ -26,7 +26,7 @@ slices:
 
 const users = (page, column) => page.locator('.users-row .story-column').nth(column);
 
-test('two or more users above a step share a line as chips, and one user keeps the full card', async ({ page, createMap }, testInfo) => {
+test('two or more users above a step are chips, one to a line, and one user keeps the full card', async ({ page, createMap }, testInfo) => {
   await openMap(page, await createMap(MAP));
   await expect(users(page, 0)).toHaveClass(/user-chips/);
   await expect(users(page, 1)).not.toHaveClass(/user-chips/);
@@ -34,14 +34,13 @@ test('two or more users above a step share a line as chips, and one user keeps t
   const boxes = await users(page, 0).locator('.story-card').evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(b => ({ top: Math.round(b.top), left: Math.round(b.left), height: Math.round(b.height), right: Math.round(b.right) })));
   const single = await users(page, 1).locator('.story-card').boundingBox();
   const cell = await users(page, 0).boundingBox();
-  expect(boxes[0].top, 'the first two chips share a line').toBe(boxes[1].top);
-  expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
+  // One chip to a line, each the width of the step, so the row is the same height in every browser
+  expect(boxes[1].top, 'the second chip is under the first').toBeGreaterThanOrEqual(boxes[0].top + boxes[0].height);
   for (const box of boxes) {
     expect(box.height).toBeLessThan(single.height / 2);
-    expect(box.right, 'a chip stays inside its step').toBeLessThanOrEqual(Math.round(cell.x + cell.width));
+    expect(Math.abs(box.left - Math.round(cell.x)), 'a chip starts at the left of its step').toBeLessThanOrEqual(1);
+    expect(Math.abs(box.right - Math.round(cell.x + cell.width)), 'a chip is as wide as its step').toBeLessThanOrEqual(1);
   }
-  // Three chips take less room than the one full card beside them
-  expect(boxes.at(-1).top + boxes.at(-1).height - boxes[0].top).toBeLessThanOrEqual(Math.round(single.height));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/chips-${testInfo.project.name}.png`, clip: { x: 0, y: 60, width: 700, height: 420 } });
 });
 
@@ -58,7 +57,7 @@ test('a chip can be renamed, and a second user turns a full card into chips', as
   await expect(users(page, 1)).toHaveClass(/user-chips/);
 });
 
-test('a chip can be dragged to another place on its line', async ({ page, createMap, pullMap }) => {
+test('a chip can be dragged to another place above its step', async ({ page, createMap, pullMap }) => {
   const id = await createMap(MAP);
   await openMap(page, id);
   const names = () => users(page, 0).locator('.story-text').evaluateAll(els => els.map(e => e.value));

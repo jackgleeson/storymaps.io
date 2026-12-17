@@ -7,6 +7,7 @@ import { showToast } from '/src/core/modals.js';
 import { cardHash, cardFromHash, isCardHash } from '/src/core/slice-hash.js';
 import { mapLinkUrl, copyLink, animateScroll } from '/src/features/slice-links.js';
 import { frozenRowsHeight } from '/src/features/freeze-rows.js';
+import { frozenLabelsWidth } from '/src/features/freeze-labels.js';
 import { openExpandModal, getExpandedItem } from '/src/features/card-expand.js';
 
 // Every card in the map: the user and activity rows, the slices, and the partial maps. Cards in a
@@ -68,7 +69,7 @@ const revealCard = (cardId) => {
     // The user and activity rows are among the rows kept in view, so nothing covers them
     const topLimit = view.top + padding + (el.dataset.rowType ? 0 : frozenRowsHeight());
     const bottomLimit = view.bottom - 120;
-    const leftLimit = view.left + padding;
+    const leftLimit = view.left + padding + frozenLabelsWidth();
     const rightLimit = view.right - padding;
     let top = wrapper.scrollTop;
     let left = wrapper.scrollLeft;

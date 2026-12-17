@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://storymaps.io/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/tour</loc>
@@ -94,7 +94,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/define-the-story-map-backbone</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/add-tasks-to-a-story-map</loc>
@@ -174,7 +174,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/change-the-story-map-view</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/search-and-filter-a-story-map</loc>
@@ -258,7 +258,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/story-map-glossary</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli</loc>

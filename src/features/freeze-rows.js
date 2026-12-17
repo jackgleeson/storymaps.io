@@ -1,5 +1,6 @@
 // Storymaps.io — AGPL-3.0 — see LICENCE for details
-// Freeze the steps row, and optionally activities and users, while scrolling down.
+// Freeze the steps row, and optionally activities and users, while scrolling down. The same menu
+// holds the switch for the labels at the left (src/features/freeze-labels.js).
 // The choice is saved per browser, like dark mode, and never touches the map itself.
 //
 // The top rows sit in their own part of the map (src/ui/map-top.js), which isn't zoomed, so it
@@ -9,6 +10,7 @@
 import { dom } from '/src/ui/dom.js';
 import { mapTop } from '/src/ui/map-top.js';
 import { FREEZE_MODES, normalizeFreezeMode } from '/src/core/freeze-rows.js';
+import * as freezeLabels from '/src/features/freeze-labels.js';
 
 const STORAGE_KEY = 'freezeRows';
 
@@ -81,7 +83,9 @@ export const frozenRowsHeight = () => {
 const isMenuOpen = () => !dom.freezeMenu.hidden;
 
 const syncControls = () => {
-    dom.toggleFreezeBtn.classList.toggle('active', mode !== 'off');
+    dom.toggleFreezeBtn.classList.toggle('active', mode !== 'off' || freezeLabels.isFreezeLabelsOn());
+    const labels = dom.freezeMenu.querySelector('input[name="freezeLabels"]');
+    if (labels) labels.checked = freezeLabels.isFreezeLabelsOn();
     dom.freezeMenu.querySelectorAll('input[name="freezeRows"]').forEach(input => {
         input.checked = input.value === mode;
     });
@@ -114,6 +118,7 @@ export const init = () => {
     if (!map || !wrapper || !dom.toggleFreezeBtn || !dom.freezeMenu) return;
 
     mode = readMode();
+    freezeLabels.init();
     syncControls();
 
     // Render replaces the rows, and zoom changes the map's inline style
@@ -139,6 +144,10 @@ export const init = () => {
     });
     dom.freezeMenu.addEventListener('change', (e) => {
         if (e.target.name === 'freezeRows') setFreezeMode(e.target.value);
+        if (e.target.name === 'freezeLabels') {
+            freezeLabels.setFreezeLabels(e.target.checked);
+            syncControls();
+        }
     });
     dom.freezeMenu.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
