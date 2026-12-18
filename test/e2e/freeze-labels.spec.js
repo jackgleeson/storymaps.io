@@ -134,3 +134,38 @@ test('where the browser cannot run an animation from the scroll position, the la
   await scrollRight(page, 200);
   await stuck(page);
 });
+
+// A complete slice shows its name in a banner in the row, not in the label at the left
+const COMPLETE_MAP = WIDE_MAP + `  - name: Pilot
+    collapsed: true
+    cards:
+      Step 1:
+        - name: Shipped card
+          status: done
+`;
+
+test('the banner of a complete slice stays beside the labels while scrolling sideways', async ({ page, createMap }) => {
+  const id = await createMap(COMPLETE_MAP);
+  await openMap(page, id, 16);
+  const banner = page.locator('#storyMap .slice-completed-banner');
+  await expect(banner).toContainText('Pilot');
+  const gap = () => page.evaluate(() => {
+    const label = [...document.querySelectorAll('#storyMap .slice-label-container')].pop().getBoundingClientRect();
+    return document.querySelector('#storyMap .slice-completed-banner').getBoundingClientRect().left - label.right;
+  });
+  const before = await gap();
+  await scrollRight(page, 900);
+  await stuck(page);
+  await expect(banner).toBeInViewport();
+  expect(Math.abs(await gap() - before)).toBeLessThan(1.5);
+  await expect(page.locator('#storyMap .complete-slices-separator > span')).toBeInViewport();
+
+  // Scrolled until the slices end at the right of the map area, the banner is still inside it
+  await page.locator('#storyMapWrapper').evaluate(el => {
+    const slice = document.querySelector('#storyMap .slice-container').getBoundingClientRect();
+    el.scrollLeft += slice.right - el.getBoundingClientRect().right;
+  });
+  await stuck(page);
+  await expect(banner).toBeInViewport({ ratio: 1 });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/fl-complete.png` });
+});

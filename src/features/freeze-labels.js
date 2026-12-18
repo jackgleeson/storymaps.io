@@ -50,7 +50,7 @@ const clear = (wrapper) => {
     stickAt = null;
     travel = 0;
     wrapper.classList.remove('freeze-labels', 'freeze-labels-scroll', 'labels-stuck');
-    for (const name of ['from', 'to', 'max', 'x', 'gutter']) wrapper.style.removeProperty(`--freeze-labels-${name}`);
+    for (const name of ['from', 'to', 'max', 'x', 'gutter', 'room']) wrapper.style.removeProperty(`--freeze-labels-${name}`);
 };
 
 // Work out where the labels start to stick and how far they can go. Runs after every render,
@@ -75,6 +75,8 @@ const update = () => {
 
     wrapper.classList.add('freeze-labels');
     wrapper.style.setProperty('--freeze-labels-gutter', `${gutter / zoom}px`);
+    // The width left beside the stuck labels, for the banner of a complete slice
+    wrapper.style.setProperty('--freeze-labels-room', `${Math.max(0, (wrapper.clientWidth - gutter) / zoom - label.offsetWidth)}px`);
     wrapper.classList.toggle('freeze-labels-scroll', scrollDriven);
     if (scrollDriven) {
         wrapper.style.setProperty('--freeze-labels-from', `${stickAt}px`);

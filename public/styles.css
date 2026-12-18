@@ -2711,6 +2711,7 @@ body.tour-active .log-stats {
    the first complete slice as the line under it, so every line between slices is the same */
 .complete-slices-separator {
     margin-top: 36px;
+    line-height: 16px;
     width: fit-content;
     min-width: 100%;
     font-size: 11px;
@@ -2749,8 +2750,21 @@ body.tour-active .log-stats {
 .freeze-labels .slice-label-container,
 .freeze-labels .row-label-container,
 .freeze-labels .steps-row-spacer,
-.freeze-labels .complete-slices-separator {
+.freeze-labels .complete-slices-separator > span,
+.freeze-labels .slice-completed-banner {
     translate: var(--freeze-labels-x, 0px) 0;
+}
+
+/* The Complete heading is as wide as the map, so moving all of it would make the map wider
+   with every pixel scrolled. Only the word moves. */
+.freeze-labels .complete-slices-separator > span {
+    display: inline-block;
+}
+
+/* The banner of a complete or closed slice stays beside the labels, and is never wider than
+   the part of the map area left beside them, so it cannot be pushed past the end of the map */
+.freeze-labels .slice-completed-banner {
+    max-width: min(100%, var(--freeze-labels-room, 100%));
 }
 
 /* Above the cards and their tags, which scroll under the labels, and below an open card menu */
@@ -2787,7 +2801,8 @@ body.tour-active .log-stats {
 .freeze-labels-scroll .slice-label-container,
 .freeze-labels-scroll .row-label-container,
 .freeze-labels-scroll .steps-row-spacer,
-.freeze-labels-scroll .complete-slices-separator {
+.freeze-labels-scroll .complete-slices-separator > span,
+.freeze-labels-scroll .slice-completed-banner {
     animation: freeze-labels linear both;
     animation-timeline: --map-scroll-x;
     animation-range: var(--freeze-labels-from, 0px) var(--freeze-labels-to, 1px);
@@ -2826,6 +2841,11 @@ body.tour-active .log-stats {
 .freeze-labels.labels-stuck .slice-label-container::after {
     top: -26px;
     left: calc(100% + 1px);
+}
+
+/* The first complete slice also reaches up over the Complete heading and the space above it */
+.freeze-labels.labels-stuck .complete-slices-separator + .slice-container .slice-label-container::after {
+    top: -72px;
 }
 
 /* The top rows always have the page colour behind them, frozen or not. Frozen, it hides the cards
