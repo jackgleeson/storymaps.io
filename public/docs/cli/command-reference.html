@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Every Storymaps CLI command and option, from init, pull, diff and push to status, log, lock, backups, validate, convert and the project commands.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"CLI","item":"https://storymaps.io/docs/cli"},{"@type":"ListItem","position":3,"name":"Command reference","item":"https://storymaps.io/docs/cli/command-reference"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Story map CLI command reference","description":"Every Storymaps CLI command and option, from init, pull, diff and push to status, log, lock, backups, validate, convert and the project commands.","url":"https://storymaps.io/docs/cli/command-reference","inLanguage":"en","dateModified":"2026-11-24","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Story map CLI command reference","description":"Every Storymaps CLI command and option, from init, pull, diff and push to status, log, lock, backups, validate, convert and the project commands.","url":"https://storymaps.io/docs/cli/command-reference","inLanguage":"en","dateModified":"2026-12-20","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -188,18 +188,19 @@
 <p><code>storymaps &lt;command&gt;</code> works on story maps: one, named with <code>-f</code> or a link, or every story map in the project folder. <code>storymaps project &lt;command&gt;</code> changes the project itself.</p>
 <p>With no <code>-f</code> or link, a project in reach wins: the folder named with <code>--dir</code>, a <code>storymaps</code> folder below you, or project files in the folder you're in. With no project in reach, <code>storymap.yml</code> means one story map. See <a href="/docs/cli/pull-a-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Pull</span> a project</a>.</p>
 <h2 id="questions-and-passwords">Questions and passwords</h2>
-<p>Questions are only asked in a terminal. <code>-y, --yes</code> takes the usual answer, and <code>--force</code> answers the questions that guard against overwriting or removing something. Passwords are typed, remembered after an unlock, or taken from <code>STORYMAPS_PASSWORD</code>. See <a href="/docs/cli/use-the-cli-in-scripts-and-ci" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Use</span> the CLI in scripts and CI</a>.</p>
+<p>The CLI only stops to ask before it overwrites or removes something, and <code>--force</code> goes ahead without asking. Passwords are typed, remembered after an unlock, or taken from <code>STORYMAPS_PASSWORD</code>. See <a href="/docs/cli/use-the-cli-in-scripts-and-ci" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Use</span> the CLI in scripts and CI</a>.</p>
 <h2 id="storymaps-init"><code>storymaps init</code></h2>
 <p>Makes a new <code>storymap.yml</code> in the folder you're in, and the story map on the server. Never joins a project. See <a href="/docs/cli/create-a-story-map-from-the-terminal" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Create</span> a story map from the terminal</a>.</p>
 <p class="ref-label">Syntax</p>
 <figure class="term ref-block">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd>storymaps init [-s &lt;site&gt;]</span></pre>
+<pre><span class="term-cmd" data-cmd>storymaps init [-s &lt;site&gt;] [--force]</span></pre>
 </figure>
 <p class="ref-label">Options</p>
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead>
-<tbody><tr><td><code>-s, --site &lt;site&gt;</code></td><td>The server to make it on, such as <code>storymaps.yourcompany.com</code>, <code>localhost:3000</code> or <code>http://192.168.0.20:8080</code>. A server on your computer names its port. storymaps.io if left out.</td></tr></tbody>
+<tbody><tr><td><code>-s, --site &lt;site&gt;</code></td><td>The server to make it on, such as <code>storymaps.yourcompany.com</code>, <code>localhost:3000</code> or <code>http://192.168.0.20:8080</code>. A server on your computer names its port. storymaps.io if left out.</td></tr>
+<tr><td><code>--force</code></td><td>Overwrite a <code>storymap.yml</code> that is already there, without asking.</td></tr></tbody>
 </table></div>
 <p class="ref-label">Examples</p>
 <figure class="term ref-block">
@@ -229,7 +230,7 @@
 <p class="ref-label">Syntax</p>
 <figure class="term ref-block">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd>storymaps pull [target] [-f &lt;path&gt;] [--dir &lt;folder&gt;] [--force] [--yes]</span></pre>
+<pre><span class="term-cmd" data-cmd>storymaps pull [target] [-f &lt;path&gt;] [--dir &lt;folder&gt;] [--force]</span></pre>
 </figure>
 <p class="ref-label">Options</p>
 <div class="table-wrap"><table>
@@ -237,8 +238,7 @@
 <tbody><tr><td><code>target</code></td><td>A story map, or a project link such as <code>storymaps.io/p/k8f2m9xq</code>.</td></tr>
 <tr><td><code>-f, --file &lt;path&gt;</code></td><td>The file to write, for one story map. <code>storymap.yml</code> if left out.</td></tr>
 <tr><td><code>--dir &lt;folder&gt;</code></td><td>The project folder. <code>storymaps</code> if left out.</td></tr>
-<tr><td><code>--force</code></td><td>Overwrite files without asking.</td></tr>
-<tr><td><code>-y, --yes</code></td><td>Take the usual answers, such as just the story map for a link to one in a project.</td></tr></tbody>
+<tr><td><code>--force</code></td><td>Overwrite files without asking.</td></tr></tbody>
 </table></div>
 <p class="ref-label">Examples</p>
 <figure class="term ref-block">
@@ -484,38 +484,36 @@
 <pre><span class="term-out term-comment"># Add a new story map to the project</span><span class="term-cmd" data-cmd>storymaps project add --name &quot;Barista Screen&quot;</span><span class="term-out"> </span><span class="term-out term-comment"># Add a story map that already exists</span><span class="term-cmd" data-cmd>storymaps project add storymaps.io/abc12345</span></pre>
 </figure>
 <h2 id="storymaps-project-lock"><code>storymaps project lock</code></h2>
-<p>Locks the project, or the project and its story maps, the same two choices as in the app. See <a href="/docs/cli/lock-and-unlock-a-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Lock</span> and unlock a project</a>.</p>
+<p>Locks the project, or with <code>--maps</code> the project and its story maps, the same two choices as in the app. See <a href="/docs/cli/lock-and-unlock-a-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Lock</span> and unlock a project</a>.</p>
 <p class="ref-label">Syntax</p>
 <figure class="term ref-block">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd>storymaps project lock [--maps] [--yes] [--dir &lt;folder&gt;] [--project &lt;link&gt;]</span></pre>
+<pre><span class="term-cmd" data-cmd>storymaps project lock [--maps] [--dir &lt;folder&gt;] [--project &lt;link&gt;]</span></pre>
 </figure>
 <p class="ref-label">Options</p>
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead>
-<tbody><tr><td><code>--maps</code></td><td>Lock the story maps that aren't locked too, without asking. On a locked project, lock only those.</td></tr>
-<tr><td><code>-y, --yes</code></td><td>Take the usual answer: the project alone.</td></tr>
+<tbody><tr><td><code>--maps</code></td><td>Lock the story maps that aren't locked too. On a locked project, lock only those.</td></tr>
 <tr><td><code>--dir &lt;folder&gt;</code></td><td>The project folder. <code>storymaps</code> if left out.</td></tr>
 <tr><td><code>--project &lt;link&gt;</code></td><td>The project, when there's no project folder.</td></tr></tbody>
 </table></div>
 <p class="ref-label">Examples</p>
 <figure class="term ref-block">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the commands"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-out term-comment"># Lock the project. It asks what to lock and for the password</span><span class="term-cmd" data-cmd>storymaps project lock</span><span class="term-out"> </span><span class="term-out term-comment"># Lock the project and its story maps without asking</span><span class="term-cmd" data-cmd>storymaps project lock --maps</span></pre>
+<pre><span class="term-out term-comment"># Lock the project. It asks for the password</span><span class="term-cmd" data-cmd>storymaps project lock</span><span class="term-out"> </span><span class="term-out term-comment"># Lock the project and its story maps</span><span class="term-cmd" data-cmd>storymaps project lock --maps</span></pre>
 </figure>
 <h2 id="storymaps-project-unlock"><code>storymaps project unlock</code></h2>
 <p>Unlocks the project for you alone, or takes its lock off for everyone.</p>
 <p class="ref-label">Syntax</p>
 <figure class="term ref-block">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd>storymaps project unlock [--remove] [--maps] [--yes] [--dir &lt;folder&gt;] [--project &lt;link&gt;]</span></pre>
+<pre><span class="term-cmd" data-cmd>storymaps project unlock [--remove] [--maps] [--dir &lt;folder&gt;] [--project &lt;link&gt;]</span></pre>
 </figure>
 <p class="ref-label">Options</p>
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead>
 <tbody><tr><td><code>--remove</code></td><td>Take the lock off for everyone.</td></tr>
 <tr><td><code>--maps</code></td><td>Also unlock the story maps that use the project password, or with <code>--remove</code>, take their locks off.</td></tr>
-<tr><td><code>-y, --yes</code></td><td>Take the usual answers: the project only, and the story map locks kept.</td></tr>
 <tr><td><code>--dir &lt;folder&gt;</code></td><td>The project folder. <code>storymaps</code> if left out.</td></tr>
 <tr><td><code>--project &lt;link&gt;</code></td><td>The project, when there's no project folder.</td></tr></tbody>
 </table></div>

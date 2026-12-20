@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Run storymaps init to make a new story map as a storymap.yml file, registered on the server and ready to edit, push and open in the browser.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"CLI","item":"https://storymaps.io/docs/cli"},{"@type":"ListItem","position":3,"name":"Create a story map from the terminal","item":"https://storymaps.io/docs/cli/create-a-story-map-from-the-terminal"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Create a user story map from the terminal","description":"Run storymaps init to make a new story map as a storymap.yml file, registered on the server and ready to edit, push and open in the browser.","url":"https://storymaps.io/docs/cli/create-a-story-map-from-the-terminal","inLanguage":"en","dateModified":"2026-11-30","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Create a user story map from the terminal","description":"Run storymaps init to make a new story map as a storymap.yml file, registered on the server and ready to edit, push and open in the browser.","url":"https://storymaps.io/docs/cli/create-a-story-map-from-the-terminal","inLanguage":"en","dateModified":"2026-12-20","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -159,7 +159,7 @@
 <p>With no connection, the file is still made, and the CLI says so:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init</span><span class="term-out term-ok">Created storymap.yml</span><span class="term-out term-dim">Tip: run &quot;storymaps push&quot; to upload the map when you're ready to sync.</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init</span><span class="term-out term-ok">Created storymap.yml</span><span class="term-out term-dim">Not created on the server. Run storymaps push to create it.</span></pre>
 </figure>
 <p>The first push makes the story map on the server, adds its <code>id</code> to the file, and prints its link:</p>
 <figure class="term">

@@ -274,7 +274,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/create-a-story-map-from-the-terminal</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/open-a-story-map-in-the-browser</loc>
@@ -298,19 +298,19 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/pull-a-project</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/push-changes-to-a-project</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/start-a-project-from-the-terminal</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/lock-and-unlock-a-project</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/check-story-map-progress</loc>
@@ -326,7 +326,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/back-up-and-restore-from-the-terminal</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/validate-and-convert-story-map-files</loc>
@@ -334,7 +334,7 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/hand-a-story-map-to-an-ai-coding-agent</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/update-a-story-map-with-an-ai-agent</loc>
@@ -346,11 +346,11 @@
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/use-the-cli-in-scripts-and-ci</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/docs/cli/command-reference</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://storymaps.io/developers</loc>
