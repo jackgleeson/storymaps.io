@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Point the Storymaps CLI at your own Storymaps.io server with a link, --site or the site line in storymap.yml.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"CLI","item":"https://storymaps.io/docs/cli"},{"@type":"ListItem","position":3,"name":"Use the CLI with your own server","item":"https://storymaps.io/docs/cli/use-the-cli-with-your-own-server"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Story map CLI for a self-hosted server","description":"Point the Storymaps CLI at your own Storymaps.io server with a link, --site or the site line in storymap.yml.","url":"https://storymaps.io/docs/cli/use-the-cli-with-your-own-server","inLanguage":"en","dateModified":"2026-11-12","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Story map CLI for a self-hosted server","description":"Point the Storymaps CLI at your own Storymaps.io server with a link, --site or the site line in storymap.yml.","url":"https://storymaps.io/docs/cli/use-the-cli-with-your-own-server","inLanguage":"en","dateModified":"2026-12-20","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -143,6 +143,7 @@
             <a href="#a-new-story-map">A new story map</a>
             <a href="#a-server-on-your-computer">A server on your computer</a>
             <a href="#any-other-address">Any other address</a>
+            <a href="#an-older-server">An older server</a>
             <a href="#in-the-server-logs">In the server logs</a></nav></details>
 <p>The CLI works with any Storymaps.io server, such as one your company runs. It goes to storymaps.io unless it's told otherwise.</p>
 <h2 id="name-the-server-in-the-link">Name the server in the link</h2>
@@ -162,17 +163,20 @@
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
 <pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init --site storymaps.yourcompany.com</span></pre>
 </figure>
+<p><code>storymaps project init</code> takes <code>--site</code> the same way, to start a project there.</p>
 <h2 id="a-server-on-your-computer">A server on your computer</h2>
 <p>A server on your own computer always names its port, such as <code>localhost:3000</code>. It's reached over <code>http</code>:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init --site localhost:3000</span><span class="term-out term-ok">Created storymap.yml (map ID: abc12345)</span><span class="term-out">http://localhost:3000/abc12345</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init --site localhost:3000</span><span class="term-out term-ok">Created My Story Map: http://localhost:3000/abc12345</span><span class="term-out">Wrote storymap.yml</span></pre>
 </figure>
-<p>The file then says <code>site: localhost:3000</code>, so every command finds the server. <code>localhost</code> on its own stops with a message asking for the port, so a command never goes to a port you didn't choose.</p>
+<p>The file then says <code>site: localhost:3000</code>, so every command finds the server. <code>localhost</code> on its own stops with <strong>The site localhost needs its port, such as localhost:3000.</strong> A command never goes to a port you didn't choose.</p>
 <h2 id="any-other-address">Any other address</h2>
-<p>Give the whole address, such as <code>--site http://192.168.0.20:8080</code> or <code>--site https://localhost:8443</code>. The file names it in full, so every command after it uses the same address.</p>
+<p>Give the site in full, such as <code>--site http://192.168.0.20:8080</code> or <code>--site https://localhost:8443</code>. The file names it in full, so every command after it uses the same address.</p>
+<h2 id="an-older-server">An older server</h2>
+<p>A server that hasn't been updated may not take backups or project changes from the CLI. The CLI says so, such as <strong>This server does not take backups from the CLI yet. Make the backup in the app, or update the server</strong>.</p>
 <h2 id="in-the-server-logs">In the server logs</h2>
-<p>Each request from the CLI names it and its version, such as <code>storymaps-cli/1.4.2</code>, so the server logs can tell the CLI apart from other scripts.</p>
+<p>Each request from the CLI names it and its version, such as <code>storymaps-cli/1.6.0</code>, so the server logs can tell the CLI apart from other scripts.</p>
             <nav class="pager" aria-label="Previous and next">
                 <a class="prev" href="/docs/cli/update-a-story-map-with-an-ai-agent"><span>Previous section: Build with AI</span>Update a story map with an AI agent</a>
                 <a class="next" href="/docs/cli/use-the-cli-in-scripts-and-ci"><span>Next section: Reference</span>Use the CLI in scripts and CI</a>
@@ -184,6 +188,7 @@
             <a href="#a-new-story-map">A new story map</a>
             <a href="#a-server-on-your-computer">A server on your computer</a>
             <a href="#any-other-address">Any other address</a>
+            <a href="#an-older-server">An older server</a>
             <a href="#in-the-server-logs">In the server logs</a>
         </nav>
     </main>

@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pull a user story map as YAML - Storymaps CLI docs</title>
-    <meta name="description" content="Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the browser.">
+    <meta name="description" content="Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the app.">
     <link rel="canonical" href="https://storymaps.io/docs/cli/pull-a-story-map">
     <meta property="og:title" content="Pull a user story map as YAML - Storymaps CLI docs">
-    <meta property="og:description" content="Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the browser.">
+    <meta property="og:description" content="Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the app.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://storymaps.io/docs/cli/pull-a-story-map">
     <meta property="og:image" content="https://storymaps.io/resources/screenshot.png">
@@ -17,10 +17,10 @@
     <meta property="og:site_name" content="Storymaps.io">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Pull a user story map as YAML - Storymaps CLI docs">
-    <meta name="twitter:description" content="Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the browser.">
+    <meta name="twitter:description" content="Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the app.">
     <meta name="twitter:image" content="https://storymaps.io/resources/screenshot.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://storymaps.io/docs"},{"@type":"ListItem","position":2,"name":"CLI","item":"https://storymaps.io/docs/cli"},{"@type":"ListItem","position":3,"name":"Pull a story map","item":"https://storymaps.io/docs/cli/pull-a-story-map"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Pull a user story map as YAML","description":"Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the browser.","url":"https://storymaps.io/docs/cli/pull-a-story-map","inLanguage":"en","dateModified":"2026-11-12","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Pull a user story map as YAML","description":"Run storymaps pull to download a story map as storymap.yml, then pull again to bring in changes made in the app.","url":"https://storymaps.io/docs/cli/pull-a-story-map","inLanguage":"en","dateModified":"2026-12-20","publisher":{"@type":"Organization","name":"Storymaps.io","url":"https://storymaps.io/"}}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/fonts.css">
     <script>
@@ -138,7 +138,7 @@
         <article class="docs-article">
             <div class="crumbs-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs">Docs</a></li><li><a href="/docs/cli">CLI</a></li><li><a href="/docs/cli#sync-a-story-map">Sync a story map</a></li></ol></nav></div>
             <h1>Pull a story map</h1>
-            <p class="byline"><span>1 min read</span></p>
+            <p class="byline"><span>2 min read</span></p>
             <details class="toc-mobile"><summary>On this page</summary><nav><a href="#pull-it">Pull it</a>
             <a href="#pull-again">Pull again</a>
             <a href="#use-another-file-name">Use another file name</a></nav></details>
@@ -150,27 +150,34 @@
 </div>
 <h2 id="pull-it">Pull it</h2>
 <p>Give it the link of the story map:</p>
-<p class="usage"><code>storymaps pull <span><i>[target]</i> <i>[-f &lt;path&gt;]</i> <i>[--force]</i></span></code></p>
+<p class="usage"><code>storymaps pull <span><i>[target]</i> <i>[-f &lt;path&gt;]</i> <i>[--dir &lt;folder&gt;]</i> <i>[--force]</i></span></code></p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull storymaps.io/abc12345</span><span class="term-out term-ok">Pulled map abc12345 → /home/you/coffee-app/storymap.yml</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull storymaps.io/abc12345</span><span class="term-out term-ok">Pulled Coffee App into storymap.yml</span></pre>
 </figure>
-<p>The link can be a whole address, such as <code>https://storymaps.io/abc12345</code>, or the ID on its own. A link to a project, or to a story map in one, such as <code>storymaps.io/p/k8f2m9xq/abc12345</code>, pulls into a <code>storymaps</code> folder instead. See <a href="/docs/cli/pull-a-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Pull</span> a project</a>.</p>
+<p>The link works with or without <code>https://</code>, and so does the ID on its own. A link to a project, or to a story map in one, such as <code>storymaps.io/p/k8f2m9xq/abc12345</code>, pulls into a <code>storymaps</code> folder instead, or the folder named with <code>--dir</code>. See <a href="/docs/cli/pull-a-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Pull</span> a project</a>.</p>
 <h2 id="pull-again">Pull again</h2>
-<p>Changes made in the browser don't reach the file by themselves. Run <code>storymaps pull</code> with no link to bring them in. The file knows which story map it came from.</p>
+<p>Changes made in the app don't reach the file by themselves. Run <code>storymaps pull</code> with no link to bring them in. The file knows which story map it came from.</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out">  + V2: 1 card</span><span class="term-out">&gt; Apply changes? (Y/n)</span><span class="term-out term-ok">Pulled map abc12345 → /home/you/coffee-app/storymap.yml</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out">  + V2: 1 card</span><span class="term-out term-ok">Pulled Coffee App into storymap.yml</span></pre>
 </figure>
-<p>It lists what changed, and asks before it overwrites the file. <code>--force</code> skips the question. If nothing changed, it says <strong>Already up to date.</strong></p>
-<div class="tip tip-tip"><p><strong>Tip.</strong> Pull replaces the whole file, edits and all. Push or copy your own changes first.</p></div>
+<p>It lists what changed, then replaces the file. If nothing changed, it says <strong>Already up to date.</strong></p>
+<p>The CLI remembers each file as it was at the last pull or push. A file with no edits since then is replaced without a question. A file with edits that are not pushed is only replaced after a yes:</p>
+<figure class="term">
+<div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  - V1: 1 card</span><span class="term-out">  + V2: 1 card</span><span class="term-out">&gt; storymap.yml has edits that are not pushed. Replace it? No</span><span class="term-out term-err">Nothing was pulled.</span></pre>
+</figure>
+<p>The list shows what the pull would do to your file. Here, <code>- V1: 1 card</code> is a card you added, which the server doesn't have. The answer is no unless you type <code>y</code>. <code>--force</code> replaces the file without asking.</p>
+<p>A file that was not pulled on this computer, such as one from a clone or a copy, gets the same question: <strong>storymap.yml was not pulled on this computer. Replace it?</strong></p>
+<div class="tip tip-tip"><p><strong>Tip.</strong> Pull replaces the whole file. It never merges. Push or copy your own changes first.</p></div>
 <h2 id="use-another-file-name">Use another file name</h2>
 <p><code>-f</code> pulls into a different file, so one folder can hold several story maps:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
 <pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull storymaps.io/k3x9w2pq -f checkout.yml</span></pre>
 </figure>
-<p>Most other commands take <code>-f</code> too, such as <code>storymaps push -f checkout.yml</code>. <code>diff</code> takes the file name on its own: <code>storymaps diff checkout.yml</code>.</p>
+<p>Most other commands take <code>-f</code> too, such as <code>storymaps push -f checkout.yml</code>. Wherever <code>-f</code> works, the file name works on its own: <code>storymaps push checkout.yml</code>.</p>
             <nav class="pager" aria-label="Previous and next">
                 <a class="prev" href="/docs/cli/open-a-story-map-in-the-browser"><span>Previous section: Get started</span>Open a story map in the browser</a>
                 <a class="next" href="/docs/cli/edit-the-story-map-yaml"><span>Next</span>Edit the story map YAML</a>

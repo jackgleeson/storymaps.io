@@ -138,38 +138,47 @@
         <article class="docs-article">
             <div class="crumbs-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs">Docs</a></li><li><a href="/docs/cli">CLI</a></li><li><a href="/docs/cli#reference">Reference</a></li></ol></nav></div>
             <h1>Use the CLI in scripts and CI</h1>
-            <p class="byline"><span>2 min read</span></p>
+            <p class="byline"><span>4 min read</span></p>
             <details class="toc-mobile"><summary>On this page</summary><nav><a href="#force">--force</a>
             <a href="#passwords">Passwords</a>
-            <a href="#lock-a-release-from-ci">Lock a release from CI</a></nav></details>
-<p>The CLI only stops to ask before it overwrites or removes something. A script can't answer, so it passes <code>--force</code> to go ahead.</p>
+            <a href="#lock-a-release-from-ci">Lock a release from CI</a>
+            <a href="#exit-codes">Exit codes</a>
+            <a href="#when-a-command-stops">When a command stops</a></nav></details>
+<p>The CLI only stops to ask before it replaces something that would be lost. A script or CI job can't answer, so the command stops instead, changes nothing, and names <code>--force</code>.</p>
 <h2 id="force"><code>--force</code></h2>
+<p>The CLI remembers each file as it was at the last pull or push. That is how it knows what a command would lose. With no terminal to ask in:</p>
 <div class="table-wrap"><table>
-<thead><tr><th scope="col">Command</th><th scope="col">What it guards</th><th scope="col">With <code>--force</code></th></tr></thead>
-<tbody><tr><td><code>pull</code></td><td>Your local files</td><td>Overwrites them without asking</td></tr>
-<tr><td><code>push</code></td><td>Changes made in the app since your last pull</td><td>Replaces them</td></tr>
-<tr><td><code>restore</code></td><td>The story map as it is now</td><td>Restores the backup without asking</td></tr>
-<tr><td><code>init</code></td><td>A <code>storymap.yml</code> that is already there</td><td>Overwrites it without asking</td></tr></tbody>
+<thead><tr><th scope="col">Command</th><th scope="col">Without <code>--force</code></th><th scope="col">With <code>--force</code></th></tr></thead>
+<tbody><tr><td><code>pull</code></td><td>Replaces a file with no edits since the last pull or push. Stops for a file with edits that are not pushed, or one that was not pulled on this computer, such as a clone or a copy</td><td>Replaces the file</td></tr>
+<tr><td><code>push</code></td><td>Stops if the story map changed on the server since the last pull, or if the file was not pulled on this computer</td><td>Replaces the story map on the server, without the conflict check</td></tr>
+<tr><td><code>restore</code></td><td>Stops</td><td>Restores the backup without the question</td></tr>
+<tr><td><code>init</code></td><td>Stops if a <code>storymap.yml</code> is already there</td><td>Replaces it</td></tr></tbody>
 </table></div>
-<p>In a script or CI job, these commands stop and change nothing unless <code>--force</code> is there. A pull with changes to apply:</p>
+<p>A script that only pulls a file it never edits doesn't need <code>--force</code>. A pull into a file with edits stops:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out term-err">Nothing was pulled. Use --force to overwrite.</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  - V1: 1 card</span><span class="term-out term-err">storymap.yml has edits that are not pushed. Nothing was pulled. Use --force to replace the file.</span></pre>
+</figure>
+<p>Pull replaces the file. It never merges.</p>
+<p><code>restore</code> and <code>init</code> stop the same way:</p>
+<figure class="term">
+<div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the commands"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps restore 6e3cb08697e7</span><span class="term-out">Backup 6e3cb08697e7 from 20:05: Coffee App, 27 cards, &quot;Before the planning session&quot;</span><span class="term-out term-err">Nothing was restored. Use --force to restore without being asked.</span><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init</span><span class="term-out term-err">storymap.yml already exists. Nothing was created. Use --force to replace it.</span></pre>
 </figure>
 <p>Nothing else is ever asked. Where a command could do more, such as lock the story maps of a project too, it does the smaller job and prints the option for the bigger one.</p>
-<p><code>--yes</code> from earlier versions is still accepted, and does nothing.</p>
+<p><code>--yes</code> is accepted only on <code>pull</code>, <code>project lock</code> and <code>project unlock</code>, and does nothing.</p>
 <h2 id="passwords">Passwords</h2>
 <p>Passwords are never options, as options end up in shell history and agent logs. They come from one of three places:</p>
-<ol class="steps"><li><span class="num">1</span><span><strong>Typed</strong> in a terminal.</span></li><li><span class="num">2</span><span><strong>Remembered</strong> on this computer after <code>storymaps unlock</code> or <code>storymaps project unlock --maps</code>. Only a hash of the password is saved, never the password. Unlock once yourself, and an agent can push without ever seeing it.</span></li><li><span class="num">3</span><span><strong><code>STORYMAPS_PASSWORD</code></strong>, an environment variable, for scripts and CI. Set it from the secrets of the pipeline.</span></li></ol>
+<ol class="steps"><li><span class="num">1</span><span><strong>Typed</strong> in a terminal.</span></li><li><span class="num">2</span><span><strong>Remembered</strong> on this computer after <code>storymaps lock</code>, <code>storymaps unlock</code>, <code>storymaps project lock</code> or <code>storymaps project unlock</code>. Only a hash of the password is saved, never the password. Unlock once yourself, and an agent can push without ever seeing it. <code>storymaps project unlock</code> is enough for a push or a backup of the whole project. Add <code>--maps</code> for commands on one story map, named with <code>-f</code>.</span></li><li><span class="num">3</span><span><strong><code>STORYMAPS_PASSWORD</code></strong>, an environment variable, for scripts and CI. Set it from the secrets of the CI job.</span></li></ol>
 <p>With none of them, a command stops before it changes anything:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps push</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out term-err">Map is locked. Nothing was pushed. Run storymaps unlock, or set STORYMAPS_PASSWORD.</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps push</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out term-err">Coffee App is locked. Nothing was pushed. Run storymaps unlock, or set STORYMAPS_PASSWORD.</span></pre>
 </figure>
 <p>With the variable set:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>STORYMAPS_PASSWORD=&quot;$MAP_PASSWORD&quot; storymaps push</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out term-ok">Pushed to https://storymaps.io/abc12345</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>STORYMAPS_PASSWORD=&quot;$MAP_PASSWORD&quot; storymaps push</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out term-ok">Pushed Coffee App to https://storymaps.io/abc12345</span></pre>
 </figure>
 <p>It works with every command that needs a password. For <code>storymaps lock</code>, it's the new password, so nothing is asked:</p>
 <figure class="term">
@@ -178,9 +187,32 @@
 </figure>
 <p>Across a whole project, the variable is only tried on the project and the story maps locked with its password. A story map with its own password is never sent the wrong one, which would count against the limit on wrong passwords.</p>
 <h2 id="lock-a-release-from-ci">Lock a release from CI</h2>
-<p>A pipeline can lock a project, and its story maps, once a release is agreed:</p>
+<p>A CI job can lock a project, and its story maps, once a release is agreed:</p>
 <p class="usage"><code>STORYMAPS_PASSWORD=&quot;$RELEASE_PASSWORD&quot; storymaps project lock --maps</code></p>
 <p>See <a href="/docs/cli/lock-and-unlock-a-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Lock</span> and unlock a project</a>.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Code</th><th scope="col">When</th></tr></thead>
+<tbody><tr><td><code>0</code></td><td>The command did what was asked. That includes <strong>Already up to date.</strong> and <strong>Nothing to push.</strong></td></tr>
+<tr><td><code>1</code></td><td>The command stopped or failed, or the answer to a question was no.</td></tr></tbody>
+</table></div>
+<h2 id="when-a-command-stops">When a command stops</h2>
+<p>A command that stops prints what is wrong, what was not done, and often the command to run next.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Message</th><th scope="col">What to do</th></tr></thead>
+<tbody><tr><td><strong>No storymap.yml here. Run storymaps init to create one, or storymaps pull &lt;link&gt;.</strong></td><td>Run the command in the folder that has the file, or pull the story map first.</td></tr>
+<tr><td><strong>No file called plan.yml.</strong></td><td>Check the file name.</td></tr>
+<tr><td><strong>storymap.yml has no id. Run storymaps push to create the story map.</strong></td><td>Run <code>storymaps push</code>. It makes the story map and writes the <code>id</code> in the file.</td></tr>
+<tr><td><strong>No story map zzzzzzzz on storymaps.io.</strong> or <strong>No project zzzzzzzz on storymaps.io.</strong></td><td>Check the link or the ID, and the <code>site</code> line in the file.</td></tr>
+<tr><td><strong>storymap.yml has edits that are not pushed. Nothing was pulled. Use --force to replace the file.</strong></td><td>Push the edits first. To drop them, run <code>storymaps pull --force</code>.</td></tr>
+<tr><td><strong>storymap.yml was not pulled on this computer. Nothing was pulled. Use --force to replace the file.</strong></td><td>Compare with <code>storymaps diff</code>. To take the story map from the server, run <code>storymaps pull --force</code>.</td></tr>
+<tr><td><strong>storymap.yml was not pulled on this computer, so changes on the server can't be checked. Nothing was pushed.</strong></td><td>Compare with <code>storymaps diff</code>. Keep the server with <code>storymaps pull --force</code>, or keep your file with <code>storymaps push --force</code>.</td></tr>
+<tr><td><strong>Conflict: the story map changed on the server since the last pull. Nothing was pushed.</strong></td><td>The same three commands: <code>storymaps diff</code>, then <code>storymaps pull --force</code> or <code>storymaps push --force</code>.</td></tr>
+<tr><td><strong>Coffee App is locked. Nothing was pushed. Run storymaps unlock, or set STORYMAPS_PASSWORD.</strong></td><td>Run <code>storymaps unlock</code> once on this computer, or set <code>STORYMAPS_PASSWORD</code>. For a project, the message names <code>storymaps project unlock</code>.</td></tr>
+<tr><td><strong>Incorrect password. Nothing was changed.</strong> or <strong>STORYMAPS_PASSWORD isn't the password for Coffee App. Nothing was changed.</strong></td><td>Check the password, or the value of the variable.</td></tr>
+<tr><td><strong>Couldn't reach the server. Check the connection, and the site line in the file.</strong></td><td>Check the connection, and that the <code>site</code> line names the right server.</td></tr>
+<tr><td><strong>The server limit was reached. Wait a minute, then run this again.</strong></td><td>Wait a minute, then run the command again.</td></tr></tbody>
+</table></div>
             <nav class="pager" aria-label="Previous and next">
                 <a class="prev" href="/docs/cli/use-the-cli-with-your-own-server"><span>Previous section: Self-host</span>Use the CLI with your own server</a>
                 <a class="next" href="/docs/cli/command-reference"><span>Next</span>Command reference</a>
@@ -191,6 +223,8 @@
             <a href="#force">--force</a>
             <a href="#passwords">Passwords</a>
             <a href="#lock-a-release-from-ci">Lock a release from CI</a>
+            <a href="#exit-codes">Exit codes</a>
+            <a href="#when-a-command-stops">When a command stops</a>
         </nav>
     </main>
 </div>

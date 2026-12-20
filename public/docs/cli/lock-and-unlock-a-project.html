@@ -138,21 +138,23 @@
         <article class="docs-article">
             <div class="crumbs-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs">Docs</a></li><li><a href="/docs/cli">CLI</a></li><li><a href="/docs/cli#work-with-a-project">Work with a project</a></li></ol></nav></div>
             <h1>Lock and unlock a project</h1>
-            <p class="byline"><span>1 min read</span></p>
+            <p class="byline"><span>2 min read</span></p>
             <details class="toc-mobile"><summary>On this page</summary><nav><a href="#lock-it">Lock it</a>
             <a href="#lock-story-maps-added-later">Lock story maps added later</a>
             <a href="#see-which-story-maps-are-locked">See which story maps are locked</a>
-            <a href="#unlock-it-for-your-pushes">Unlock it for your pushes</a>
+            <a href="#unlock-it-on-this-computer">Unlock it on this computer</a>
             <a href="#take-the-lock-off">Take the lock off</a>
+            <a href="#a-project-you-haven-t-pulled">A project you haven't pulled</a>
             <a href="#one-story-map">One story map</a></nav></details>
 <p><code>storymaps project lock</code> locks the project, and with <code>--maps</code> its story maps too, the same two choices as <strong>Lock project</strong> in the app. See <a href="/docs/lock-a-story-map-project" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Lock</span> a story map project</a> for what a locked project does.</p>
 <h2 id="lock-it">Lock it</h2>
 <p>Type a password of at least 4 characters, twice:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project lock</span><span class="term-out">&gt; Password:</span><span class="term-out">&gt; Confirm password:</span><span class="term-out term-ok">Locked Coffee shop. Loyalty Card keeps its own lock.</span><span class="term-out term-dim">To lock its 7 unlocked maps too, run storymaps project lock --maps</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project lock</span><span class="term-out">&gt; Password:</span><span class="term-out">&gt; Confirm password:</span><span class="term-out term-ok">Locked Coffee shop. Loyalty Card keeps its own lock.</span><span class="term-out term-dim">To lock its 7 unlocked story maps too, run storymaps project lock --maps</span></pre>
 </figure>
 <ul><li><code>storymaps project lock</code> keeps the project name, story maps and order as they are. What's on each story map can still be edited.</li><li><code>storymaps project lock --maps</code> also locks every story map that isn't locked yet. A story map with its own password keeps it.</li></ul>
+<p>Locking saves a hash of the password on this computer, never the password itself, so a push or a backup of the whole project from here doesn't ask for it.</p>
 <h2 id="lock-story-maps-added-later">Lock story maps added later</h2>
 <p>A story map added after the project was locked isn't locked. <code>--maps</code> on a locked project asks for its password and locks only the story maps that aren't locked yet:</p>
 <p class="usage"><code>storymaps project lock --maps</code></p>
@@ -163,25 +165,32 @@
 <pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps status</span><span class="term-out"> </span><span class="term-out">Coffee shop</span><span class="term-out term-dim">https://storymaps.io/p/k8f2m9xq</span><span class="term-out term-warn">project locked</span><span class="term-out"> </span><span class="term-out">  Coffee App     abc12345.yml  ░░░░░░░░░░░░░░░░░░░░ 0/18 (0%)    locked</span><span class="term-out">  Checkout       k3x9w2pq.yml  ██████████░░░░░░░░░░ 2/4  (50%)   locked</span><span class="term-out">  Loyalty Card   m7q2r8tz.yml  █████░░░░░░░░░░░░░░░ 1/4  (25%)   own lock</span><span class="term-out">  Gift Cards     g1ft5c4d.yml  ░░░░░░░░░░░░░░░░░░░░ 0/2  (0%)    locked</span><span class="term-out">  Merch          zbyf2k7s.yml  ░░░░░░░░░░░░░░░░░░░░ 0/1  (0%)    locked</span><span class="term-out">  Menu Board     n5b8d2wq.yml  ░░░░░░░░░░░░░░░░░░░░ 0/2  (0%)    locked</span><span class="term-out">  Seasonal Menu  ougxixd8.yml  ░░░░░░░░░░░░░░░░░░░░ 0/1  (0%)    locked</span><span class="term-out">  Breakfast      iajfqtjq.yml  ░░░░░░░░░░░░░░░░░░░░ 0/1  (0%)    locked</span><span class="term-out"> </span><span class="term-out">  Total                        ██░░░░░░░░░░░░░░░░░░ 3/33 cards (9%)</span></pre>
 </figure>
 <p><strong>locked</strong> means locked with the project password, and <strong>own lock</strong> means a story map with its own password.</p>
-<h2 id="unlock-it-for-your-pushes">Unlock it for your pushes</h2>
-<p><code>storymaps project unlock</code> checks the password and saves a hash of it on this computer, never the password itself, as typing it in the app does. <code>--maps</code> also unlocks the story maps that use the project password, so pushes and backups don't ask for it:</p>
+<h2 id="unlock-it-on-this-computer">Unlock it on this computer</h2>
+<p><code>storymaps project unlock</code> checks the password and saves a hash of it on this computer, never the password itself, as typing it in the app does. After it, a push or a backup of the whole project doesn't ask for the password:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project unlock --maps</span><span class="term-out">&gt; Password:</span><span class="term-out term-ok">Unlocked Coffee shop and 7 maps on this computer.</span><span class="term-out term-dim">Loyalty Card is still locked. To unlock it, run storymaps unlock -f storymaps/m7q2r8tz.yml</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project unlock</span><span class="term-out">&gt; Password:</span><span class="term-out term-ok">Unlocked Coffee shop on this computer. Commands on one story map (-f) still ask. Add --maps to unlock those too.</span><span class="term-out term-dim">Loyalty Card is still locked. To unlock it, run storymaps unlock -f storymaps/m7q2r8tz.yml</span></pre>
 </figure>
+<p><code>--maps</code> only matters for commands on one story map, such as <code>storymaps push -f storymaps/abc12345.yml</code>. With it, those stop asking too, for every story map that uses the project password, and the CLI says <strong>Unlocked Coffee shop and 7 story maps on this computer.</strong></p>
 <p>Everyone else still sees the project and its story maps locked.</p>
 <h2 id="take-the-lock-off">Take the lock off</h2>
 <p><code>--remove</code> takes the lock off for everyone, after a warning. The story maps that use the project password keep their locks:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project unlock --remove</span><span class="term-out term-warn">Anyone with the link can change or delete Coffee shop.</span><span class="term-out">&gt; Password:</span><span class="term-out term-ok">Removed the lock from Coffee shop. Its maps keep their locks.</span><span class="term-out term-dim">To remove the lock from a map, run storymaps unlock --remove -f storymaps/abc12345.yml</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project unlock --remove</span><span class="term-out term-warn">Anyone with the link can change or delete Coffee shop.</span><span class="term-out">&gt; Password:</span><span class="term-out term-ok">Removed the lock from Coffee shop. Its story maps keep their locks.</span><span class="term-out term-dim">To remove the lock from a story map, run storymaps unlock --remove -f storymaps/abc12345.yml</span></pre>
 </figure>
-<p><code>--remove --maps</code> takes their locks off too.</p>
-<h2 id="one-story-map">One story map</h2>
-<p><code>storymaps lock</code> and <code>storymaps unlock</code> work on one story map, named with <code>-f</code>. In a project folder without it, they say so:</p>
+<p><code>--remove --maps</code> takes their locks off too, in the same run. Once the project lock is off, <code>--maps</code> has nothing to work on, so take the lock off each story map with <code>storymaps unlock --remove -f</code>.</p>
+<h2 id="a-project-you-haven-t-pulled">A project you haven't pulled</h2>
+<p><code>--project</code> names the project by its link, so the lock commands work with no project folder:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps lock</span><span class="term-out term-err">Name a map with -f. To lock the whole project, run storymaps project lock</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps project lock --project storymaps.io/p/k8f2m9xq</span><span class="term-out">&gt; Password:</span><span class="term-out">&gt; Confirm password:</span><span class="term-out term-ok">Locked Coffee shop. Loyalty Card keeps its own lock.</span><span class="term-out term-dim">To lock its 7 unlocked story maps too, run storymaps project lock --maps --project storymaps.io/p/k8f2m9xq</span></pre>
+</figure>
+<h2 id="one-story-map">One story map</h2>
+<p><code>storymaps lock</code> and <code>storymaps unlock</code> work on one story map, named with <code>-f</code> or a link. In a project folder without either, they say so:</p>
+<figure class="term">
+<div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps lock</span><span class="term-out term-err">Name a story map with -f. To lock the whole project, run storymaps project lock</span></pre>
 </figure>
 <p>See <a href="/docs/cli/lock-and-unlock-a-story-map" title="Docs"><span class="link-start"><span class="link-icon"><svg role="img" aria-label="Docs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Lock</span> and unlock a story map</a>.</p>
             <nav class="pager" aria-label="Previous and next">
@@ -194,8 +203,9 @@
             <a href="#lock-it">Lock it</a>
             <a href="#lock-story-maps-added-later">Lock story maps added later</a>
             <a href="#see-which-story-maps-are-locked">See which story maps are locked</a>
-            <a href="#unlock-it-for-your-pushes">Unlock it for your pushes</a>
+            <a href="#unlock-it-on-this-computer">Unlock it on this computer</a>
             <a href="#take-the-lock-off">Take the lock off</a>
+            <a href="#a-project-you-haven-t-pulled">A project you haven't pulled</a>
             <a href="#one-story-map">One story map</a>
         </nav>
     </main>
