@@ -151,7 +151,7 @@
 <thead><tr><th scope="col">Command</th><th scope="col">Without <code>--force</code></th><th scope="col">With <code>--force</code></th></tr></thead>
 <tbody><tr><td><code>pull</code></td><td>Replaces a file with no edits since the last pull or push. Stops for a file with edits that are not pushed, or one that was not pulled on this computer, such as a clone or a copy</td><td>Replaces the file</td></tr>
 <tr><td><code>push</code></td><td>Stops if the story map changed on the server since the last pull, or if the file was not pulled on this computer</td><td>Replaces the story map on the server, without the conflict check</td></tr>
-<tr><td><code>restore</code></td><td>Stops</td><td>Restores the backup without the question</td></tr>
+<tr><td><code>restore</code></td><td>Always stops, as a restore replaces the story map on the server</td><td>Restores the backup, after backing up the story map as it is now</td></tr>
 <tr><td><code>init</code></td><td>Stops if a <code>storymap.yml</code> is already there</td><td>Replaces it</td></tr></tbody>
 </table></div>
 <p>A script that only pulls a file it never edits doesn't need <code>--force</code>. A pull into a file with edits stops:</p>
@@ -163,7 +163,7 @@
 <p><code>restore</code> and <code>init</code> stop the same way:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the commands"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps restore 6e3cb08697e7</span><span class="term-out">Backup 6e3cb08697e7 from 20:05: Coffee App, 27 cards, &quot;Before the planning session&quot;</span><span class="term-out term-err">Nothing was restored. Use --force to restore without being asked.</span><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init</span><span class="term-out term-err">storymap.yml already exists. Nothing was created. Use --force to replace it.</span></pre>
+<pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps restore 6e3cb08697e7</span><span class="term-out">Backup 6e3cb08697e7 from 20:05: Coffee App, 27 cards, &quot;Before the planning session&quot;</span><span class="term-out term-err">Nothing was restored. Use --force to restore.</span><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps init</span><span class="term-out term-err">storymap.yml already exists. Nothing was created. Use --force to replace it.</span></pre>
 </figure>
 <p>Nothing else is ever asked. Where a command could do more, such as lock the story maps of a project too, it does the smaller job and prints the option for the bigger one.</p>
 <p><code>--yes</code> is accepted only on <code>pull</code>, <code>project lock</code> and <code>project unlock</code>, and does nothing.</p>
@@ -206,7 +206,7 @@
 <tr><td><strong>No story map zzzzzzzz on storymaps.io.</strong> or <strong>No project zzzzzzzz on storymaps.io.</strong></td><td>Check the link or the ID, and the <code>site</code> line in the file.</td></tr>
 <tr><td><strong>storymap.yml has edits that are not pushed. Nothing was pulled. Use --force to replace the file.</strong></td><td>Push the edits first. To drop them, run <code>storymaps pull --force</code>.</td></tr>
 <tr><td><strong>storymap.yml was not pulled on this computer. Nothing was pulled. Use --force to replace the file.</strong></td><td>Compare with <code>storymaps diff</code>. To take the story map from the server, run <code>storymaps pull --force</code>.</td></tr>
-<tr><td><strong>storymap.yml was not pulled on this computer, so changes on the server can't be checked. Nothing was pushed.</strong></td><td>Compare with <code>storymaps diff</code>. Keep the server with <code>storymaps pull --force</code>, or keep your file with <code>storymaps push --force</code>.</td></tr>
+<tr><td><strong>storymap.yml was not pulled on this computer. Nothing was pushed.</strong></td><td>Compare with <code>storymaps diff</code>. Keep the server with <code>storymaps pull --force</code>, or keep your file with <code>storymaps push --force</code>.</td></tr>
 <tr><td><strong>Conflict: the story map changed on the server since the last pull. Nothing was pushed.</strong></td><td>The same three commands: <code>storymaps diff</code>, then <code>storymaps pull --force</code> or <code>storymaps push --force</code>.</td></tr>
 <tr><td><strong>Coffee App is locked. Nothing was pushed. Run storymaps unlock, or set STORYMAPS_PASSWORD.</strong></td><td>Run <code>storymaps unlock</code> once on this computer, or set <code>STORYMAPS_PASSWORD</code>. For a project, the message names <code>storymaps project unlock</code>.</td></tr>
 <tr><td><strong>Incorrect password. Nothing was changed.</strong> or <strong>STORYMAPS_PASSWORD isn't the password for Coffee App. Nothing was changed.</strong></td><td>Check the password, or the value of the variable.</td></tr>
