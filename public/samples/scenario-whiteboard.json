@@ -3,12 +3,7 @@
   "v": 1,
   "name": "Coffee App",
   "users": [
-    [
-      {
-        "name": "Customer",
-        "color": "#fca5a5"
-      }
-    ],
+    [],
     [],
     [],
     [],
@@ -16,22 +11,12 @@
     []
   ],
   "activities": [
-    [
-      {
-        "name": "Order Coffee",
-        "color": "#93c5fd"
-      }
-    ],
     [],
     [],
     [],
     [],
-    [
-      {
-        "name": "Collect Coffee",
-        "color": "#93c5fd"
-      }
-    ]
+    [],
+    []
   ],
   "steps": [
     {
