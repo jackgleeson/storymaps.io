@@ -144,9 +144,9 @@
             <a href="#lock-a-release-from-ci">Lock a release from CI</a>
             <a href="#exit-codes">Exit codes</a>
             <a href="#when-a-command-stops">When a command stops</a></nav></details>
-<p>The CLI only stops to ask before it replaces something that would be lost. A script or CI job can't answer, so the command stops instead, changes nothing, and names <code>--force</code>.</p>
+<p>In a terminal, the CLI asks before it replaces something that would be lost. A script or CI job can't answer a question, so there the command stops and changes nothing. Add <code>--force</code> to make it go ahead.</p>
 <h2 id="force"><code>--force</code></h2>
-<p>The CLI remembers each file as it was at the last pull or push. That is how it knows what a command would lose. With no terminal to ask in:</p>
+<p>What each command does in a script or CI job:</p>
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">Command</th><th scope="col">Without <code>--force</code></th><th scope="col">With <code>--force</code></th></tr></thead>
 <tbody><tr><td><code>pull</code></td><td>Replaces a file with no edits since the last pull or push. Stops for a file with edits that are not pushed, or one that was not pulled on this computer, such as a clone or a copy</td><td>Replaces the file</td></tr>
@@ -154,7 +154,7 @@
 <tr><td><code>restore</code></td><td>Always stops, as a restore replaces the story map on the server</td><td>Restores the backup, after backing up the story map as it is now</td></tr>
 <tr><td><code>init</code></td><td>Stops if a <code>storymap.yml</code> is already there</td><td>Replaces it</td></tr></tbody>
 </table></div>
-<p>A script that only pulls a file it never edits doesn't need <code>--force</code>. A pull into a file with edits stops:</p>
+<p>The CLI remembers each file as it was at the last pull or push, so it can tell when a file has edits. A script that only pulls a file it never edits doesn't need <code>--force</code>. A pull into a file with edits stops:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
 <pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  - V1: 1 card</span><span class="term-out term-err">storymap.yml has edits that are not pushed. Nothing was pulled. Use --force to replace the file.</span></pre>

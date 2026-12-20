@@ -163,12 +163,12 @@
 <pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  ~ MVP: 1 card updated (status)</span><span class="term-out">  + V2: 1 card</span><span class="term-out term-ok">Pulled Coffee App into storymap.yml</span></pre>
 </figure>
 <p>It lists what changed, then replaces the file. If nothing changed, it says <strong>Already up to date.</strong></p>
-<p>The CLI remembers each file as it was at the last pull or push. A file with no edits since then is replaced without a question. A file with edits that are not pushed is only replaced after a yes:</p>
+<p>The CLI remembers each file as it was at the last pull or push. A file with no edits since then is replaced without a question. For a file with edits that are not pushed, the CLI asks <strong>Replace it? (y/N)</strong>. Press Enter to keep your file, or type <code>y</code> to replace it. Here the answer was Enter:</p>
 <figure class="term">
 <div class="code-bar"><span>Terminal</span><button type="button" class="code-copy" data-copy aria-label="Copy the command"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
 <pre><span class="term-cmd" data-cmd><span class="term-prompt" aria-hidden="true">$ </span>storymaps pull</span><span class="term-out">  - V1: 1 card</span><span class="term-out">  + V2: 1 card</span><span class="term-out">&gt; storymap.yml has edits that are not pushed. Replace it? No</span><span class="term-out term-err">Nothing was pulled.</span></pre>
 </figure>
-<p>The list shows what the pull would do to your file. Here, <code>- V1: 1 card</code> is a card you added, which the server doesn't have. The answer is no unless you type <code>y</code>. <code>--force</code> replaces the file without asking.</p>
+<p>The list shows what the pull would do to your file. Here, <code>- V1: 1 card</code> is a card you added, which the server doesn't have. <code>--force</code> replaces the file without asking.</p>
 <p>A file that was not pulled on this computer, such as one from a clone or a copy, gets the same question: <strong>storymap.yml was not pulled on this computer. Replace it?</strong></p>
 <div class="tip tip-tip"><p><strong>Tip.</strong> Pull replaces the whole file. It never merges. Push or copy your own changes first.</p></div>
 <h2 id="use-another-file-name">Use another file name</h2>
