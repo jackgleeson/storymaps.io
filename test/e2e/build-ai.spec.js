@@ -11,7 +11,7 @@ test('Build with AI links to the map on this site, not storymaps.io', async ({ p
 
   // Claude Code, pulling the map with the CLI
   await pick('claude-code');
-  await expect(prompt).toHaveValue(new RegExp(`^npx storymaps pull --force ${origin}/${id} && claude `));
+  await expect(prompt).toHaveValue(new RegExp(`^npx storymaps pull ${origin}/${id} && claude `));
 
   // Claude Code, reading the YAML directly. A terminal tool always fetches the map, so there is
   // no switch for putting the map in the command
@@ -49,7 +49,7 @@ test('Build with AI gives the project link when the story map is open in a proje
 
   // The pull keeps the plain link, so it writes storymap.yml and asks nothing
   await pick('claude-code');
-  await expect(prompt).toHaveValue(new RegExp(`^npx storymaps pull --force ${origin}/${id} && claude "The storymap file @storymap\\.yml`));
+  await expect(prompt).toHaveValue(new RegExp(`^npx storymaps pull ${origin}/${id} && claude "The storymap file @storymap\\.yml`));
 
   // A terminal agent reading the YAML by its link
   await page.locator('#buildAiCliToggleRow .build-ai-toggle-switch').click();

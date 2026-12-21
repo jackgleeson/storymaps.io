@@ -146,7 +146,7 @@ function updateBuildPrompt() {
     // The map on the site this app is served from, so a self-hosted copy points at itself
     const mapUrl = `${window.location.origin}/${encodeURIComponent(state.mapId)}`;
     // In a project, the link the agent reads is the project link to the map, as the address bar shows it.
-    // The pull keeps the plain link: with a project link the CLI asks a question and writes into storymaps/
+    // The pull keeps the plain link: with a project link the CLI writes into storymaps/
     const project = _deps.project?.();
     const yamlUrl = `${project ? `${window.location.origin}/p/${encodeURIComponent(project.id)}/${encodeURIComponent(state.mapId)}` : mapUrl}.yaml`;
     let prompt;
@@ -157,7 +157,7 @@ function updateBuildPrompt() {
             const fileRef = targetId === 'codex' ? 'storymap.yml' : '@storymap.yml';
             let inner = `The storymap file ${fileRef} describes a product plan in user story map format. Use it as a structured specification. Your task: ${task(cliScope, "'")}`;
             if (extra) inner += ` ${shellEscape(extra)}`;
-            prompt = `npx storymaps pull --force ${mapUrl} && ${cmd} "${inner}"`;
+            prompt = `npx storymaps pull ${mapUrl} && ${cmd} "${inner}"`;
         } else {
             let inner = `The YAML at ${yamlUrl} describes a product plan in user story map format. Use it as a structured specification. Your task: ${task(cliScope, "'")}`;
             if (extra) inner += ` ${shellEscape(extra)}`;
