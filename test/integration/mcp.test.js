@@ -23,7 +23,7 @@ const post = async (message, headers = {}) => {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers },
     body: typeof message === 'string' ? message : JSON.stringify(message),
   });
-  return { status: res.status, type: res.headers.get('content-type'), json: await res.json().catch(() => null) };
+  return { status: res.status, type: res.headers.get('content-type'), maps: res.headers.get('x-story-map'), tools: res.headers.get('x-mcp-tool'), json: await res.json().catch(() => null) };
 };
 
 test('an AI chat connects, lists the tools and reads a story map', async () => {
@@ -46,6 +46,40 @@ test('an AI chat connects, lists the tools and reads a story map', async () => {
 
   const log = (await post({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_log', arguments: { map: made.id } } })).json.result;
   assert.match(log.content[0].text, /Created map via CLI/);
+});
+
+test('the answer to a tool call names the tool, and the story maps and projects it was for, for the access log', async () => {
+  const toolCall = (id, name, args) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+  const idIn = (answer) => /\/([a-z0-9]{8})$/m.exec(answer.json.result.content[0].text)[1];
+
+  // A story map made by a chat is named by its new ID
+  const made = await post(toolCall(1, 'create_map', { name: 'Tea App' }));
+  const teaId = idIn(made);
+  assert.equal(made.maps, teaId);
+  assert.equal(made.tools, 'create_map');
+  assert.equal((await post(toolCall(2, 'get_map', { map: `${server.base}/${teaId}` }))).maps, teaId);
+
+  // A copy names the original and the copy
+  const copied = await post(toolCall(3, 'copy_map', { map: teaId }));
+  const copyId = idIn(copied);
+  assert.equal(copied.maps, `${teaId},${copyId}`);
+
+  // A project is written as it is in a link, and each ID is given once for a list of calls
+  const started = await post(toolCall(4, 'create_project', { maps: [teaId, copyId] }));
+  const projectId = /\/p\/([a-zA-Z0-9_-]+)/.exec(started.json.result.content[0].text)[1];
+  assert.equal(started.maps, `p/${projectId}`);
+  const several = await post([toolCall(5, 'get_info', { map: teaId }), toolCall(6, 'get_log', { map: teaId }), toolCall(7, 'get_project', { project: projectId })]);
+  assert.equal(several.maps, `${teaId},p/${projectId}`);
+  // while each call gives its tool, in order
+  assert.equal(several.tools, 'get_info,get_log,get_project');
+
+  // A story map that is not there is named too, and a message that is not a tool call names nothing
+  assert.equal((await post(toolCall(8, 'get_map', { map: 'none0000' }))).maps, 'none0000');
+  const listed = await post({ jsonrpc: '2.0', id: 9, method: 'tools/list' });
+  assert.equal(listed.maps, null);
+  assert.equal(listed.tools, null);
+  // A tool that does not exist is not named
+  assert.equal((await post(toolCall(10, 'no_such_tool', { map: teaId }))).tools, null);
 });
 
 test('the address only takes a POST, from a chat or from the site itself', async () => {

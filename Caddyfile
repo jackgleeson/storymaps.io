@@ -29,7 +29,9 @@ storymaps.io {
     # Access logs, rotated at 100 MB and kept for up to 30 days. Most requests are lock and
     # stats polling from open tabs, so each file holds about 15 hours at current traffic, and
     # 50 old files (gzipped, about 5 MB each) cover the 30 days. The lock password hash sent
-    # by the CLI is left out, since credentials are never logged.
+    # by the CLI is left out, since credentials are never logged. Each entry holds the headers of
+    # the answer too, which is how a call from an AI chat (POST /mcp) shows the tool it called and
+    # the story map it was for: the app names them in X-Mcp-Tool and X-Story-Map.
     log {
         output file /data/access.log {
             roll_size 100MiB

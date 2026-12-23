@@ -32,7 +32,7 @@ import { badValuesLine } from './server/bad-values.js';
 import { createRouter } from './server/router.js';
 import { createProjects } from './server/projects.js';
 import { isOriginAllowed, isCliApi, parseBody } from './server/middleware.js';
-import { answerBody, MAX_BATCH } from './server/mcp/protocol.js';
+import { answerBody, placeLabel, MAX_BATCH } from './server/mcp/protocol.js';
 import { limitSaid } from './server/mcp/tools.js';
 import { mcpAnalytics } from './server/mcp/analytics.js';
 import { readLog, readIds, logToMap, writeMap, createMap } from './server/map-write.js';
@@ -311,13 +311,19 @@ const server = createServer(async (req, res) => {
       }
     }
     const site = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
-    const answer = await answerBody(ctx, body, { host: req.headers.host, site, version: APP_VERSION, req });
+    // The story maps and projects the tool calls named or made. Every call is a POST to the same
+    // address with the ID in its body, which an access log never holds, so the IDs go out in a
+    // header of the answer, where the access log of the reverse proxy records them. The tools
+    // that were called go the same way, one name for each call.
+    const places = new Set();
+    const called = [];
+    const answer = await answerBody(ctx, body, { host: req.headers.host, site, version: APP_VERSION, req, called: (name) => called.push(name), seen: (place) => places.add(placeLabel(place)) });
     if (!answer) {
       res.writeHead(202);
       res.end();
       return;
     }
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(called.length ? { 'X-Mcp-Tool': called.join(',') } : {}), ...(places.size ? { 'X-Story-Map': [...places].join(',') } : {}) });
     res.end(JSON.stringify(answer));
     return;
   }

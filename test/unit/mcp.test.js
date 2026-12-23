@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { answerMessage, answerBody, PROTOCOL_VERSIONS } from '../../server/mcp/protocol.js';
+import { answerMessage, answerBody, placeLabel, PROTOCOL_VERSIONS } from '../../server/mcp/protocol.js';
 import { mapIdOf, projectIdOf, progressOf, TOOLS, limitSaid } from '../../server/mcp/tools.js';
 import { CARD_FIELD_NAMES } from '../../server/mcp/edits.js';
 import { MCP_LIMITS } from '../../server/rate-limit.js';
@@ -52,6 +52,36 @@ describe('the MCP protocol', () => {
 
   test('a version this server does not speak gets the newest one it does', async () => {
     assert.equal((await ask('initialize', { protocolVersion: '2099-01-01' })).result.protocolVersion, PROTOCOL_VERSIONS[0]);
+  });
+
+  test('a tool call says which story map or project it was for', async () => {
+    const seen = [];
+    const called = [];
+    const options = { host: 'storymaps.io', called: (name) => called.push(name), seen: (place) => seen.push(placeLabel(place)) };
+    const toolCall = (id, name, args) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+    // A link works as well as an ID, a project reads as it does in a link, and a call that is
+    // refused or finds nothing is noted all the same
+    await answerBody(ctx, [
+      toolCall(1, 'get_map', { map: 'https://storymaps.io/p/proj1234/abcd1234' }),
+      toolCall(2, 'get_project', { project: 'proj1234' }),
+      toolCall(3, 'get_map', { map: 'none0000' }),
+      toolCall(4, 'get_map', { map: 'abcd1234', extra: true }),
+      { jsonrpc: '2.0', id: 5, method: 'ping' },
+      { jsonrpc: '2.0', id: 6, method: 'tools/list' },
+    ], options);
+    assert.deepEqual(seen, ['abcd1234', 'p/proj1234', 'none0000', 'abcd1234']);
+    // One tool name for each call, in the order they came
+    assert.deepEqual(called, ['get_map', 'get_project', 'get_map', 'get_map']);
+    // A tool that does not exist is not noted, so nothing the caller made up reaches the log
+    called.length = 0;
+    await answerMessage(ctx, toolCall(1, 'no_such_tool\r\nX-Other: 1', { map: 'abcd1234' }), options);
+    assert.deepEqual(called, []);
+    // Nothing is noted for a call that names neither, or when no one is listening
+    seen.length = 0;
+    await answerMessage(ctx, toolCall(1, 'get_map', { map: 'not an id' }), options);
+    await answerMessage(ctx, toolCall(1, 'get_map', { map: 'abcd1234' }), { host: 'storymaps.io' });
+    assert.deepEqual(seen, []);
+    assert.deepEqual(called, ['get_map']);
   });
 
   test('a notification gets no answer', async () => {

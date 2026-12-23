@@ -641,6 +641,7 @@ export const TOOLS = [
         if (project && project.maps.length >= MAX_PROJECT_MAPS) return problem(`That project already holds ${MAX_PROJECT_MAPS} story maps, the most a project takes.`);
         { const hit = limited(env, ctx.mcpLimits?.create); if (hit) return problem(limitSaid(hit)); }
         const { id } = await ctx.createMap(body, { src: 'ai', logText: 'Created map' });
+        env.made?.({ map: id });
         if (project) ctx.projects.add(project.id, id);
         const link = project ? `${env.site}/p/${project.id}/${id}` : mapLink(env.site, id);
         const tooLong = longNamesLine(everyCard(body));
@@ -666,6 +667,7 @@ export const TOOLS = [
         if (project && project.maps.length >= MAX_PROJECT_MAPS) return problem(`That project already holds ${MAX_PROJECT_MAPS} story maps, the most a project takes.`);
         { const hit = limited(env, ctx.mcpLimits?.create); if (hit) return problem(limitSaid(hit)); }
         const { id } = await ctx.createMap(body, { src: 'ai', logText: 'Created map as a copy' });
+        env.made?.({ map: id });
         if (project) ctx.projects.add(project.id, id, project.maps.some(member => member.id === sourceId) ? sourceId : undefined);
         const link = project ? `${env.site}/p/${project.id}/${id}` : mapLink(env.site, id);
         return text([`Made a copy named "${body.name}".`, link, ...(project ? [`It is in the project ${project.name}.`] : [])].join('\n'));
@@ -1056,6 +1058,7 @@ export const TOOLS = [
       { const hit = limited(env, ctx.mcpLimits?.create); if (hit) return problem(limitSaid(hit)); }
       try {
         const project = ctx.projects.create(ids, args.name);
+        env.made?.({ project: project.id });
         return text(['Started the project.', ...(await projectLines(ctx, env.site, project))].join('\n'));
       } catch (err) {
         if (err instanceof ProjectError) return problem(err.message === 'Map not found' ? 'One of those story maps was not found. Check the IDs and try again.' : `${err.message}.`);

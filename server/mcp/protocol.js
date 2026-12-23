@@ -23,8 +23,14 @@ const problem = (value) => ({ content: [{ type: 'text', text: value }], isError:
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
+// How a story map or project is written in the access log: the ID of a story map as it is,
+// and a project as p/<id>, the way it reads in a link
+export const placeLabel = ({ map, project } = {}) => (map ? map : (project ? `p/${project}` : ''));
+
 // Answers one JSON-RPC message. A notification, which has no id, gets null: nothing to send back.
-export const answerMessage = async (ctx, message, { host, site = `https://${host || 'storymaps.io'}`, version = '0.0.0', tools = TOOLS, req } = {}) => {
+// For the access log, called is told the name of each tool that is called, and seen is told each
+// story map or project the call names or makes.
+export const answerMessage = async (ctx, message, { host, site = `https://${host || 'storymaps.io'}`, version = '0.0.0', tools = TOOLS, req, called, seen } = {}) => {
   if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0') return rpcError(null, -32600, 'Invalid request');
   // An answer from the chat to something this server asked. It never asks, so there is nothing to do.
   if (typeof message.method !== 'string') return null;
@@ -61,12 +67,16 @@ export const answerMessage = async (ctx, message, { host, site = `https://${host
   if (method === 'tools/call') {
     const tool = tools.find(t => t.name === params?.name);
     if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+    // Only the name of a tool there is, never one the caller made up
+    called?.(tool.name);
     try {
       const args = params?.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? params.arguments : {};
       // Reads and changes are counted for each story map, whoever they come from
       const mapId = req && ctx.mcpLimits && mapIdOf(args.map);
       // The story map a call names, or else the project, goes with its count
       const where = mapIdOf(args.map) ? { map: mapIdOf(args.map) } : (projectIdOf(args.project) ? { project: projectIdOf(args.project) } : undefined);
+      // Noted before anything is done, so a call that is refused or fails shows in the log too
+      if (where) seen?.(where);
       // An argument the tool does not have would be ignored, and the chat would think it had been
       // used. So it is refused, naming it and what the tool does take, before anything is done.
       const known = Object.keys(tool.inputSchema?.properties || {});
@@ -81,7 +91,8 @@ export const answerMessage = async (ctx, message, { host, site = `https://${host
         ctx.mcpAnalytics?.call(host, tool.name, false, where);
         return rpcResult(id, problem(limitSaid(hit)));
       }
-      const result = await tool.run(ctx, args, { host, site, req });
+      // A tool that makes a story map or project says so with made, as its ID is not in the call
+      const result = await tool.run(ctx, args, { host, site, req, made: seen });
       if (req) ctx.mcpAnalytics?.call(host, tool.name, !result?.isError, where);
       // A story map or project that is not there counts towards the limit on failed lookups
       if (req && ctx.mcpLimits && result?.isError && [NO_MAP, NO_PROJECT].includes(result.content?.[0]?.text)) ctx.mcpLimits.miss(req);
