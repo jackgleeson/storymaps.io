@@ -14618,3 +14618,148 @@ html.dark-mode .import-tag {
 .jira-project-row select.jira-project-input {
     flex: 0 1 auto;
 }
+
+/* Christmas on the home page, 1 to 26 December. A script in the page head sets html.christmas by
+   the date, so nothing here shows for the rest of the year, and nothing shows on a story map. */
+html.christmas body.welcome-visible .header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - 1px);
+    height: 28px;
+    /* A string of lights in the four logo colours. "round" fits a whole number of bulbs to the width. */
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 28' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q35 16 70 2 Q105 16 140 2 Q175 16 210 2 Q245 16 280 2' fill='none' stroke='%2394a3b8' stroke-width='1.4'/%3E%3Crect x='33' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='35' cy='16.5' rx='4.2' ry='5.6' fill='%23fde047' stroke='%23ca8a04'/%3E%3Crect x='103' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='105' cy='16.5' rx='4.2' ry='5.6' fill='%23fda4af' stroke='%23e11d48'/%3E%3Crect x='173' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='175' cy='16.5' rx='4.2' ry='5.6' fill='%2367e8f9' stroke='%230891b2'/%3E%3Crect x='243' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='245' cy='16.5' rx='4.2' ry='5.6' fill='%2314b8a6' stroke='%230f766e'/%3E%3C/svg%3E") 0 0 / 280px 28px round no-repeat;
+    pointer-events: none;
+    z-index: 2;
+}
+
+html.dark-mode.christmas body.welcome-visible .header::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 28' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q35 16 70 2 Q105 16 140 2 Q175 16 210 2 Q245 16 280 2' fill='none' stroke='%23475569' stroke-width='1.4'/%3E%3Ccircle cx='35' cy='16' r='10' fill='%23fde047' opacity='.22'/%3E%3Crect x='33' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='35' cy='16.5' rx='4.2' ry='5.6' fill='%23fde047' stroke='%23ca8a04'/%3E%3Ccircle cx='105' cy='16' r='10' fill='%23fda4af' opacity='.22'/%3E%3Crect x='103' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='105' cy='16.5' rx='4.2' ry='5.6' fill='%23fda4af' stroke='%23e11d48'/%3E%3Ccircle cx='175' cy='16' r='10' fill='%2367e8f9' opacity='.22'/%3E%3Crect x='173' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='175' cy='16.5' rx='4.2' ry='5.6' fill='%2367e8f9' stroke='%230891b2'/%3E%3Ccircle cx='245' cy='16' r='10' fill='%2314b8a6' opacity='.22'/%3E%3Crect x='243' y='8' width='4' height='3.5' rx='1' fill='%2364748b'/%3E%3Cellipse cx='245' cy='16.5' rx='4.2' ry='5.6' fill='%2314b8a6' stroke='%230f766e'/%3E%3C/svg%3E");
+}
+
+/* Closer bulbs on a phone, so the string is not four lights across the whole screen */
+@media (max-width: 600px) {
+    html.christmas body.welcome-visible .header::after {
+        background-size: 200px 28px;
+    }
+}
+
+html.christmas body.welcome-visible .logo {
+    position: relative;
+}
+
+html.christmas body.welcome-visible .logo::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: -12px;
+    width: 26px;
+    height: 21px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath d='M4 16 Q6 4 16 3 Q23 3 24 11 L20.5 11 Q18 6 15 9 L15 16 Z' fill='%23dc2626' stroke='%23b91c1c' stroke-width='.8'/%3E%3Crect x='1.5' y='14' width='16' height='5.5' rx='2.75' fill='%23fff' stroke='%23cbd5e1' stroke-width='.8'/%3E%3Ccircle cx='23.5' cy='12.5' r='3' fill='%23fff' stroke='%23cbd5e1' stroke-width='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: rotate(-16deg);
+    pointer-events: none;
+}
+
+html.christmas .welcome-content::before {
+    content: 'Merry Christmas';
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #0f766e;
+}
+
+html.dark-mode.christmas .welcome-content::before {
+    color: #5eead4;
+}
+
+/* Snow settled on the picture of the app and on the Take the Tour button */
+html.christmas .welcome-visual picture,
+html.christmas #welcomeTourBtn {
+    position: relative;
+}
+
+html.christmas .welcome-visual picture::after,
+html.christmas #welcomeTourBtn::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -12px;
+    height: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 196 24' preserveAspectRatio='none'%3E%3Cpath d='M4 13 Q24 2 45 10 Q64 4 83 10 Q107 1 132 10 Q150 2 168 12 Q180 3 192 11 L192 14 Q159 19 127 14 Q106 23 85 14 Q53 23 21 14 Q12 18 4 14 Z' fill='%23fff' stroke='%23cfdbe8'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    filter: drop-shadow(0 1px 1px rgba(71, 85, 105, 0.28));
+    pointer-events: none;
+}
+
+html.christmas .welcome-visual picture::after {
+    left: 6px;
+    right: 6px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 846 24' preserveAspectRatio='none'%3E%3Cpath d='M4 13 Q28 2 52 11 Q76 2 100 10 Q120 5 140 10 Q164 1 189 10 Q218 5 248 12 Q272 4 296 12 Q314 2 332 10 Q359 6 386 10 Q409 3 432 10 Q460 2 489 10 Q508 2 528 12 Q558 2 588 12 Q605 6 623 12 Q654 5 685 10 Q702 3 719 11 Q743 2 767 12 Q792 5 817 10 Q829 3 842 12 L842 14 Q806 17 770 14 Q740 20 711 14 Q683 17 655 14 Q632 21 609 14 Q587 20 565 14 Q549 17 534 14 Q501 17 468 14 Q440 17 413 14 Q389 22 365 14 Q348 16 331 14 Q294 16 258 14 Q236 19 215 14 Q198 23 182 14 Q155 22 128 14 Q100 17 72 14 Q39 19 6 14 Q5 20 4 14 Z' fill='%23fff' stroke='%23cfdbe8'/%3E%3C/svg%3E");
+}
+
+/* The snow arrives with the picture */
+html.christmas .welcome-screen.visible .welcome-visual picture::after {
+    animation: heroImgIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+/* Falling snow: two layers of flakes, each drawn twice, one screen apart, so the fall loops without a jump */
+.snowfall {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 5;
+}
+
+html.christmas body.welcome-visible .snowfall {
+    display: block;
+}
+
+.snowfall-layer,
+.snowfall-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.snowfall-layer {
+    animation: snowfall 34s linear infinite;
+}
+
+.snowfall-layer + .snowfall-layer {
+    animation-duration: 20s;
+}
+
+.snowfall-sheet + .snowfall-sheet {
+    top: -100%;
+}
+
+.snowfall i {
+    position: absolute;
+    border-radius: 50%;
+    background: #b4c6dc;
+}
+
+html.dark-mode .snowfall i {
+    background: #fff;
+}
+
+@keyframes snowfall {
+    to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .snowfall-layer {
+        animation: none;
+    }
+}

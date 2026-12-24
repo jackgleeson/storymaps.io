@@ -73,6 +73,13 @@
         } catch(e) {}
     })();
     </script>
+    <!-- The home page dresses up for Christmas from 1 to 26 December -->
+    <script>
+    (function() {
+        var d = new Date();
+        if (d.getMonth() === 11 && d.getDate() <= 26) document.documentElement.classList.add('christmas');
+    })();
+    </script>
 
     <script type="importmap">
     { "imports": { "yjs": "/vendor/yjs.bundle.js", "#js-yaml": "/vendor/js-yaml.bundle.js" } }

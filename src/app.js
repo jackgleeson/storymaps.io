@@ -23,6 +23,7 @@ import * as cardExpand from '/src/features/card-expand.js';
 import { preloadBodyEditor } from '/src/features/body-editor.js';
 import * as io from '/src/transfer/io.js';
 import * as welcome from '/src/features/welcome.js';
+import * as christmas from '/src/features/christmas.js';
 import * as partials from '/src/features/partials.js';
 import * as build from '/src/features/build.js';
 import * as sliceLinks from '/src/features/slice-links.js';
@@ -1432,6 +1433,7 @@ const initEventListeners = () => {
     // Freeze the top rows while scrolling down
     freezeRows.init();
     starterText.init();
+    christmas.init();
 
     // Lock feature event listeners
     initLockListeners();
